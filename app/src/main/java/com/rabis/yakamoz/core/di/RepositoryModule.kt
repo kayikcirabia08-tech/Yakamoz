@@ -1,0 +1,26 @@
+package com.rabis.yakamoz.core.di
+
+import com.rabis.yakamoz.data.repository.SettingsRepositoryImpl
+import com.rabis.yakamoz.domain.repository.SettingsRepository
+import dagger.Binds
+import dagger.Module
+import dagger.hilt.InstallIn
+import dagger.hilt.components.SingletonComponent
+import javax.inject.Singleton
+
+// Hilt'e hangi repository arayüzü için hangi gerçek sınıfı vereceğini söyleyen modül
+@Module
+// Bu bağlantılar uygulama boyunca geçerli
+@InstallIn(SingletonComponent::class)
+// @Binds kullanan modüller soyut (abstract) olmak zorunda
+abstract class RepositoryModule {
+
+    // SettingsRepository istendiğinde SettingsRepositoryImpl verilsin
+    @Binds
+    // Uygulama boyunca tek bir nesne kullanılsın
+    @Singleton
+    abstract fun bindSettingsRepository(
+        // Hilt'in oluşturacağı gerçek sınıf
+        impl: SettingsRepositoryImpl
+    ): SettingsRepository
+}

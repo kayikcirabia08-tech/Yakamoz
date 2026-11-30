@@ -89,14 +89,21 @@ Kural: `domain` katmanı Firebase veya Android sınıflarını import etmez. Vie
 
 ## Tema sistemi
 
-Kullanıcı 4 tema arasında seçim yapabilir, seçim DataStore'da saklanır ve anında uygulanır. Temalar dört elemente karşılık gelir:
+Kullanıcı 5 tema arasında seçim yapabilir, seçim DataStore'da saklanır ve anında uygulanır. Temalar dört elemente dayanır, Hava elementinin biri koyu biri açık iki teması vardır (`AppTheme`: FIRE, EARTH, WATER, AIR_DUSK, AIR_SKY):
 
-- Ateş: Cozy Focus. Koyu antrasit arka plan, adaçayı yeşili ana renk, sıcak kehribar vurgu.
-- Toprak: Warm Paper. Açık krem/kırık beyaz arka plan, koyu zeytin yeşili ve terracotta vurgular.
-- Su: Midnight. Koyu lacivert/siyah arka plan, elektrik indigo ve soft lavanta vurgular.
-- Hava: Matcha & Latte. Yumuşak bej ve pastel yeşil, sakin ve minimalist.
+- Ateş (koyu): Koyu kömür arka plan, köz kırmızısı ana renk, kehribar vurgu.
+- Toprak (açık): Kum/kraft kağıdı arka plan, koyu kahve ana renk, kiremit/sienna vurgu.
+- Su (koyu): Midnight. Koyu lacivert/siyah arka plan, elektrik indigo ana renk, soft lavanta vurgu.
+- Hava Alacakaranlık (koyu): Koyu mor arka plan, gün batımı pembesi ana renk, şeftali vurgu.
+- Hava Gökyüzü (açık): Soluk gök mavisi arka plan, koyu gök mavisi ana renk, güneş turuncusu vurgu.
+
+Yüzey tonları (surfaceContainer) temanın zemininden türetilir: koyu temalarda en düşük ton zeminden biraz koyu, yukarı doğru zeminin tonunda açılır. Açık temalarda en düşük ton zeminden açık, yukarı doğru koyulaşır. Dinamik renk kullanılmaz, temanın açık/koyu oluşu sabittir. Material'da olmayan vurgu renkleri (accent, success, warning) `YakamozExtendedColors` içinde tutulur.
 
 Tasarım dili: 16-20dp yuvarlatılmış köşeli bento kartlar, akıcı mikro animasyonlar, sade alt navigasyon çubuğu.
+
+Renk kuralı: Renk değişikliklerinde tüm yazı ve zemin çiftleri WCAG AA 4.5:1 ölçütüyle kontrol edilir. Bu, her "on" renginin kendi zemini üzerinde (ör. onPrimary, primary üzerinde) ve primary, secondary, tertiary renklerinin yazı olarak background, surface, surfaceVariant ve tüm surfaceContainer tonları üzerinde 4.5:1 kontrast vermesi demektir.
+
+Kontrol betiği: Proje kök klasöründen `python tools/check_contrast.py` komutuyla çalıştırılır (Python 3 gerekir, ek paket gerekmez). Betik `core/theme/Color.kt` ve `core/theme/ExtendedColors.kt` dosyalarındaki renkleri okur, her temanın tüm çiftlerini ve en düşük kontrastı yazdırır. Tüm çiftler geçerse 0, en az bir çift 4.5:1'in altındaysa 1 çıkış koduyla biter ve başarısız çiftleri listeler. Tema dosyalarındaki renk tanımları `isim = Color(0xFFRRGGBB)` biçiminde yazılmalıdır, betik renkleri bu kalıpla bulur.
 
 ## Ürün kararları (özet)
 

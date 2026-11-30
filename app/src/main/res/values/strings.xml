@@ -1,3 +1,17 @@
 <resources>
+    <!-- Uygulamanın adı -->
     <string name="app_name">Yakamoz</string>
+
+    <!-- Tema adları -->
+    <string name="theme_fire">Ateş</string>
+    <string name="theme_earth">Toprak</string>
+    <string name="theme_water">Su</string>
+    <string name="theme_air_dusk">Hava: Alacakaranlık</string>
+    <string name="theme_air_sky">Hava: Gökyüzü</string>
+
+    <!-- GEÇİCİ: tema deneme ekranı metinleri -->
+    <string name="theme_demo_title">Tema seç</string>
+    <string name="theme_demo_card_title">Örnek kart</string>
+    <string name="theme_demo_card_body">Bu kart seçili temanın yüzey rengini ve köşe yuvarlaklığını gösterir.</string>
+    <string name="theme_demo_accent">Vurgu rengi</string>
 </resources>

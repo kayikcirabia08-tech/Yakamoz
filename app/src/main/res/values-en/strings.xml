@@ -1,0 +1,14 @@
+<resources>
+    <!-- Tema adları (İngilizce) -->
+    <string name="theme_fire">Fire</string>
+    <string name="theme_earth">Earth</string>
+    <string name="theme_water">Water</string>
+    <string name="theme_air_dusk">Air: Dusk</string>
+    <string name="theme_air_sky">Air: Sky</string>
+
+    <!-- GEÇİCİ: tema deneme ekranı metinleri (İngilizce) -->
+    <string name="theme_demo_title">Choose a theme</string>
+    <string name="theme_demo_card_title">Sample card</string>
+    <string name="theme_demo_card_body">This card shows the surface color and corner radius of the selected theme.</string>
+    <string name="theme_demo_accent">Accent color</string>
+</resources>
