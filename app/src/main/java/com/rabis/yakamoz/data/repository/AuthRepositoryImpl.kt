@@ -31,6 +31,24 @@ class AuthRepositoryImpl @Inject constructor(
         dataSource.signIn(email, password)
     }
 
+    // Google jetonuyla giriş yap
+    override suspend fun signInWithGoogle(idToken: String): AuthResult {
+        // Firebase'e jetonla giriş isteği gönder
+        val result = runCatchingAuth {
+            // Google kimlik bilgisiyle giriş yap
+            dataSource.signInWithGoogle(idToken)
+        }
+        // Geçersiz kimlik hatası burada "e-posta veya şifre hatalı" anlamına gelmez (jeton geçersiz veya süresi dolmuş).
+        // Kullanıcıyı yanıltmamak için genel hataya çevir.
+        return if (result is AuthResult.Failure && result.error == AuthError.INVALID_CREDENTIALS) {
+            // Genel hata
+            AuthResult.Failure(AuthError.UNKNOWN)
+        } else {
+            // Diğer sonuçları olduğu gibi döndür
+            result
+        }
+    }
+
     // Kayıt ol, ardından doğrulama e-postası göndermeyi dene
     override suspend fun register(email: String, password: String): AuthResult = runCatchingAuth {
         // Hesabı oluştur. Firebase bu kullanıcıyla otomatik olarak oturum da açar.

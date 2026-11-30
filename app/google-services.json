@@ -12,7 +12,20 @@
           "package_name": "com.rabis.yakamoz"
         }
       },
-      "oauth_client": [],
+      "oauth_client": [
+        {
+          "client_id": "269100031565-97jbnhqt45t25hqnae2nsd89jupr7stk.apps.googleusercontent.com",
+          "client_type": 1,
+          "android_info": {
+            "package_name": "com.rabis.yakamoz",
+            "certificate_hash": "a0285b8ad0f86a724faa25a1682bd6786e0dfcc2"
+          }
+        },
+        {
+          "client_id": "269100031565-j999qdc7djm5pbf85lvrdf42ubv2813s.apps.googleusercontent.com",
+          "client_type": 3
+        }
+      ],
       "api_key": [
         {
           "current_key": "AIzaSyB7gWypk9--KYQuTigNs7WMuWdS3cKl9_o"
@@ -20,7 +33,12 @@
       ],
       "services": {
         "appinvite_service": {
-          "other_platform_oauth_client": []
+          "other_platform_oauth_client": [
+            {
+              "client_id": "269100031565-j999qdc7djm5pbf85lvrdf42ubv2813s.apps.googleusercontent.com",
+              "client_type": 3
+            }
+          ]
         }
       }
     }

@@ -36,6 +36,8 @@ fun LoginScreen(
 ) {
     // Ekran durumunu yaşam döngüsüne uygun şekilde dinle
     val uiState by viewModel.uiState.collectAsStateWithLifecycle()
+    // Google hesap seçme penceresini açan fonksiyon. Sonuç ViewModel'e iletilir.
+    val launchGoogleSignIn = rememberGoogleSignInLauncher(onResult = viewModel::onGoogleCredentialResult)
     // Android'in otomatik doldurma yöneticisi (cihazda yoksa null)
     val autofillManager = LocalAutofillManager.current
     // Ekran kapanırken çalışacak temizlik işi
@@ -62,7 +64,9 @@ fun LoginScreen(
         // Şifremi unuttum
         onForgotPasswordClick = viewModel::onForgotPasswordClick,
         // Kayıt ekranına geç
-        onRegisterClick = onNavigateToRegister
+        onRegisterClick = onNavigateToRegister,
+        // Google: başka işlem sürmüyorsa pencereyi aç
+        onGoogleClick = { if (viewModel.onGoogleSignInStarted()) launchGoogleSignIn() }
     )
     // Durumda diyalog bilgisi varsa şifre sıfırlama diyaloğunu göster
     uiState.resetDialog?.let { dialogState ->
@@ -97,6 +101,8 @@ private fun LoginContent(
     onForgotPasswordClick: () -> Unit,
     // Kayıt ol bağlantısına basılınca çağrılır
     onRegisterClick: () -> Unit,
+    // "Google ile devam et" butonuna basılınca çağrılır
+    onGoogleClick: () -> Unit,
     // Dışarıdan verilebilecek görünüm ayarları
     modifier: Modifier = Modifier
 ) {
@@ -111,7 +117,7 @@ private fun LoginContent(
         // Kartın altındaki "Hesabın yok mu? Kayıt ol" bağlantısı
         footer = {
             // Kayıt ekranına geçiren bağlantı
-            TextButton(onClick = onRegisterClick, enabled = !state.isLoading) {
+            TextButton(onClick = onRegisterClick, enabled = !state.isBusy) {
                 // Bağlantı metni
                 Text(text = stringResource(R.string.login_no_account))
             }
@@ -128,7 +134,7 @@ private fun LoginContent(
             // Klavyede "İleri" tuşu
             imeAction = ImeAction.Next,
             // Giriş sürerken alan pasif
-            enabled = !state.isLoading
+            enabled = !state.isBusy
         )
         // Şifre alanı, klavyede "Tamam" tuşu giriş yapar
         PasswordField(
@@ -145,7 +151,7 @@ private fun LoginContent(
             // "Tamam" tuşu giriş yapar
             onImeAction = onSignInClick,
             // Giriş sürerken alan pasif
-            enabled = !state.isLoading
+            enabled = !state.isBusy
         )
         // "Şifremi unuttum" bağlantısı, sağa yaslı
         TextButton(
@@ -154,7 +160,7 @@ private fun LoginContent(
             // Sağa yasla
             modifier = Modifier.align(Alignment.End),
             // Giriş sürerken pasif
-            enabled = !state.isLoading
+            enabled = !state.isBusy
         ) {
             // Bağlantı metni
             Text(text = stringResource(R.string.login_forgot_password))
@@ -172,7 +178,7 @@ private fun LoginContent(
             )
         }
         // İstek sürüyorsa ilerleme çubuğu göster
-        if (state.isLoading) {
+        if (state.isBusy) {
             // Kart genişliğinde, süresi belirsiz ilerleme çubuğu
             LinearProgressIndicator(modifier = Modifier.fillMaxWidth())
         }
@@ -183,11 +189,13 @@ private fun LoginContent(
             // Kart genişliğini kapla
             modifier = Modifier.fillMaxWidth(),
             // Giriş sürerken pasif
-            enabled = !state.isLoading
+            enabled = !state.isBusy
         ) {
             // Buton metni
             Text(text = stringResource(R.string.login_button))
         }
+        // "veya" ayracı ve "Google ile devam et" butonu
+        GoogleSignInSection(onClick = onGoogleClick, enabled = !state.isBusy)
     }
 }
 
@@ -298,7 +306,9 @@ private fun LoginContentPreview() {
                 // Önizlemede boş
                 onForgotPasswordClick = {},
                 // Önizlemede boş
-                onRegisterClick = {}
+                onRegisterClick = {},
+                // Önizlemede boş
+                onGoogleClick = {}
             )
         }
     }

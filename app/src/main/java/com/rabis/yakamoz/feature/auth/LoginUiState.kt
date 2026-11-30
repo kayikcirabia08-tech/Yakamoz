@@ -20,9 +20,16 @@ data class LoginUiState(
     val isPasswordVisible: Boolean = false,
     // Giriş isteği sürüyor mu
     val isLoading: Boolean = false,
+    // Google ile giriş sürüyor mu (hesap penceresi açık veya Firebase'e istek gidiyor)
+    val isGoogleLoading: Boolean = false,
     // Şifre sıfırlama diyaloğunun durumu. Null ise diyalog kapalıdır.
     val resetDialog: PasswordResetDialogState? = null
-)
+) {
+    // Herhangi bir işlem sürüyor mu. Sürüyorsa formdaki tüm alan ve butonlar pasif olur.
+    val isBusy: Boolean
+        // E-posta/şifre veya Google işlemlerinden biri sürüyorsa meşgul
+        get() = isLoading || isGoogleLoading
+}
 
 // "Şifremi unuttum" diyaloğunun durumu
 data class PasswordResetDialogState(

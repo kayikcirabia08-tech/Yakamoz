@@ -21,6 +21,10 @@
     <string name="auth_password_show">Show</string>
     <string name="auth_password_hide">Hide</string>
 
+    <!-- Google ile giriş (İngilizce) -->
+    <string name="auth_or">or</string>
+    <string name="auth_google_continue">Continue with Google</string>
+
     <!-- Giriş ekranı (İngilizce) -->
     <string name="login_title">Sign in</string>
     <string name="login_subtitle">Welcome back</string>
@@ -57,6 +61,7 @@
     <string name="auth_error_too_many_requests">Too many attempts. Please wait a moment and try again.</string>
     <string name="auth_error_network">You seem to be offline. Check your connection and try again.</string>
     <string name="auth_error_user_disabled">This account has been disabled.</string>
+    <string name="auth_error_google_no_account">No Google account was found on this device. Add a Google account in your phone\'s settings and try again.</string>
     <string name="auth_error_unknown">Something went wrong. Please try again.</string>
 
     <!-- GEÇİCİ: ana ekran (İngilizce) -->

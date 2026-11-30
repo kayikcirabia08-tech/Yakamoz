@@ -19,6 +19,10 @@ interface AuthRepository {
     // Doğrulama e-postası gönderilemese bile kayıt başarılı sayılır.
     suspend fun register(email: String, password: String): AuthResult
 
+    // Google hesabından alınan kimlik jetonuyla giriş yapar.
+    // Bu Google hesabıyla ilk kez giriliyorsa Firebase hesabı otomatik oluşturur.
+    suspend fun signInWithGoogle(idToken: String): AuthResult
+
     // Şifre sıfırlama e-postası gönderir.
     // Bu adrese kayıtlı hesap olmasa bile başarılı döner, böylece hesap var mı yok mu belli olmaz.
     suspend fun sendPasswordReset(email: String): AuthResult

@@ -77,6 +77,12 @@ dependencies {
     implementation(libs.kotlinx.coroutines.play.services)
     // Tip güvenli navigasyon rotaları için JSON serileştirme
     implementation(libs.kotlinx.serialization.json)
+    // Google ile giriş: Android'in Credential Manager sistemi
+    implementation(libs.androidx.credentials)
+    // Credential Manager'ın eski Android sürümlerinde Play Hizmetleri ile çalışması
+    implementation(libs.androidx.credentials.play.services.auth)
+    // Google hesabından kimlik jetonu almak için gereken sınıflar
+    implementation(libs.googleid)
     testImplementation(libs.junit)
     androidTestImplementation(platform(libs.androidx.compose.bom))
     androidTestImplementation(libs.androidx.compose.ui.test.junit4)

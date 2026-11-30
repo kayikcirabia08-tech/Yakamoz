@@ -2,6 +2,7 @@ package com.rabis.yakamoz.data.remote
 
 import com.google.firebase.auth.FirebaseAuth
 import com.google.firebase.auth.FirebaseUser
+import com.google.firebase.auth.GoogleAuthProvider
 import kotlinx.coroutines.channels.awaitClose
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.callbackFlow
@@ -41,6 +42,14 @@ class FirebaseAuthDataSource @Inject constructor(
     suspend fun signIn(email: String, password: String) {
         // Firebase'in giriş görevini başlat ve sonucunu bekle
         auth.signInWithEmailAndPassword(email, password).await()
+    }
+
+    // Google kimlik jetonuyla giriş yapar. Hesap yoksa Firebase otomatik oluşturur.
+    suspend fun signInWithGoogle(idToken: String) {
+        // Google jetonunu Firebase'in anlayacağı kimlik bilgisine çevir
+        val credential = GoogleAuthProvider.getCredential(idToken, null)
+        // Bu kimlik bilgisiyle giriş yap ve sonucunu bekle
+        auth.signInWithCredential(credential).await()
     }
 
     // Yeni hesap oluşturur ve oluşturulan kullanıcıyı döndürür

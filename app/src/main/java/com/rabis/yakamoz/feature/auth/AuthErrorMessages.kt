@@ -24,6 +24,8 @@ fun AuthError.toMessageRes(): Int = when (this) {
     AuthError.NETWORK -> R.string.auth_error_network
     // "Bu hesap devre dışı bırakılmış."
     AuthError.USER_DISABLED -> R.string.auth_error_user_disabled
+    // "Bu cihazda Google hesabı bulunamadı..."
+    AuthError.GOOGLE_ACCOUNT_NOT_FOUND -> R.string.auth_error_google_no_account
     // "Bir şeyler ters gitti..."
     AuthError.UNKNOWN -> R.string.auth_error_unknown
 }

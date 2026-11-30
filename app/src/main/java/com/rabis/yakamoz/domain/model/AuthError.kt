@@ -24,6 +24,9 @@ enum class AuthError {
     // Hesap Firebase konsolundan devre dışı bırakılmış
     USER_DISABLED,
 
+    // Google ile giriş: telefonda hiç Google hesabı yok
+    GOOGLE_ACCOUNT_NOT_FOUND,
+
     // Beklenmeyen başka bir hata
     UNKNOWN
 }

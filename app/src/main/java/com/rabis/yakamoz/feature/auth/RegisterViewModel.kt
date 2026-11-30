@@ -2,6 +2,7 @@ package com.rabis.yakamoz.feature.auth
 
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
+import com.rabis.yakamoz.domain.model.AuthError
 import com.rabis.yakamoz.domain.model.AuthResult
 import com.rabis.yakamoz.domain.model.EmailValidationResult
 import com.rabis.yakamoz.domain.model.PasswordValidationResult
@@ -57,7 +58,7 @@ class RegisterViewModel @Inject constructor(
         // Güncel durumu al
         val state = _uiState.value
         // Zaten bir istek sürüyorsa ikinci kez gönderme
-        if (state.isLoading) return
+        if (state.isBusy) return
         // E-postanın baştaki ve sondaki boşluklarını temizle
         val email = state.email.trim()
         // E-posta hatası (geçerliyse null)
@@ -83,6 +84,47 @@ class RegisterViewModel @Inject constructor(
                 _uiState.update { it.copy(isLoading = false, authError = result.error) }
             }
             // Başarılıysa bir şey yapma: Firebase oturum açar ve ana ekran kendiliğinden görünür
+        }
+    }
+
+    // "Google ile devam et" butonuna basılınca, pencere açılmadan önce çağrılır.
+    // Pencerenin açılıp açılmayacağını döndürür (başka bir işlem sürüyorsa açılmaz).
+    fun onGoogleSignInStarted(): Boolean {
+        // Başka bir işlem sürüyorsa yeni pencere açma
+        if (_uiState.value.isBusy) return false
+        // Google yükleniyor durumuna geç, eski genel hatayı temizle
+        _uiState.update { it.copy(isGoogleLoading = true, authError = null) }
+        // Pencere açılabilir
+        return true
+    }
+
+    // Google hesap penceresi kapanınca sonucu işler
+    fun onGoogleCredentialResult(result: GoogleCredentialResult) {
+        // Sonucun türüne göre davran
+        when (result) {
+            // Hesap seçildi: jetonla Firebase'e giriş yap
+            is GoogleCredentialResult.Success -> viewModelScope.launch {
+                // Firebase üzerinden Google ile giriş yap (ilk girişte hesap otomatik oluşur)
+                val signInResult = authRepository.signInWithGoogle(result.idToken)
+                // Giriş başarısız olduysa
+                if (signInResult is AuthResult.Failure) {
+                    // Yüklemeyi bitir ve hatayı göster
+                    _uiState.update { it.copy(isGoogleLoading = false, authError = signInResult.error) }
+                }
+                // Başarılıysa bir şey yapma: oturum akışı değişir ve ana ekran kendiliğinden açılır
+            }
+            // Kullanıcı pencereyi kapattı: sessizce yüklemeyi bitir
+            GoogleCredentialResult.Cancelled -> _uiState.update { it.copy(isGoogleLoading = false) }
+            // Telefonda Google hesabı yok: açıklayıcı mesaj göster
+            GoogleCredentialResult.NoAccount -> _uiState.update {
+                // Yüklemeyi bitir ve hesap bulunamadı mesajını göster
+                it.copy(isGoogleLoading = false, authError = AuthError.GOOGLE_ACCOUNT_NOT_FOUND)
+            }
+            // Beklenmeyen hata: genel mesaj göster
+            GoogleCredentialResult.Failed -> _uiState.update {
+                // Yüklemeyi bitir ve genel hata mesajını göster
+                it.copy(isGoogleLoading = false, authError = AuthError.UNKNOWN)
+            }
         }
     }
 }

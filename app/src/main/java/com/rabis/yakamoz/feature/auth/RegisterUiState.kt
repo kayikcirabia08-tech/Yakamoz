@@ -19,5 +19,12 @@ data class RegisterUiState(
     // Şifre açık mı gösteriliyor
     val isPasswordVisible: Boolean = false,
     // Kayıt isteği sürüyor mu
-    val isLoading: Boolean = false
-)
+    val isLoading: Boolean = false,
+    // Google ile giriş sürüyor mu (hesap penceresi açık veya Firebase'e istek gidiyor)
+    val isGoogleLoading: Boolean = false
+) {
+    // Herhangi bir işlem sürüyor mu. Sürüyorsa formdaki tüm alan ve butonlar pasif olur.
+    val isBusy: Boolean
+        // E-posta/şifre veya Google işlemlerinden biri sürüyorsa meşgul
+        get() = isLoading || isGoogleLoading
+}
