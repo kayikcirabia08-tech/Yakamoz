@@ -1,0 +1,89 @@
+package com.rabis.yakamoz.data.repository
+
+import com.rabis.yakamoz.data.mapper.toAuthError
+import com.rabis.yakamoz.data.mapper.toDomain
+import com.rabis.yakamoz.data.remote.FirebaseAuthDataSource
+import com.rabis.yakamoz.domain.model.AuthError
+import com.rabis.yakamoz.domain.model.AuthResult
+import com.rabis.yakamoz.domain.model.AuthUser
+import com.rabis.yakamoz.domain.repository.AuthRepository
+import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.map
+import javax.inject.Inject
+
+// AuthRepository arayüzünün Firebase ile çalışan gerçek uygulaması.
+// Firebase hatalarını yakalar ve AuthResult'a çevirir, böylece üst katmanlar Firebase görmez.
+class AuthRepositoryImpl @Inject constructor(
+    // Firebase Auth ile konuşan veri kaynağı
+    private val dataSource: FirebaseAuthDataSource
+) : AuthRepository {
+
+    // Firebase kullanıcısını AuthUser modeline çevirerek yay
+    override val currentUser: Flow<AuthUser?> = dataSource.currentUser.map { firebaseUser ->
+        // Oturum varsa modele çevir, yoksa null bırak
+        firebaseUser?.toDomain()
+    }
+
+    // Giriş yap ve sonucu AuthResult olarak döndür
+    override suspend fun signIn(email: String, password: String): AuthResult = runCatchingAuth {
+        // Firebase ile giriş yap
+        dataSource.signIn(email, password)
+    }
+
+    // Kayıt ol, ardından doğrulama e-postası göndermeyi dene
+    override suspend fun register(email: String, password: String): AuthResult = runCatchingAuth {
+        // Hesabı oluştur. Firebase bu kullanıcıyla otomatik olarak oturum da açar.
+        val user = dataSource.register(email, password)
+        // Kullanıcı oluştuysa doğrulama e-postası göndermeyi dene
+        if (user != null) {
+            // E-posta gönderilemezse kayıt bozulmasın diye bu adımın hatası ayrıca yakalanır
+            try {
+                // Doğrulama e-postasını gönder
+                dataSource.sendEmailVerification(user)
+            } catch (e: CancellationException) {
+                // İşlem iptal edildiyse iptali yukarı ilet (coroutine kuralı)
+                throw e
+            } catch (_: Exception) {
+                // Doğrulama e-postası gönderilemedi. Giriş engellenmediği için kayıt yine başarılı sayılır.
+            }
+        }
+    }
+
+    // Şifre sıfırlama e-postası gönder
+    override suspend fun sendPasswordReset(email: String): AuthResult {
+        // Firebase'e isteği gönder ve sonucu al
+        val result = runCatchingAuth {
+            // Sıfırlama e-postasını gönder
+            dataSource.sendPasswordReset(email)
+        }
+        // Hesap bulunamadıysa bunu başarı gibi göster, böylece bir e-postanın kayıtlı olup olmadığı öğrenilemez
+        return if (result is AuthResult.Failure && result.error == AuthError.INVALID_CREDENTIALS) {
+            // Hesap yok ama kullanıcıya "gönderildi" denecek
+            AuthResult.Success
+        } else {
+            // Diğer durumlarda sonucu olduğu gibi döndür (ağ hatası gibi)
+            result
+        }
+    }
+
+    // Oturumu kapat
+    override fun signOut() {
+        // Firebase oturumunu kapat
+        dataSource.signOut()
+    }
+
+    // Verilen işlemi çalıştırır, hata olursa AuthResult.Failure'a çevirir
+    private suspend fun runCatchingAuth(block: suspend () -> Unit): AuthResult = try {
+        // İşlemi çalıştır
+        block()
+        // Hata çıkmadıysa başarılı
+        AuthResult.Success
+    } catch (e: CancellationException) {
+        // İşlem iptal edildiyse (ör. ekran kapandı) iptali yutma, yukarı ilet
+        throw e
+    } catch (e: Exception) {
+        // Firebase hatasını uygulamanın hata türüne çevir
+        AuthResult.Failure(e.toAuthError())
+    }
+}

@@ -1,6 +1,8 @@
 package com.rabis.yakamoz.core.di
 
+import com.rabis.yakamoz.data.repository.AuthRepositoryImpl
 import com.rabis.yakamoz.data.repository.SettingsRepositoryImpl
+import com.rabis.yakamoz.domain.repository.AuthRepository
 import com.rabis.yakamoz.domain.repository.SettingsRepository
 import dagger.Binds
 import dagger.Module
@@ -23,4 +25,13 @@ abstract class RepositoryModule {
         // Hilt'in oluşturacağı gerçek sınıf
         impl: SettingsRepositoryImpl
     ): SettingsRepository
+
+    // AuthRepository istendiğinde AuthRepositoryImpl verilsin
+    @Binds
+    // Uygulama boyunca tek bir nesne kullanılsın
+    @Singleton
+    abstract fun bindAuthRepository(
+        // Hilt'in oluşturacağı gerçek sınıf
+        impl: AuthRepositoryImpl
+    ): AuthRepository
 }

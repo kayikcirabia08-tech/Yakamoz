@@ -21,4 +21,13 @@ class SettingsRepositoryImpl @Inject constructor(
         // Kaydetme işini DataStore sınıfına devret
         settingsDataStore.setTheme(theme)
     }
+
+    // Son e-posta akışını doğrudan yerel kaynaktan al
+    override val lastSignedInEmail: Flow<String?> = settingsDataStore.lastSignedInEmail
+
+    // Son e-postayı yerel kaynağa kaydet
+    override suspend fun setLastSignedInEmail(email: String) {
+        // Kaydetme işini DataStore sınıfına devret
+        settingsDataStore.setLastSignedInEmail(email)
+    }
 }

@@ -12,4 +12,10 @@ interface SettingsRepository {
 
     // Yeni seçilen temayı kalıcı olarak kaydeder
     suspend fun setTheme(theme: AppTheme)
+
+    // Bu telefonda en son oturum açan hesabın e-postası (hiç giriş yapılmadıysa null)
+    val lastSignedInEmail: Flow<String?>
+
+    // En son oturum açan hesabın e-postasını kaydeder. Çıkış yapınca silinmez.
+    suspend fun setLastSignedInEmail(email: String)
 }

@@ -22,19 +22,22 @@ class SettingsDataStore @Inject constructor(
     private val dataStore: DataStore<Preferences>
 ) {
 
-    // Seçili temayı yayan akış
-    val selectedTheme: Flow<AppTheme> = dataStore.data
+    // Dosya okuma hatalarına karşı korunmuş ayar akışı. Tüm ayarlar buradan okunur.
+    private val safeData: Flow<Preferences> = dataStore.data
         // Dosya okunurken hata olursa uygulama çökmesin, boş ayarlarla devam edilsin
         .catch { error ->
             // Sadece dosya okuma hatalarını yakala
             if (error is IOException) {
-                // Boş ayarlar gönder, böylece varsayılan tema kullanılır
+                // Boş ayarlar gönder, böylece varsayılan değerler kullanılır
                 emit(emptyPreferences())
             } else {
                 // Beklenmeyen başka bir hataysa gizleme, yukarı ilet
                 throw error
             }
         }
+
+    // Seçili temayı yayan akış
+    val selectedTheme: Flow<AppTheme> = safeData
         // Kayıtlı yazıyı AppTheme değerine çevir
         .map { preferences ->
             // Kayıtlı tema adını oku (ör. "WATER"), hiç kayıt yoksa null gelir
@@ -52,9 +55,26 @@ class SettingsDataStore @Inject constructor(
         }
     }
 
+    // En son oturum açan hesabın e-postasını yayan akış (kayıt yoksa null)
+    val lastSignedInEmail: Flow<String?> = safeData
+        // Kayıtlı e-postayı oku
+        .map { preferences -> preferences[LAST_EMAIL_KEY] }
+
+    // En son oturum açan hesabın e-postasını kaydeder
+    suspend fun setLastSignedInEmail(email: String) {
+        // DataStore'daki ayarları güvenli şekilde düzenle
+        dataStore.edit { preferences ->
+            // E-postayı kaydet
+            preferences[LAST_EMAIL_KEY] = email
+        }
+    }
+
     // Sınıfa ait sabit değerler
     private companion object {
         // Temanın DataStore'da saklandığı anahtar
         val THEME_KEY = stringPreferencesKey("selected_theme")
+
+        // Son oturum açan e-postanın DataStore'da saklandığı anahtar
+        val LAST_EMAIL_KEY = stringPreferencesKey("last_signed_in_email")
     }
 }

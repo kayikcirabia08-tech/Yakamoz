@@ -7,8 +7,11 @@ Color.kt ve ExtendedColors.kt dosyalarındaki renkleri okur ve tüm yazı/zemin
 Kontrol edilen çiftler:
   - Her "on" rengi kendi zemini üzerinde (ör. onPrimary, primary üzerinde)
   - onSurface, tüm surfaceContainer tonları üzerinde
-  - primary, secondary ve tertiary yazı olarak background, surface,
+  - onSurfaceVariant (alan etiketleri, ikincil yazılar) background, surface,
     surfaceVariant ve tüm surfaceContainer tonları üzerinde
+  - primary, secondary, tertiary ve error yazı olarak background, surface,
+    surfaceVariant ve tüm surfaceContainer tonları üzerinde (error: form hata
+    mesajları ve hatalı alan çerçeveleri doğrudan zemin üzerine çizilir)
   - Ek renkler (accent, success, warning) kendi "on" renkleri üzerinde
 
 Kullanım (proje kök klasöründen):
@@ -44,8 +47,8 @@ GROUNDS = [
     "surfaceContainerHigh",  # yüksek kart zemini
     "surfaceContainerHighest",  # en yüksek kart zemini
 ]
-# Zemin üzerinde yazı olarak da kullanılan renkler (TextButton, bağlantı gibi)
-TEXT_COLORS = ["primary", "secondary", "tertiary"]
+# Zemin üzerinde yazı olarak da kullanılan renkler (TextButton, bağlantı, hata mesajı gibi)
+TEXT_COLORS = ["primary", "secondary", "tertiary", "error"]
 # Kotlin dosyasında "isim = Color(0xFFRRGGBB)" kalıbını yakalayan düzenli ifade
 COLOR_PATTERN = re.compile(r"(\w+)\s*=\s*Color\(0x[0-9A-Fa-f]{2}([0-9A-Fa-f]{6})\)")
 
@@ -104,7 +107,13 @@ def build_pairs(colors: dict) -> list:
         if ground.startswith("surfaceContainer") and ground in colors and "onSurface" in colors:
             # onSurface yazısı kart zemini üzerinde
             pairs.add(("onSurface", ground))
-    # primary, secondary ve tertiary renklerinin tüm zeminler üzerinde yazı olarak kullanımı
+    # onSurfaceVariant (alan etiketi, ikincil yazı) tüm zeminler üzerinde kullanılır
+    for ground in GROUNDS:
+        # İki renk de tanımlıysa çifti ekle
+        if "onSurfaceVariant" in colors and ground in colors:
+            # onSurfaceVariant yazısı zeminin üzerinde
+            pairs.add(("onSurfaceVariant", ground))
+    # primary, secondary, tertiary ve error renklerinin tüm zeminler üzerinde yazı olarak kullanımı
     for text_name in TEXT_COLORS:
         # Her zemin için çift oluştur
         for ground in GROUNDS:

@@ -81,6 +81,7 @@ com.rabis.yakamoz
     focus/        Pomodoro ve odak sesleri
     coach/        AI zaman koçu ve istatistikler
     social/       Arkadaşlar, sohbet, etkinlikler
+    home/         Oturum açıldıktan sonraki ana ekran (şimdilik geçici), ileride alt navigasyon iskeleti
 ```
 
 Her feature klasöründe genelde şunlar bulunur: `XScreen.kt` (Compose ekranı), `XViewModel.kt`, `XUiState.kt`.
@@ -101,7 +102,7 @@ Yüzey tonları (surfaceContainer) temanın zemininden türetilir: koyu temalard
 
 Tasarım dili: 16-20dp yuvarlatılmış köşeli bento kartlar, akıcı mikro animasyonlar, sade alt navigasyon çubuğu.
 
-Renk kuralı: Renk değişikliklerinde tüm yazı ve zemin çiftleri WCAG AA 4.5:1 ölçütüyle kontrol edilir. Bu, her "on" renginin kendi zemini üzerinde (ör. onPrimary, primary üzerinde) ve primary, secondary, tertiary renklerinin yazı olarak background, surface, surfaceVariant ve tüm surfaceContainer tonları üzerinde 4.5:1 kontrast vermesi demektir.
+Renk kuralı: Renk değişikliklerinde tüm yazı ve zemin çiftleri WCAG AA 4.5:1 ölçütüyle kontrol edilir. Bu, her "on" renginin kendi zemini üzerinde (ör. onPrimary, primary üzerinde) ve onSurfaceVariant, primary, secondary, tertiary ve error renklerinin yazı olarak background, surface, surfaceVariant ve tüm surfaceContainer tonları üzerinde 4.5:1 kontrast vermesi demektir. onSurfaceVariant bu listededir, çünkü alan etiketleri ve ikincil yazılar kartların üzerinde bu renkle çizilir. error rengi de bu listededir, çünkü form hata mesajları ve hatalı alan çerçeveleri doğrudan zemin üzerine çizilir.
 
 Kontrol betiği: Proje kök klasöründen `python tools/check_contrast.py` komutuyla çalıştırılır (Python 3 gerekir, ek paket gerekmez). Betik `core/theme/Color.kt` ve `core/theme/ExtendedColors.kt` dosyalarındaki renkleri okur, her temanın tüm çiftlerini ve en düşük kontrastı yazdırır. Tüm çiftler geçerse 0, en az bir çift 4.5:1'in altındaysa 1 çıkış koduyla biter ve başarısız çiftleri listeler. Tema dosyalarındaki renk tanımları `isim = Color(0xFFRRGGBB)` biçiminde yazılmalıdır, betik renkleri bu kalıpla bulur.
 
@@ -124,3 +125,15 @@ Kontrol betiği: Proje kök klasöründen `python tools/check_contrast.py` komut
 5. Koç ve cila: AI koç (önce kural tabanlı), haftalık özet, etkinlikler, odak sesleri, unvanlar, widget, Play Store hazırlığı.
 
 Şu an Faz 1'deyiz.
+
+## Açık konular
+
+Henüz çözülmemiş, ileride ele alınacak konular. Bir konu çözülünce bu listeden silinir.
+
+- Açılışta beyaz parlama: `themes.xml` dosyasındaki pencere teması açık renkli olduğu için koyu temalarda (Ateş, Su, Hava Alacakaranlık) açılışta kısa bir beyaz parlama görülebilir. Açılış ekranı (splash) adımında çözülecek.
+- Su temasında primary ve accent benzerliği: Açık indigo ana renk (`#A29CFF`) ile lavanta vurgu (`#B9A8F5`) birbirine yakın. Ayrışması istenirse accent başka bir tona kaydırılabilir, karar bekliyor.
+- E-posta doğrulama durumunun yenilenmesi: Kullanıcı e-postadaki doğrulama bağlantısına tıkladığında Firebase'in kullanıcı bilgisi uygulama açıkken kendiliğinden güncellenmez (`reload()` gerekir). Bu yüzden ana ekrandaki doğrulama kartı çıkış yapıp tekrar girene kadar görünmeye devam eder. Doğrulama kartına "Doğruladım" veya "Tekrar gönder" butonu eklenirken çözülebilir.
+- Şifre kuralı sadece uygulamada: En az 8 karakter kuralı uygulama içinde kontrol ediliyor, Firebase'in kendi alt sınırı 6 karakter. Sunucu tarafında da zorlamak istenirse Firebase konsolundaki şifre politikası ayarına bakılmalı (ücretsiz planda kullanılabilir olduğu doğrulanmalı).
+- Kayıtta e-posta varlığının belli olması: Kayıt ekranında "Bu e-posta adresiyle zaten bir hesap var" mesajı bir adresin kayıtlı olduğunu ele verir. Giriş ve şifre sıfırlama ekranlarında bu bilgi gizleniyor, kayıtta pratik bir çözümü yok. Bilinçli olarak kabul edildi.
+- Otomatik doldurmaya erken haber verilmesi: Giriş ve kayıt ekranları, ekran kapanırken istek hâlâ sürüyorsa işlemin başarılı olduğunu varsayıp otomatik doldurma sistemine `commit()` çağırıyor (`LoginScreen.kt` ve `RegisterScreen.kt` içindeki `DisposableEffect`). İstek sürerken telefon döndürülürse ekran yeniden oluşturulduğu için bu çağrı erken yapılabilir ve "Şifre kaydedilsin mi?" sorusu, giriş henüz bitmeden ya da başarısız olacak bir girişte çıkabilir. Pratikte nadir bir durum. Çözüm için, başarılı girişin ekran kapanmadan önce kesin olarak bilinmesi (ör. ViewModel'in tek seferlik bir "başarılı" olayı yayması) veya ekranın döndürmeden mi yoksa gerçekten kalktığı için mi kapandığının ayırt edilmesi gerekir.
+

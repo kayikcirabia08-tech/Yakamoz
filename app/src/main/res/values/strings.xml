@@ -9,9 +9,62 @@
     <string name="theme_air_dusk">Hava: Alacakaranlık</string>
     <string name="theme_air_sky">Hava: Gökyüzü</string>
 
-    <!-- GEÇİCİ: tema deneme ekranı metinleri -->
+    <!-- GEÇİCİ: tema deneme bölümü metinleri -->
     <string name="theme_demo_title">Tema seç</string>
     <string name="theme_demo_card_title">Örnek kart</string>
     <string name="theme_demo_card_body">Bu kart seçili temanın yüzey rengini ve köşe yuvarlaklığını gösterir.</string>
     <string name="theme_demo_accent">Vurgu rengi</string>
+
+    <!-- Giriş ve kayıt ekranlarının üstündeki slogan -->
+    <string name="auth_slogan">Birlikte odaklan, birlikte parla.</string>
+
+    <!-- Giriş ve kayıt formlarındaki ortak alanlar -->
+    <string name="auth_email_label">E-posta</string>
+    <string name="auth_password_label">Şifre</string>
+    <string name="auth_password_show">Göster</string>
+    <string name="auth_password_hide">Gizle</string>
+
+    <!-- Giriş ekranı -->
+    <string name="login_title">Giriş yap</string>
+    <string name="login_subtitle">Tekrar hoş geldin</string>
+    <string name="login_button">Giriş yap</string>
+    <string name="login_forgot_password">Şifremi unuttum</string>
+    <string name="login_no_account">Hesabın yok mu? Kayıt ol</string>
+
+    <!-- Kayıt ekranı -->
+    <string name="register_title">Hesap oluştur</string>
+    <string name="register_subtitle">Şimdilik e-posta ve şifre yeterli. Takma adını ve elementini sonraki adımda seçeceksin.</string>
+    <string name="register_password_helper">En az 8 karakter</string>
+    <string name="register_button">Kayıt ol</string>
+    <string name="register_have_account">Zaten hesabın var mı? Giriş yap</string>
+
+    <!-- Şifre sıfırlama diyaloğu -->
+    <string name="reset_title">Şifre sıfırlama</string>
+    <string name="reset_message">Hesabının e-posta adresini gir, sana şifre sıfırlama bağlantısı gönderelim.</string>
+    <string name="reset_send">Gönder</string>
+    <string name="reset_cancel">Vazgeç</string>
+    <string name="reset_close">Tamam</string>
+    <string name="reset_sent">Bu adrese kayıtlı bir hesap varsa şifre sıfırlama bağlantısı gönderildi. Gelen kutunu ve spam klasörünü kontrol et.</string>
+
+    <!-- Form alanı kontrol hataları -->
+    <string name="auth_validation_email_empty">E-posta adresini gir</string>
+    <string name="auth_validation_email_invalid">Geçerli bir e-posta adresi gir</string>
+    <string name="auth_validation_password_empty">Şifreni gir</string>
+    <string name="auth_validation_password_too_short">Şifre en az 8 karakter olmalı</string>
+
+    <!-- Firebase hatalarının kullanıcı dostu karşılıkları -->
+    <string name="auth_error_invalid_credentials">E-posta veya şifre hatalı.</string>
+    <string name="auth_error_email_in_use">Bu e-posta adresiyle zaten bir hesap var. Giriş yapmayı dene.</string>
+    <string name="auth_error_invalid_email">E-posta adresi geçersiz.</string>
+    <string name="auth_error_weak_password">Bu şifre çok zayıf. Daha güçlü bir şifre dene.</string>
+    <string name="auth_error_too_many_requests">Çok fazla deneme yapıldı. Lütfen biraz bekleyip tekrar dene.</string>
+    <string name="auth_error_network">İnternet bağlantısı yok gibi görünüyor. Bağlantını kontrol edip tekrar dene.</string>
+    <string name="auth_error_user_disabled">Bu hesap devre dışı bırakılmış.</string>
+    <string name="auth_error_unknown">Bir şeyler ters gitti. Lütfen tekrar dene.</string>
+
+    <!-- GEÇİCİ: ana ekran -->
+    <string name="home_title">Hoş geldin</string>
+    <string name="home_signed_in_as">%1$s olarak giriş yaptın</string>
+    <string name="home_verify_email_info">Doğrulama e-postası %1$s adresine gönderildi. E-postadaki bağlantıya tıklayarak adresini doğrulayabilirsin.</string>
+    <string name="home_sign_out">Çıkış yap</string>
 </resources>
