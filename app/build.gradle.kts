@@ -1,6 +1,14 @@
 plugins {
     alias(libs.plugins.android.application)
     alias(libs.plugins.kotlin.compose)
+    // Hilt'i bu modülde etkinleştir
+    alias(libs.plugins.hilt)
+    // Hilt'in kod üretmesi için KSP'yi etkinleştir
+    alias(libs.plugins.ksp)
+    // google-services.json dosyasını okuyup uygulamayı Firebase'e bağla
+    alias(libs.plugins.google.services)
+    // @Serializable sınıfları (navigasyon rotaları) için derleyici desteği
+    alias(libs.plugins.kotlin.serialization)
 }
 
 android {
@@ -45,6 +53,30 @@ dependencies {
     implementation(libs.androidx.compose.ui.tooling.preview)
     implementation(libs.androidx.core.ktx)
     implementation(libs.androidx.lifecycle.runtime.ktx)
+    // Compose ekranlarında ViewModel kullanımı
+    implementation(libs.androidx.lifecycle.viewmodel.compose)
+    // Flow'u ekranın yaşam döngüsüne uygun şekilde dinleme
+    implementation(libs.androidx.lifecycle.runtime.compose)
+    // Hilt bağımlılık enjeksiyonu
+    implementation(libs.hilt.android)
+    // Hilt'in kod üreticisi, KSP ile derleme sırasında çalışır
+    ksp(libs.hilt.compiler)
+    // Compose ekranında hiltViewModel() kullanımı
+    implementation(libs.androidx.hilt.navigation.compose)
+    // Ekranlar arası geçiş
+    implementation(libs.androidx.navigation.compose)
+    // Tema seçimi gibi yerel ayarların saklanması
+    implementation(libs.androidx.datastore.preferences)
+    // Firebase kütüphanelerinin uyumlu sürümlerini BoM üzerinden al
+    implementation(platform(libs.firebase.bom))
+    // Firebase giriş ve kayıt
+    implementation(libs.firebase.auth)
+    // Firestore veritabanı
+    implementation(libs.firebase.firestore)
+    // Firebase işlemlerini .await() ile bekleme
+    implementation(libs.kotlinx.coroutines.play.services)
+    // Tip güvenli navigasyon rotaları için JSON serileştirme
+    implementation(libs.kotlinx.serialization.json)
     testImplementation(libs.junit)
     androidTestImplementation(platform(libs.androidx.compose.bom))
     androidTestImplementation(libs.androidx.compose.ui.test.junit4)

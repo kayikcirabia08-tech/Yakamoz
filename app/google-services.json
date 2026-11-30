@@ -1,0 +1,29 @@
+{
+  "project_info": {
+    "project_number": "269100031565",
+    "project_id": "yakamoz-9e908",
+    "storage_bucket": "yakamoz-9e908.firebasestorage.app"
+  },
+  "client": [
+    {
+      "client_info": {
+        "mobilesdk_app_id": "1:269100031565:android:6addd8fd1a89837a984604",
+        "android_client_info": {
+          "package_name": "com.rabis.yakamoz"
+        }
+      },
+      "oauth_client": [],
+      "api_key": [
+        {
+          "current_key": "AIzaSyB7gWypk9--KYQuTigNs7WMuWdS3cKl9_o"
+        }
+      ],
+      "services": {
+        "appinvite_service": {
+          "other_platform_oauth_client": []
+        }
+      }
+    }
+  ],
+  "configuration_version": "1"
+}

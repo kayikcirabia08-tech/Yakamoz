@@ -4,17 +4,41 @@ coreKtx = "1.10.1"
 junit = "4.13.2"
 junitVersion = "1.1.5"
 espressoCore = "3.5.1"
-lifecycleRuntimeKtx = "2.6.1"
+# Lifecycle sürümü: ViewModel ve yaşam döngüsü kütüphaneleri bu sürümü ortak kullanır
+lifecycle = "2.11.1"
 activityCompose = "1.8.0"
-kotlin = "2.2.10"
+# Kotlin sürümü: Firebase gibi güncel kütüphaneler Kotlin 2.4 ile derlendiği için yükseltildi
+kotlin = "2.4.21"
 composeBom = "2026.02.01"
+# Hilt (bağımlılık enjeksiyonu) sürümü
+hilt = "2.60.1"
+# Compose içinde hiltViewModel() kullanmamızı sağlayan androidx.hilt sürümü
+androidxHilt = "1.4.0"
+# KSP: Hilt'in derleme sırasında kod üretmesi için kullandığı araç
+ksp = "2.3.14"
+# Ekranlar arası geçiş kütüphanesinin sürümü
+navigationCompose = "2.10.2"
+# Küçük ayarları telefonda saklayan DataStore sürümü
+datastore = "1.3.0"
+# Firebase kütüphanelerinin uyumlu sürümlerini belirleyen liste (BoM)
+firebaseBom = "35.2.0"
+# google-services.json dosyasını okuyan Gradle eklentisinin sürümü
+googleServices = "4.6.0"
+# Firebase işlemlerini .await() ile beklemeyi sağlayan kütüphanenin sürümü
+coroutinesPlayServices = "1.11.0"
+# JSON serileştirme kütüphanesinin sürümü (navigasyon rotaları için)
+kotlinxSerialization = "1.13.0"
 
 [libraries]
 androidx-core-ktx = { group = "androidx.core", name = "core-ktx", version.ref = "coreKtx" }
 junit = { group = "junit", name = "junit", version.ref = "junit" }
 androidx-junit = { group = "androidx.test.ext", name = "junit", version.ref = "junitVersion" }
 androidx-espresso-core = { group = "androidx.test.espresso", name = "espresso-core", version.ref = "espressoCore" }
-androidx-lifecycle-runtime-ktx = { group = "androidx.lifecycle", name = "lifecycle-runtime-ktx", version.ref = "lifecycleRuntimeKtx" }
+androidx-lifecycle-runtime-ktx = { group = "androidx.lifecycle", name = "lifecycle-runtime-ktx", version.ref = "lifecycle" }
+# Compose ekranlarında ViewModel kullanmak için
+androidx-lifecycle-viewmodel-compose = { group = "androidx.lifecycle", name = "lifecycle-viewmodel-compose", version.ref = "lifecycle" }
+# collectAsStateWithLifecycle(): ekran görünmüyorken Flow dinlemeyi durdurur
+androidx-lifecycle-runtime-compose = { group = "androidx.lifecycle", name = "lifecycle-runtime-compose", version.ref = "lifecycle" }
 androidx-activity-compose = { group = "androidx.activity", name = "activity-compose", version.ref = "activityCompose" }
 androidx-compose-bom = { group = "androidx.compose", name = "compose-bom", version.ref = "composeBom" }
 androidx-compose-ui = { group = "androidx.compose.ui", name = "ui" }
@@ -24,8 +48,35 @@ androidx-compose-ui-tooling-preview = { group = "androidx.compose.ui", name = "u
 androidx-compose-ui-test-manifest = { group = "androidx.compose.ui", name = "ui-test-manifest" }
 androidx-compose-ui-test-junit4 = { group = "androidx.compose.ui", name = "ui-test-junit4" }
 androidx-compose-material3 = { group = "androidx.compose.material3", name = "material3" }
+# Hilt'in asıl kütüphanesi
+hilt-android = { group = "com.google.dagger", name = "hilt-android", version.ref = "hilt" }
+# Hilt'in derleme sırasında kod üreten parçası
+hilt-compiler = { group = "com.google.dagger", name = "hilt-compiler", version.ref = "hilt" }
+# Compose ekranında hiltViewModel() fonksiyonunu sağlar
+androidx-hilt-navigation-compose = { group = "androidx.hilt", name = "hilt-navigation-compose", version.ref = "androidxHilt" }
+# Ekranlar arası geçiş (navigasyon)
+androidx-navigation-compose = { group = "androidx.navigation", name = "navigation-compose", version.ref = "navigationCompose" }
+# Anahtar-değer şeklinde küçük ayarları saklayan DataStore
+androidx-datastore-preferences = { group = "androidx.datastore", name = "datastore-preferences", version.ref = "datastore" }
+# Firebase sürümlerini tek yerden yöneten liste
+firebase-bom = { group = "com.google.firebase", name = "firebase-bom", version.ref = "firebaseBom" }
+# Firebase ile giriş ve kayıt (sürümü BoM'dan gelir)
+firebase-auth = { group = "com.google.firebase", name = "firebase-auth" }
+# Firestore bulut veritabanı (sürümü BoM'dan gelir)
+firebase-firestore = { group = "com.google.firebase", name = "firebase-firestore" }
+# Firebase Task sonuçlarını coroutine içinde .await() ile beklemeyi sağlar
+kotlinx-coroutines-play-services = { group = "org.jetbrains.kotlinx", name = "kotlinx-coroutines-play-services", version.ref = "coroutinesPlayServices" }
+# @Serializable sınıfları JSON'a çevirme, tip güvenli navigasyon rotaları için gerekli
+kotlinx-serialization-json = { group = "org.jetbrains.kotlinx", name = "kotlinx-serialization-json", version.ref = "kotlinxSerialization" }
 
 [plugins]
 android-application = { id = "com.android.application", version.ref = "agp" }
 kotlin-compose = { id = "org.jetbrains.kotlin.plugin.compose", version.ref = "kotlin" }
-
+# Hilt Gradle eklentisi
+hilt = { id = "com.google.dagger.hilt.android", version.ref = "hilt" }
+# Kod üretme aracı KSP'nin eklentisi
+ksp = { id = "com.google.devtools.ksp", version.ref = "ksp" }
+# google-services.json dosyasını okuyup Firebase'e bağlayan eklenti
+google-services = { id = "com.google.gms.google-services", version.ref = "googleServices" }
+# @Serializable işaretini derleyiciye tanıtan eklenti (Kotlin sürümüyle aynı olmalı)
+kotlin-serialization = { id = "org.jetbrains.kotlin.plugin.serialization", version.ref = "kotlin" }

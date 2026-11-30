@@ -12,7 +12,10 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.tooling.preview.Preview
 import com.rabis.yakamoz.ui.theme.YakamozTheme
+import dagger.hilt.android.AndroidEntryPoint
 
+// Hilt'in bu aktiviteye ve içindeki ekranlara bağımlılık verebilmesini sağlar
+@AndroidEntryPoint
 class MainActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
