@@ -13,3 +13,6 @@
 .externalNativeBuild
 .cxx
 local.properties
+# Python önbellek dosyaları (tools/ altındaki betikler çalışınca otomatik oluşur)
+__pycache__/
+*.pyc

@@ -1,6 +1,7 @@
 package com.rabis.yakamoz.core.di
 
 import com.google.firebase.auth.FirebaseAuth
+import com.google.firebase.firestore.FirebaseFirestore
 import dagger.Module
 import dagger.Provides
 import dagger.hilt.InstallIn
@@ -18,4 +19,10 @@ object FirebaseModule {
     // Uygulama boyunca tek bir nesne kullanılsın
     @Singleton
     fun provideFirebaseAuth(): FirebaseAuth = FirebaseAuth.getInstance()
+
+    // FirebaseFirestore istendiğinde bu fonksiyon çalışır
+    @Provides
+    // Uygulama boyunca tek bir nesne kullanılsın
+    @Singleton
+    fun provideFirestore(): FirebaseFirestore = FirebaseFirestore.getInstance()
 }

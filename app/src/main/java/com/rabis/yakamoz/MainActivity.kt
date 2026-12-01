@@ -9,11 +9,17 @@ import androidx.activity.enableEdgeToEdge
 import androidx.activity.viewModels
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.getValue
+import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import androidx.lifecycle.lifecycleScope
+import androidx.lifecycle.repeatOnLifecycle
 import com.rabis.yakamoz.core.navigation.AuthNavHost
 import com.rabis.yakamoz.core.theme.YakamozTheme
 import com.rabis.yakamoz.core.theme.isDark
 import com.rabis.yakamoz.feature.home.HomeScreen
+import com.rabis.yakamoz.feature.profile.CreateProfileScreen
+import com.rabis.yakamoz.feature.profile.ProfileUnavailableScreen
+import kotlinx.coroutines.launch
 import dagger.hilt.android.AndroidEntryPoint
 
 // Uygulamanın tek aktivitesi. Hilt'in bu aktiviteye ve içindeki ekranlara bağımlılık verebilmesini sağlar.
@@ -29,6 +35,14 @@ class MainActivity : ComponentActivity() {
         super.onCreate(savedInstanceState)
         // İçeriğin durum çubuğunun ve gezinme çubuğunun arkasına kadar uzanmasını sağla
         enableEdgeToEdge()
+        // Aktivitenin yaşam döngüsüne bağlı coroutine başlat
+        lifecycleScope.launch {
+            // Uygulama her öne geldiğinde (STARTED) içindeki işi çalıştır
+            repeatOnLifecycle(Lifecycle.State.STARTED) {
+                // E-postası doğrulanmamış kullanıcının bilgisini sunucudan yenile
+                viewModel.onAppForeground()
+            }
+        }
         // Compose ile ekran içeriğini belirle
         setContent {
             // Seçili temayı, ekranın yaşam döngüsüne uygun şekilde dinle
@@ -54,14 +68,23 @@ class MainActivity : ComponentActivity() {
                 }
                 // Tüm ekranı seçili temayla çiz
                 YakamozTheme(appTheme = theme) {
-                    // Oturum durumuna göre hangi ekranların gösterileceğini seç
-                    when (sessionState) {
-                        // Firebase henüz bilgi vermedi, birkaç milisaniye hiçbir şey çizme
+                    // Oturum ve profil durumuna göre hangi ekranın gösterileceğini seç
+                    when (val state = sessionState) {
+                        // Oturum veya profil bilgisi henüz gelmedi, kısa bir an hiçbir şey çizme
                         SessionState.Loading -> Unit
                         // Oturum yok: giriş ve kayıt ekranları
                         SessionState.SignedOut -> AuthNavHost()
-                        // Oturum açık: geçici ana ekran
-                        SessionState.SignedIn -> HomeScreen()
+                        // Oturum var, profil yok: profil oluşturma ekranı
+                        SessionState.NeedsProfile -> CreateProfileScreen()
+                        // Profil okunamadı: tekrar deneme ekranı
+                        SessionState.ProfileUnavailable -> ProfileUnavailableScreen(
+                            // "Tekrar dene" profil dinleyicisini yeniden başlatır
+                            onRetryClick = viewModel::onRetryProfileClick,
+                            // "Çıkış yap" oturumu kapatır
+                            onSignOutClick = viewModel::onSignOutClick
+                        )
+                        // Profil hazır: geçici ana ekran
+                        is SessionState.Ready -> HomeScreen(profile = state.profile)
                     }
                 }
             }

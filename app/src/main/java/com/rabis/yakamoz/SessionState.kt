@@ -1,14 +1,25 @@
 package com.rabis.yakamoz
 
-// Uygulamanın oturum durumu. Hangi ekranların (giriş mi, ana ekran mı) gösterileceğine bu karar verir.
+import com.rabis.yakamoz.domain.model.UserProfile
+
+// Uygulamanın oturum durumu. Hangi ekranların gösterileceğine bu karar verir.
 sealed interface SessionState {
 
-    // Firebase oturum bilgisini henüz bildirmedi (açılışta birkaç milisaniye)
+    // Oturum veya profil bilgisi henüz gelmedi (açılışta kısa bir an)
     data object Loading : SessionState
 
-    // Oturum yok, giriş ve kayıt ekranları gösterilir
+    // Oturum yok: giriş ve kayıt ekranları gösterilir
     data object SignedOut : SessionState
 
-    // Oturum açık, ana ekran gösterilir
-    data object SignedIn : SessionState
+    // Oturum var ama profil dokümanı yok: profil oluşturma ekranı gösterilir
+    data object NeedsProfile : SessionState
+
+    // Oturum var ama profil okunamadı: tekrar deneme ekranı gösterilir
+    data object ProfileUnavailable : SessionState
+
+    // Oturum ve profil hazır: ana ekran gösterilir
+    data class Ready(
+        // Kullanıcının profili
+        val profile: UserProfile
+    ) : SessionState
 }

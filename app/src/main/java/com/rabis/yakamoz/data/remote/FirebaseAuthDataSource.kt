@@ -70,6 +70,13 @@ class FirebaseAuthDataSource @Inject constructor(
         auth.sendPasswordResetEmail(email).await()
     }
 
+    // Oturumdaki kullanıcının bilgisini sunucudan yeniler (ör. e-posta doğrulama durumu).
+    // Firebase bu yenilemeden sonra oturum dinleyicisini çağırmaz, haber verme işi repository'nindir.
+    suspend fun reloadCurrentUser() {
+        // Oturum varsa kullanıcı bilgisini yenile ve bitmesini bekle
+        auth.currentUser?.reload()?.await()
+    }
+
     // Oturumu kapatır. Dinleyici null yayar ve ekran giriş ekranına döner.
     fun signOut() {
         // Firebase oturumunu kapat

@@ -27,6 +27,10 @@ interface AuthRepository {
     // Bu adrese kayıtlı hesap olmasa bile başarılı döner, böylece hesap var mı yok mu belli olmaz.
     suspend fun sendPasswordReset(email: String): AuthResult
 
+    // Oturumdaki kullanıcının bilgisini sunucudan yeniler (ör. e-posta doğrulandı mı).
+    // Yenilenen bilgi currentUser akışından yayılır. Hesap silinmiş veya kapatılmışsa oturum kapatılır.
+    suspend fun refreshUser()
+
     // Oturumu kapatır
     fun signOut()
 }

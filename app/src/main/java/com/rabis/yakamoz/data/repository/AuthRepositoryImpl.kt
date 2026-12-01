@@ -7,9 +7,13 @@ import com.rabis.yakamoz.domain.model.AuthError
 import com.rabis.yakamoz.domain.model.AuthResult
 import com.rabis.yakamoz.domain.model.AuthUser
 import com.rabis.yakamoz.domain.repository.AuthRepository
+import com.google.firebase.auth.FirebaseAuthInvalidUserException
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.flow.Flow
-import kotlinx.coroutines.flow.map
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.flow.distinctUntilChanged
+import kotlinx.coroutines.flow.update
 import javax.inject.Inject
 
 // AuthRepository arayüzünün Firebase ile çalışan gerçek uygulaması.
@@ -19,10 +23,40 @@ class AuthRepositoryImpl @Inject constructor(
     private val dataSource: FirebaseAuthDataSource
 ) : AuthRepository {
 
+    // Kullanıcı bilgisi yenilendiğinde artan sayaç. Firebase yenilemeden sonra haber vermediği için
+    // bu sayaç değişince güncel kullanıcı bilgisi akışa tekrar gönderilir.
+    private val refreshCount = MutableStateFlow(0)
+
     // Firebase kullanıcısını AuthUser modeline çevirerek yay
-    override val currentUser: Flow<AuthUser?> = dataSource.currentUser.map { firebaseUser ->
-        // Oturum varsa modele çevir, yoksa null bırak
+    override val currentUser: Flow<AuthUser?> = combine(
+        // Oturum değişiklikleri
+        dataSource.currentUser,
+        // Yenileme sayacı
+        refreshCount
+    ) { firebaseUser, _ ->
+        // Oturum varsa güncel bilgileriyle modele çevir, yoksa null bırak
         firebaseUser?.toDomain()
+    }
+        // Bilgi değişmediyse (ör. yenileme bir şey değiştirmedi) tekrar yayma
+        .distinctUntilChanged()
+
+    // Kullanıcı bilgisini sunucudan yenile
+    override suspend fun refreshUser() {
+        // Hata durumlarını ayrı ayrı ele al
+        try {
+            // Firebase'den güncel bilgiyi çek
+            dataSource.reloadCurrentUser()
+            // Sayacı artır, böylece currentUser güncel bilgiyi yayar
+            refreshCount.update { it + 1 }
+        } catch (e: CancellationException) {
+            // İşlem iptal edildiyse iptali yukarı ilet
+            throw e
+        } catch (_: FirebaseAuthInvalidUserException) {
+            // Hesap silinmiş veya devre dışı bırakılmış: oturumu kapat
+            dataSource.signOut()
+        } catch (_: Exception) {
+            // İnternet yok gibi geçici hatalar: sessizce geç, bir sonraki açılışta tekrar denenir
+        }
     }
 
     // Giriş yap ve sonucu AuthResult olarak döndür

@@ -1,0 +1,110 @@
+// Yakamoz Firestore güvenlik kuralları.
+// Bu dosya Firebase konsoluna (Firestore Database > Rules) yapıştırılarak yayınlanır.
+// Burada açıkça izin verilmeyen her okuma ve yazma reddedilir.
+rules_version = '2';
+
+// Cloud Firestore hizmeti için kurallar
+service cloud.firestore {
+
+  // Bu veritabanındaki tüm dokümanlar
+  match /databases/{database}/documents {
+
+    // İstek giriş yapmış bir kullanıcıdan mı geliyor
+    function isSignedIn() {
+      // Oturum bilgisi varsa giriş yapılmıştır
+      return request.auth != null;
+    }
+
+    // Takma ad kurallara uyuyor mu: 3-20 karakter; harf (Türkçe dahil), rakam, boşluk, alt çizgi, nokta;
+    // ilk ve son karakter boşluk olamaz. Uygulamadaki ValidateNickUseCase ile aynı kalıptır.
+    // Uzunluk size() yerine kalıpla sınırlanır, çünkü kalıp Türkçe harfleri tek karakter sayar.
+    function isValidNick(nick) {
+      // Metin olmalı ve kalıba uymalı
+      return nick is string
+        && nick.matches('^[\\p{L}0-9_.][\\p{L}0-9 _.]{1,18}[\\p{L}0-9_.]$');
+    }
+
+    // Element dört geçerli değerden biri mi
+    function isValidElement(element) {
+      // Uygulamadaki Element enum adlarıyla aynı
+      return element in ['FIRE', 'WATER', 'EARTH', 'AIR'];
+    }
+
+    // Arkadaşlık kodu 6 karakter mi ve sadece izin verilen alfabeden mi (0, O, 1, I, L yok)
+    function isValidFriendCode(code) {
+      // Uygulamadaki GenerateFriendCodeUseCase.ALPHABET ile aynı
+      return code is string
+        && code.matches('^[ABCDEFGHJKMNPQRSTUVWXYZ2-9]{6}$');
+    }
+
+    // Kullanıcı profilleri
+    match /users/{uid} {
+
+      // Giriş yapmış herkes profilleri okuyabilir (arkadaş bulma ve görüntüleme için)
+      allow read: if isSignedIn();
+
+      // Profil sadece sahibi tarafından, başlangıç değerleriyle ve arkadaşlık koduyla birlikte oluşturulabilir
+      allow create: if isSignedIn()
+        // Sadece kendi kimliğiyle
+        && request.auth.uid == uid
+        // Tam olarak bu 8 alan olmalı, fazlası da eksiği de reddedilir
+        && request.resource.data.keys().hasOnly(['nick', 'friendCode', 'element', 'elementChanged',
+                                                  'totalPoints', 'activePoints', 'avatarVersion', 'createdAt'])
+        // Eksik alan kontrolü
+        && request.resource.data.keys().hasAll(['nick', 'friendCode', 'element', 'elementChanged',
+                                                 'totalPoints', 'activePoints', 'avatarVersion', 'createdAt'])
+        // Takma ad kurallara uygun
+        && isValidNick(request.resource.data.nick)
+        // Element geçerli
+        && isValidElement(request.resource.data.element)
+        // Kod biçimi geçerli
+        && isValidFriendCode(request.resource.data.friendCode)
+        // Element değiştirme hakkı başlangıçta kullanılmamış
+        && request.resource.data.elementChanged == false
+        // Toplam puan sıfırdan başlar
+        && request.resource.data.totalPoints == 0
+        // Aktif puan sıfırdan başlar
+        && request.resource.data.activePoints == 0
+        // Profil fotoğrafı yok
+        && request.resource.data.avatarVersion == 0
+        // Oluşturma zamanı sunucu saati olmalı (istemci saati kabul edilmez)
+        && request.resource.data.createdAt == request.time
+        // Aynı işlemde bu kodun dokümanı da bu kullanıcı adına yazılıyor olmalı
+        && getAfter(/databases/$(database)/documents/friendCodes/$(request.resource.data.friendCode)).data.uid == uid;
+
+      // Güncellemede şimdilik sadece takma ad değişebilir
+      allow update: if isSignedIn()
+        // Sadece kendi profili
+        && request.auth.uid == uid
+        // Değişen alanlar sadece nick olabilir (element, puanlar ve kod değiştirilemez)
+        && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['nick'])
+        // Yeni takma ad kurallara uygun
+        && isValidNick(request.resource.data.nick);
+
+      // Profil silinemez
+      allow delete: if false;
+    }
+
+    // Arkadaşlık kodu -> kullanıcı eşlemesi (kodun benzersizliğini sağlar)
+    match /friendCodes/{code} {
+
+      // Giriş yapmış herkes kod okuyabilir (arkadaş ekleme ve kod çakışma kontrolü için)
+      allow read: if isSignedIn();
+
+      // Kod sadece sahibi tarafından ve profiliyle aynı işlemde oluşturulabilir.
+      // "create" kuralı var olan dokümana uygulanmaz, bu yüzden alınmış bir kod başkasına verilemez.
+      allow create: if isSignedIn()
+        // Sadece uid alanı olmalı
+        && request.resource.data.keys().hasOnly(['uid'])
+        // uid, isteği yapan kullanıcı olmalı
+        && request.resource.data.uid == request.auth.uid
+        // Aynı işlemde yazılan profildeki kod bu kodla eşleşmeli
+        && getAfter(/databases/$(database)/documents/users/$(request.auth.uid)).data.friendCode == code;
+
+      // Kodlar değiştirilemez ve silinemez
+      allow update, delete: if false;
+    }
+
+    // Yukarıda tanımlanmayan tüm koleksiyonlar kapalıdır (kural yoksa Firestore reddeder)
+  }
+}

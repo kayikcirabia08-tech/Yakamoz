@@ -1,7 +1,7 @@
 """
 Yakamoz tema renkleri kontrast kontrolü.
 
-Color.kt ve ExtendedColors.kt dosyalarındaki renkleri okur ve tüm yazı/zemin
+Color.kt, ExtendedColors.kt ve ElementColors.kt dosyalarındaki renkleri okur ve tüm yazı/zemin
 çiftlerinin WCAG AA ölçütüne (en az 4.5:1) uyup uymadığını kontrol eder.
 
 Kontrol edilen çiftler:
@@ -13,6 +13,7 @@ Kontrol edilen çiftler:
     surfaceVariant ve tüm surfaceContainer tonları üzerinde (error: form hata
     mesajları ve hatalı alan çerçeveleri doğrudan zemin üzerine çizilir)
   - Ek renkler (accent, success, warning) kendi "on" renkleri üzerinde
+  - Element renkleri (container) kendi onContainer rengi üzerinde
 
 Kullanım (proje kök klasöründen):
   python tools/check_contrast.py
@@ -35,6 +36,8 @@ THEME_DIR = PROJECT_ROOT / "app/src/main/java/com/rabis/yakamoz/core/theme"
 COLOR_FILE = THEME_DIR / "Color.kt"
 # Ek renklerin bulunduğu dosya
 EXTENDED_FILE = THEME_DIR / "ExtendedColors.kt"
+# Element renklerinin bulunduğu dosya
+ELEMENT_FILE = THEME_DIR / "ElementColors.kt"
 
 # Yazının üzerine geleceği zemin renkleri (arka plan ve tüm yüzeyler)
 GROUNDS = [
@@ -156,8 +159,11 @@ def main() -> int:
     # Ek renkleri oku ("val FireExtendedColors = YakamozExtendedColors(" gibi)
     extended = parse_blocks(EXTENDED_FILE.read_text(encoding="utf-8"),
                             r"val (\w+)ExtendedColors = YakamozExtendedColors")
+    # Element renklerini oku ("val FireElementColors = ElementPalette(" gibi)
+    elements = parse_blocks(ELEMENT_FILE.read_text(encoding="utf-8"),
+                            r"val (\w+)ElementColors = ElementPalette")
     # Dosyalardan hiç tema okunamadıysa dosya yapısı değişmiş demektir
-    if not schemes or not extended:
+    if not schemes or not extended or not elements:
         # Kullanıcıyı uyar ve hata koduyla çık
         print("HATA: Tema dosyalarında renk bloğu bulunamadı. Dosya yapısı değişmiş olabilir.")
         # Hata kodu
@@ -174,6 +180,12 @@ def main() -> int:
     print(f"Ek renkler ({EXTENDED_FILE.name})")
     # Her temanın ek renklerini sırayla kontrol et
     for name, colors in extended.items():
+        # Biri bile başarısız olursa genel sonuç başarısız olur
+        all_passed &= check_theme(f"  {name}", colors)
+    # Element renklerini kontrol et
+    print(f"Element renkleri ({ELEMENT_FILE.name})")
+    # Her elementin renk çiftini sırayla kontrol et
+    for name, colors in elements.items():
         # Biri bile başarısız olursa genel sonuç başarısız olur
         all_passed &= check_theme(f"  {name}", colors)
     # Genel sonucu yazdır

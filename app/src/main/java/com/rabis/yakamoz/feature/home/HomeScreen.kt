@@ -25,11 +25,17 @@ import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.rabis.yakamoz.R
 import com.rabis.yakamoz.core.theme.YakamozTheme
+import com.rabis.yakamoz.core.util.formatFriendCodeForDisplay
 import com.rabis.yakamoz.domain.model.AppTheme
+import com.rabis.yakamoz.domain.model.Element
+import com.rabis.yakamoz.domain.model.UserProfile
+import com.rabis.yakamoz.feature.profile.ElementBadge
 
 // GEÇİCİ ana ekran: oturum açıldıktan sonra görünür. Alt navigasyon gelince yeniden yazılacak.
 @Composable
 fun HomeScreen(
+    // Kullanıcının profili (oturum durumundan gelir, burada ayrıca Firestore okunmaz)
+    profile: UserProfile,
     // Hilt'in oluşturduğu ViewModel
     viewModel: HomeViewModel = hiltViewModel()
 ) {
@@ -37,6 +43,8 @@ fun HomeScreen(
     val uiState by viewModel.uiState.collectAsStateWithLifecycle()
     // Ekranı çiz
     HomeContent(
+        // Kullanıcının profili
+        profile = profile,
         // Güncel durum
         state = uiState,
         // Tema butonu
@@ -49,6 +57,8 @@ fun HomeScreen(
 // Ana ekranın görünümü. ViewModel bilmez, bu sayede önizlemede de çizilebilir.
 @Composable
 private fun HomeContent(
+    // Kullanıcının profili
+    profile: UserProfile,
     // Ekran durumu
     state: HomeUiState,
     // Bir tema butonuna basılınca çağrılır
@@ -77,8 +87,42 @@ private fun HomeContent(
             // Ögeler arasına standart boşluk koy
             verticalArrangement = Arrangement.spacedBy(spacing.medium)
         ) {
-            // Ekran başlığı: "Hoş geldin"
-            Text(text = stringResource(R.string.home_title), style = MaterialTheme.typography.headlineMedium)
+            // Selamlama: "Merhaba, <nick>"
+            Text(text = stringResource(R.string.home_greeting, profile.nick), style = MaterialTheme.typography.headlineMedium)
+            // Profil kartı: element ve arkadaşlık kodu
+            Card(
+                // Kart ekran genişliğini kaplasın
+                modifier = Modifier.fillMaxWidth(),
+                // Büyük bento kart şekli (20dp köşe)
+                shape = MaterialTheme.shapes.large
+            ) {
+                // Kartın içeriği
+                Column(
+                    // Kartın iç boşluğu
+                    modifier = Modifier.padding(spacing.medium),
+                    // Ögeler arasına küçük boşluk
+                    verticalArrangement = Arrangement.spacedBy(spacing.small)
+                ) {
+                    // Elementin rozeti (elementin kendi renginde)
+                    ElementBadge(element = profile.element)
+                    // Etiket: "Arkadaşlık kodun"
+                    Text(
+                        // Etiket metni
+                        text = stringResource(R.string.home_friend_code_label),
+                        // Küçük etiket stili
+                        style = MaterialTheme.typography.labelLarge,
+                        // İkincil yazı rengi (kart zemini üzerinde kontrast kontrol edildi)
+                        color = MaterialTheme.colorScheme.onSurfaceVariant
+                    )
+                    // Kodun kendisi, okunabilirlik için ABC-DEF biçiminde
+                    Text(
+                        // Tireli kod
+                        text = formatFriendCodeForDisplay(profile.friendCode),
+                        // Büyük başlık stili
+                        style = MaterialTheme.typography.headlineSmall
+                    )
+                }
+            }
             // Kullanıcının e-postası okunduysa göster
             state.email?.let { email ->
                 // "ornek@mail.com olarak giriş yaptın"
@@ -209,6 +253,27 @@ private fun HomeContentPreview() {
     YakamozTheme(appTheme = AppTheme.EARTH) {
         // Örnek durumla ekranı çiz
         HomeContent(
+            // Örnek profil
+            profile = UserProfile(
+                // Örnek kimlik
+                uid = "preview",
+                // Örnek takma ad
+                nick = "Yakamoz",
+                // Örnek kod
+                friendCode = "ABC234",
+                // Örnek element
+                element = Element.WATER,
+                // Hak kullanılmadı
+                elementChanged = false,
+                // Puan yok
+                totalPoints = 0L,
+                // Aktif puan yok
+                activePoints = 0L,
+                // Fotoğraf yok
+                avatarVersion = 0L,
+                // Zaman önemsiz
+                createdAtMillis = null
+            ),
             // Doğrulanmamış e-posta, seçili tema Toprak
             state = HomeUiState(email = "ornek@mail.com", isEmailVerified = false, selectedTheme = AppTheme.EARTH),
             // Önizlemede butonlar bir şey yapmaz

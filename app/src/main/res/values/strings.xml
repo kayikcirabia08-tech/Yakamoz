@@ -68,8 +68,45 @@
     <string name="auth_error_unknown">Bir şeyler ters gitti. Lütfen tekrar dene.</string>
 
     <!-- GEÇİCİ: ana ekran -->
-    <string name="home_title">Hoş geldin</string>
+    <string name="home_greeting">Merhaba, %1$s</string>
+    <string name="home_friend_code_label">Arkadaşlık kodun</string>
     <string name="home_signed_in_as">%1$s olarak giriş yaptın</string>
     <string name="home_verify_email_info">Doğrulama e-postası %1$s adresine gönderildi. E-postadaki bağlantıya tıklayarak adresini doğrulayabilirsin.</string>
     <string name="home_sign_out">Çıkış yap</string>
+
+    <!-- Element adları ve açıklamaları -->
+    <string name="element_fire">Ateş</string>
+    <string name="element_water">Su</string>
+    <string name="element_earth">Toprak</string>
+    <string name="element_air">Hava</string>
+    <string name="element_fire_description">Tutkulu ve kararlı. Odak ateşini hiç söndürmez.</string>
+    <string name="element_water_description">Sakin ve uyumlu. Akışta kalır, engelleri aşar.</string>
+    <string name="element_earth_description">Sabırlı ve istikrarlı. Adım adım sağlam ilerler.</string>
+    <string name="element_air_description">Meraklı ve özgür. Yeni fikirlerle hafifçe yükselir.</string>
+
+    <!-- Profil oluşturma ekranı -->
+    <string name="profile_create_title">Profilini oluştur</string>
+    <string name="profile_create_subtitle">Arkadaşlarının seni tanıyacağı bir takma ad yaz ve elementini seç.</string>
+    <string name="profile_nick_label">Takma ad</string>
+    <string name="profile_nick_helper">3-20 karakter. Harf, rakam, boşluk, alt çizgi ve nokta kullanabilirsin.</string>
+    <string name="profile_nick_error_empty">Bir takma ad yaz</string>
+    <string name="profile_nick_error_too_short">Takma ad en az 3 karakter olmalı</string>
+    <string name="profile_nick_error_too_long">Takma ad en fazla 20 karakter olabilir</string>
+    <string name="profile_nick_error_invalid">Sadece harf, rakam, boşluk, alt çizgi ve nokta kullanabilirsin</string>
+    <string name="profile_element_title">Elementini seç</string>
+    <string name="profile_element_required">Devam etmek için bir element seç</string>
+    <string name="profile_element_lock_info">Elementin kalıcıdır, 4. seviyeye ulaştığında bir kez değiştirebilirsin.</string>
+    <string name="profile_create_button">Profili oluştur</string>
+    <string name="profile_sign_out">Çıkış yap</string>
+
+    <!-- Profil hataları -->
+    <string name="profile_error_network">Profil kaydedilemedi. İnternet bağlantını kontrol edip tekrar dene.</string>
+    <string name="profile_error_permission">Sunucu bu işlemi reddetti. Lütfen daha sonra tekrar dene.</string>
+    <string name="profile_error_friend_code">Arkadaşlık kodu oluşturulamadı. Lütfen tekrar dene.</string>
+    <string name="profile_error_unknown">Bir şeyler ters gitti. Lütfen tekrar dene.</string>
+
+    <!-- Profil yüklenemedi ekranı -->
+    <string name="profile_load_error_title">Profilin yüklenemedi</string>
+    <string name="profile_load_error_body">İnternet bağlantını kontrol edip tekrar dene. Sorun sürerse çıkış yapıp yeniden giriş yapabilirsin.</string>
+    <string name="profile_retry">Tekrar dene</string>
 </resources>
