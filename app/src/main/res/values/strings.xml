@@ -66,8 +66,6 @@
     <!-- Konteynerlar sekmesi -->
     <string name="containers_empty_title">Birlikte çalışma odaları yolda</string>
     <string name="containers_empty_body">Yakında arkadaşlarınla ortak konteynerlar kurabileceksin. Her konteyner, aynı anda çalışanların masada buluştuğu küçük bir oda olacak.</string>
-    <string name="containers_upcoming_room_title">Çalışma odası</string>
-    <string name="containers_upcoming_room_body">Kişisel alanın pencere kenarında bir masaya dönüşecek.</string>
     <string name="containers_upcoming_photo_notes_title">Notlara fotoğraf</string>
     <string name="containers_upcoming_photo_notes_body">Notlarına tahtanın ya da defterinin fotoğrafını ekleyebileceksin.</string>
     <string name="containers_upcoming_shared_title">Ortak konteynerlar</string>
@@ -294,4 +292,20 @@
     <string name="archive_load_error">Arşiv yüklenemedi. İnternet bağlantını kontrol edip tekrar dene.</string>
     <string name="archive_done_on">Tamamlandı: %s</string>
     <string name="archive_day_pattern">d MMMM</string>
+
+    <!-- Avatar (element ruhu) -->
+    <string name="avatar_description_fire">Alev ruhun</string>
+    <string name="avatar_description_water">Damla ruhun</string>
+    <string name="avatar_description_earth">Filiz ruhun</string>
+    <string name="avatar_description_air">Bulut ruhun</string>
+    <string name="avatar_tap_action">Ruhunu sev</string>
+
+    <!-- Kişisel Alanım kartındaki sıradaki görev -->
+    <string name="personal_space_next_label">Sıradaki</string>
+    <string name="personal_space_question">Bugün ne yapıyoruz?</string>
+    <string name="container_due_today">Bugün</string>
+    <plurals name="personal_space_overdue_days">
+        <item quantity="one">%d gün gecikti</item>
+        <item quantity="other">%d gün gecikti</item>
+    </plurals>
 </resources>

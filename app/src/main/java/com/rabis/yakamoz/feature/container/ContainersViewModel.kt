@@ -3,10 +3,11 @@ package com.rabis.yakamoz.feature.container
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.rabis.yakamoz.domain.model.ContainerIds
-import com.rabis.yakamoz.domain.model.TodayProgress
+import com.rabis.yakamoz.domain.model.PersonalSpaceSummary
 import com.rabis.yakamoz.domain.repository.AuthRepository
 import com.rabis.yakamoz.domain.repository.ContainerRepository
 import com.rabis.yakamoz.domain.usecase.CalculateTodayProgressUseCase
+import com.rabis.yakamoz.domain.usecase.FindNextTaskUseCase
 import dagger.hilt.android.lifecycle.HiltViewModel
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -27,7 +28,7 @@ import javax.inject.Inject
 // Konteynerlar sekmesinin ViewModel'i.
 // 1) Sekme gösterilince kullanıcının kişisel konteynerinin Firestore'da var olduğundan emin olur.
 //    Bu telefonda bir kez hazırlandıysa hiç okuma yapmaz. İnternet yoksa sessizce vazgeçer, sonraki açılışta tekrar dener.
-// 2) Kişisel Alanım kartındaki "Bugün 2/5" halkasını hesaplar. Görevler sadece telefondaki Firestore önbelleğinden
+// 2) Kişisel Alanım kartındaki "Bugün 2/5" halkasını ve sıradaki görevi hesaplar. Görevler sadece telefondaki Firestore önbelleğinden
 //    okunur, sunucuya gidilmez, okuma maliyeti yoktur. Bu telefonda yapılan her değişiklik halkaya anında yansır.
 @OptIn(ExperimentalCoroutinesApi::class)
 @HiltViewModel
@@ -37,20 +38,30 @@ class ContainersViewModel @Inject constructor(
     // Kişisel konteyneri hazırlamak ve görevleri önbellekten okumak için
     private val containerRepository: ContainerRepository,
     // Bugünkü ilerlemeyi hesaplayan kural
-    private val calculateTodayProgress: CalculateTodayProgressUseCase
+    private val calculateTodayProgress: CalculateTodayProgressUseCase,
+    // Sıradaki görevi seçen kural
+    private val findNextTask: FindNextTaskUseCase
 ) : ViewModel() {
 
     // Bugünün tarihi. Sekme her gösterildiğinde yenilenir (gün değiştiyse halka sıfırlansın).
     private val today = MutableStateFlow(LocalDate.now())
 
-    // Bugünkü ilerleme (henüz hesaplanmadıysa null)
-    val todayProgress: StateFlow<TodayProgress?> = authRepository.currentUser
+    // Kişisel Alanım kartının özeti: bugünkü ilerleme ve sıradaki görev (henüz hesaplanmadıysa null)
+    val summary: StateFlow<PersonalSpaceSummary?> = authRepository.currentUser
         // Oturumdaki kullanıcının kimliği
         .filterNotNull().map { user -> user.uid }.distinctUntilChanged()
         // Kişisel konteynerdeki görevleri önbellekten dinle
         .flatMapLatest { uid -> containerRepository.observeOwnTasksFromCache(ContainerIds.personal(uid), uid) }
-        // Görevler ve bugünün tarihinden ilerlemeyi hesapla
-        .combine(today) { tasks, date -> calculateTodayProgress(tasks, date, ZoneId.systemDefault()) }
+        // Görevler ve bugünün tarihinden ilerlemeyi ve sıradaki görevi hesapla
+        .combine(today) { tasks, date ->
+            // Özeti oluştur
+            PersonalSpaceSummary(
+                // "Bugün 2/5"
+                progress = calculateTodayProgress(tasks, date, ZoneId.systemDefault()),
+                // Sıradaki görev
+                nextTask = findNextTask(tasks, date)
+            )
+        }
         // Son değeri tutan akışa çevir
         .stateIn(
             // ViewModel kapanınca dinleme de durur

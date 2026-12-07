@@ -63,6 +63,10 @@ fun MainNavHost(
                 ContainersScreen(
                     // Selamlamadaki ad
                     nick = profile.nick,
+                    // Avatarın şekli
+                    element = profile.element,
+                    // Avatar (alanı olmayan eski profillerde varsayılan)
+                    avatar = profile.avatar,
                     // Kişisel konteyner kartına basınca konteyner ekranını aç
                     onOpenPersonalContainer = {
                         // Kişisel konteynerin rotasına git
@@ -76,8 +80,10 @@ fun MainNavHost(
                 val containerId = backStackEntry.toRoute<ContainerRoute>().containerId
                 // Konteyner ekranı
                 ContainerScreen(
-                    // Kutlama efekti kullanıcının elementine göre
+                    // Kutlama efekti ve avatarın şekli kullanıcının elementine göre
                     element = profile.element,
+                    // Odadaki avatar
+                    avatar = profile.avatar,
                     // Geri butonuna basınca listeye dön
                     onBack = { navController.popBackStack() },
                     // "Arşiv" bağlantısına basınca arşiv ekranını aç

@@ -3,28 +3,25 @@ package com.rabis.yakamoz.feature.container
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.layout.width
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.LocalContentColor
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.clip
-import androidx.compose.ui.draw.drawWithCache
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
+import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.graphicsLayer
@@ -34,23 +31,33 @@ import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.onClick
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import com.rabis.yakamoz.R
-import com.rabis.yakamoz.core.scene.ThemeScene
+import com.rabis.yakamoz.core.room.IsometricRoom
 import com.rabis.yakamoz.core.theme.YakamozTheme
 import com.rabis.yakamoz.core.ui.pressScale
+import com.rabis.yakamoz.domain.model.Avatar
+import com.rabis.yakamoz.domain.model.Element
+import com.rabis.yakamoz.domain.model.NextTask
+import com.rabis.yakamoz.domain.model.PersonalSpaceSummary
 import com.rabis.yakamoz.domain.model.TodayProgress
 import com.rabis.yakamoz.feature.home.loopWave
 import com.rabis.yakamoz.feature.home.rememberLoopProgress
 
-// Konteynerlar sekmesindeki büyük "Kişisel Alanım" kartı. Diğer kartlardan büyük ve renklidir, çok hafifçe süzülür.
-// Sağda küçük bir pencere vardır, pencereden temanın sahnesi görünür. Pencerenin altındaki pervaz boş bırakılır:
-// bir sonraki adımda kullanıcının avatarı oraya, pencerenin önüne oturacak.
-// Solda bugünkü görev ilerlemesini gösteren halka bulunur ("Bugün 2/5").
+// Konteynerlar sekmesindeki büyük "Kişisel Alanım" kartı. Çok hafifçe süzülür.
+// Üstte başlık; altta solda odanın küçük hali (avatar sandalyede), sağda sıradaki görev.
+// Yapılacak görev yoksa avatar bir konuşma balonuyla "Bugün ne yapıyoruz?" diye sorar.
+// En altta bugünkü ilerleme halkası ("Bugün 2/5") durur.
+// Görev bilgileri telefondaki önbellekten gelir, okuma harcanmaz.
 @Composable
 fun PersonalSpaceCard(
-    // Bugünkü ilerleme (henüz hesaplanmadıysa null)
-    progress: TodayProgress?,
+    // Kullanıcının elementi (avatarın şekli)
+    element: Element,
+    // Kullanıcının avatarı
+    avatar: Avatar,
+    // Bugünkü ilerleme ve sıradaki görev (henüz hesaplanmadıysa null)
+    summary: PersonalSpaceSummary?,
     // Karta dokununca çağrılır
     onClick: () -> Unit,
     // Dışarıdan verilebilecek görünüm ayarları
@@ -72,8 +79,6 @@ fun PersonalSpaceCard(
         modifier = modifier
             // Ekran genişliğini kapla
             .fillMaxWidth()
-            // Sabit yükseklik
-            .height(CARD_HEIGHT)
             // Çok hafif süzülme. Değer sadece çizim aşamasında okunur, ekran yeniden kurulmaz.
             .graphicsLayer { translationY = FLOAT_AMPLITUDE.toPx() * loopWave(floatProgress.value) }
             // Basılınca hafifçe küçül
@@ -92,40 +97,153 @@ fun PersonalSpaceCard(
         // Basılma bilgisinin kaynağı
         interactionSource = interactionSource
     ) {
-        // Solda yazılar, sağda pencere
-        Row(
-            // Kartın iç boşluğu
-            modifier = Modifier
-                // Kartın tamamı
-                .fillMaxHeight()
-                // İç boşluk
-                .padding(spacing.large),
-            // Pencere ile yazılar arasına boşluk
-            horizontalArrangement = Arrangement.spacedBy(spacing.medium)
+        // Başlık üstte, oda ve bilgiler altta
+        Column(
+            // İç boşluk
+            modifier = Modifier.padding(spacing.large),
+            // Başlık ile oda arasına boşluk
+            verticalArrangement = Arrangement.spacedBy(spacing.small)
         ) {
-            // Başlık üstte, ilerleme altta
-            Column(
-                // Kalan genişlik, tam yükseklik
-                modifier = Modifier
-                    // Genişlik
-                    .weight(1f)
-                    // Yükseklik
-                    .fillMaxHeight(),
-                // Başlık üste, ilerleme alta yaslanır
-                verticalArrangement = Arrangement.SpaceBetween
-            ) {
-                // Başlık ve açıklama
-                Column(verticalArrangement = Arrangement.spacedBy(spacing.extraSmall)) {
-                    // "Kişisel Alanım"
-                    Text(text = stringResource(R.string.personal_container_name), style = MaterialTheme.typography.headlineSmall)
-                    // "Sadece sana açık"
-                    Text(text = stringResource(R.string.container_private_subtitle), style = MaterialTheme.typography.bodyMedium)
+            // "Kişisel Alanım"
+            Text(text = stringResource(R.string.personal_container_name), style = MaterialTheme.typography.headlineSmall)
+            // Solda oda, sağda bilgiler
+            Row(horizontalArrangement = Arrangement.spacedBy(spacing.small)) {
+                // Odanın küçük hali (avatara dokununca avatar tepki verir, kart açılmaz)
+                IsometricRoom(element = element, avatar = avatar, modifier = Modifier.size(ROOM_SIZE))
+                // Sıradaki görev ve ilerleme
+                Column(
+                    // Kalan genişlik, odayla aynı yükseklik
+                    modifier = Modifier
+                        // Kalan genişlik
+                        .weight(1f)
+                        // Odayla aynı yükseklik
+                        .height(ROOM_SIZE),
+                    // Görev ortada, ilerleme altta
+                    verticalArrangement = Arrangement.SpaceEvenly
+                ) {
+                    // Özet henüz hesaplanmadıysa boş kalır
+                    if (summary != null) {
+                        // Sıradaki görev yoksa avatar soruyor, varsa görevi göster
+                        if (summary.nextTask == null) {
+                            // "Bugün ne yapıyoruz?"
+                            SpeechBubble(text = stringResource(R.string.personal_space_question))
+                        } else {
+                            // Sıradaki görev
+                            NextTaskInfo(task = summary.nextTask)
+                        }
+                        // Bugünkü ilerleme (hiç görev yokken balon yeterli, halka gösterilmez)
+                        if (summary.nextTask != null || !summary.progress.isEmpty) TodayProgressRow(progress = summary.progress)
+                    }
                 }
-                // Bugünkü ilerleme (hesaplandıysa)
-                if (progress != null) TodayProgressRow(progress = progress)
             }
-            // Pencere ve avatar için boş bırakılan pervaz
-            WindowWithSill(modifier = Modifier.fillMaxHeight())
+        }
+    }
+}
+
+// Sıradaki görev: "Sıradaki", görevin adı ve son tarihi. Gecikmişse gecikme etiketi.
+@Composable
+private fun NextTaskInfo(
+    // Sıradaki görev
+    task: NextTask
+) {
+    // Bilgiler alt alta
+    Column(verticalArrangement = Arrangement.spacedBy(YakamozTheme.spacing.extraSmall)) {
+        // "Sıradaki"
+        Text(text = stringResource(R.string.personal_space_next_label), style = MaterialTheme.typography.labelMedium)
+        // Görevin adı
+        Text(
+            // Metin
+            text = task.title,
+            // Belirgin stil
+            style = MaterialTheme.typography.titleMedium,
+            // En fazla iki satır
+            maxLines = TITLE_MAX_LINES,
+            // Sığmazsa üç nokta
+            overflow = TextOverflow.Ellipsis
+        )
+        // Son tarih varsa göster
+        if (task.dueDate != null) {
+            // Tarihin yazılışı: bugünse "Bugün", yarınsa "Yarın", değilse "12 Aralık"
+            val dateText = when (task.daysUntilDue) {
+                // Bugün
+                0L -> stringResource(R.string.container_due_today)
+                // Yarın
+                1L -> stringResource(R.string.container_due_tomorrow)
+                // Diğer günler
+                else -> rememberDueDateFormatter().format(task.dueDate)
+            }
+            // "Son tarih: Bugün"
+            Text(text = stringResource(R.string.container_due_label, dateText), style = MaterialTheme.typography.bodySmall)
+        }
+        // Gecikmişse hata kutusu renginde etiket (kendi zemini olan, kontrol edilmiş renk çifti)
+        if (task.overdueDays > 0) {
+            // Etiket
+            Surface(
+                // Hata kutusu zemini
+                color = MaterialTheme.colorScheme.errorContainer,
+                // Hata kutusu yazısı
+                contentColor = MaterialTheme.colorScheme.onErrorContainer,
+                // Küçük yuvarlak köşe
+                shape = MaterialTheme.shapes.small
+            ) {
+                // "2 gün gecikti"
+                Text(
+                    // Metin
+                    text = pluralStringResource(R.plurals.personal_space_overdue_days, task.overdueDays.toInt(), task.overdueDays.toInt()),
+                    // Küçük etiket stili
+                    style = MaterialTheme.typography.labelMedium,
+                    // İç boşluk
+                    modifier = Modifier.padding(horizontal = YakamozTheme.spacing.small, vertical = YakamozTheme.spacing.extraSmall)
+                )
+            }
+        }
+    }
+}
+
+// Avatarın konuşma balonu: sola (avatara) bakan küçük bir kuyruk ve opak zeminli yazı
+@Composable
+private fun SpeechBubble(
+    // Balondaki yazı
+    text: String
+) {
+    // Balon zemini (opak; yazısıyla birlikte kontrol edilmiş çift)
+    val bubbleColor = MaterialTheme.colorScheme.surfaceContainerHighest
+    // Kuyruk ve balon yan yana
+    Row(verticalAlignment = Alignment.CenterVertically) {
+        // Avatara bakan üçgen kuyruk
+        Canvas(modifier = Modifier.size(width = TAIL_WIDTH, height = TAIL_HEIGHT)) {
+            // Üçgen yolu
+            val tail = Path().apply {
+                // Sol uç (avatara bakan)
+                moveTo(0f, size.height / 2f)
+                // Sağ üst
+                lineTo(size.width, 0f)
+                // Sağ alt
+                lineTo(size.width, size.height)
+                // Kapat
+                close()
+            }
+            // Kuyruğu balon renginde çiz
+            drawPath(tail, bubbleColor)
+        }
+        // Balonun kendisi
+        Surface(
+            // Opak zemin
+            color = bubbleColor,
+            // Yazı rengi
+            contentColor = MaterialTheme.colorScheme.onSurface,
+            // Yuvarlak köşeler
+            shape = MaterialTheme.shapes.large
+        ) {
+            // "Bugün ne yapıyoruz?"
+            Text(
+                // Metin
+                text = text,
+                // Gövde yazı stili
+                style = MaterialTheme.typography.bodyMedium,
+                // İç boşluk
+                modifier = Modifier.padding(YakamozTheme.spacing.small)
+            )
         }
     }
 }
@@ -167,7 +285,7 @@ private fun TodayProgressRow(
                 stringResource(R.string.personal_space_today_progress, progress.done, progress.total)
             },
             // Belirgin küçük başlık stili
-            style = MaterialTheme.typography.titleMedium
+            style = MaterialTheme.typography.titleSmall
         )
     }
 }
@@ -227,102 +345,14 @@ private fun ProgressRing(
     }
 }
 
-// Pencere ve altındaki pervaz. Pencereden temanın sahnesi görünür, çıtalar kartın renginde çizilir.
-// Pervazın üstü boş bırakılır: avatar bir sonraki adımda oraya oturacak.
-@Composable
-private fun WindowWithSill(
-    // Görünüm ayarları
-    modifier: Modifier = Modifier
-) {
-    // Çıtaların rengi: kartın zemin rengi (pencere duvara oyulmuş gibi görünsün)
-    val frameColor = MaterialTheme.colorScheme.primaryContainer
-    // Pervazın rengi: kartın yazı rengi, soluk
-    val sillColor = LocalContentColor.current.copy(alpha = SILL_ALPHA)
-    // Pencere üstte, pervaz altta
-    Column(
-        // Sabit genişlik
-        modifier = modifier.width(WINDOW_WIDTH),
-        // Ögeleri yatayda ortala
-        horizontalAlignment = Alignment.CenterHorizontally
-    ) {
-        // Pencere: sahne ve üstüne çizilen çıtalar
-        Box(
-            // Pencerenin ayarları
-            modifier = Modifier
-                // Genişlik
-                .fillMaxWidth()
-                // Kalan yüksekliğin pervaz dışındaki kısmı
-                .weight(1f)
-                // Yuvarlak köşeler
-                .clip(MaterialTheme.shapes.large)
-                // Çıtaları sahnenin üstüne çiz (çizgi kalınlıkları sadece boyut değişince hesaplanır)
-                .drawWithCache {
-                    // Çıta kalınlığı
-                    val bar = WINDOW_BAR_WIDTH.toPx()
-                    // Her çizimde çalışan kısım: önce sahne, sonra çıtalar
-                    onDrawWithContent {
-                        // Sahne
-                        drawContent()
-                        // Dikey orta çıta
-                        drawRect(color = frameColor, topLeft = Offset(size.width / 2f - bar / 2f, 0f), size = Size(bar, size.height))
-                        // Yatay orta çıta
-                        drawRect(color = frameColor, topLeft = Offset(0f, size.height / 2f - bar / 2f), size = Size(size.width, bar))
-                    }
-                }
-        ) {
-            // Temanın sahnesi (aynı pil kuralları: saniyede en fazla 30 kare, arka planda durur)
-            ThemeScene()
-        }
-        // Avatar için boş alan ve pervaz çizgisi
-        Box(
-            // Pervaz alanı
-            modifier = Modifier
-                // Pencereden biraz geniş
-                .fillMaxWidth()
-                // Avatarın oturacağı yükseklik
-                .height(SILL_HEIGHT)
-                // Pervaz: alanın üst kenarında yatay, yuvarlak uçlu kalın çizgi
-                .drawWithCache {
-                    // Pervaz kalınlığı
-                    val thickness = SILL_THICKNESS.toPx()
-                    // Her çizimde
-                    onDrawBehind {
-                        // Pervaz çizgisi
-                        drawLine(
-                            // Soluk kart yazı rengi
-                            color = sillColor,
-                            // Sol uç
-                            start = Offset(thickness / 2f, thickness / 2f),
-                            // Sağ uç
-                            end = Offset(size.width - thickness / 2f, thickness / 2f),
-                            // Kalınlık
-                            strokeWidth = thickness,
-                            // Yuvarlak uçlar
-                            cap = StrokeCap.Round
-                        )
-                    }
-                }
-        )
-    }
-}
+// Odanın küçük halinin boyutu (kare)
+private val ROOM_SIZE = 168.dp
 
-// Kartın yüksekliği
-private val CARD_HEIGHT = 200.dp
+// Konuşma balonu kuyruğunun genişliği
+private val TAIL_WIDTH = 8.dp
 
-// Pencerenin genişliği
-private val WINDOW_WIDTH = 116.dp
-
-// Pencere çıtalarının kalınlığı
-private val WINDOW_BAR_WIDTH = 4.dp
-
-// Pervaz ve avatar alanının yüksekliği
-private val SILL_HEIGHT = 36.dp
-
-// Pervaz çizgisinin kalınlığı
-private val SILL_THICKNESS = 6.dp
-
-// Pervazın saydamlığı
-private const val SILL_ALPHA = 0.35f
+// Konuşma balonu kuyruğunun yüksekliği
+private val TAIL_HEIGHT = 12.dp
 
 // Süzülme genliği
 private val FLOAT_AMPLITUDE = 3.dp
@@ -331,10 +361,13 @@ private val FLOAT_AMPLITUDE = 3.dp
 private const val FLOAT_LOOP_MILLIS = 6_000
 
 // İlerleme halkasının boyutu
-private val RING_SIZE = 32.dp
+private val RING_SIZE = 28.dp
 
 // Halka kalınlığının halka boyuna oranı
 private const val RING_STROKE_RATIO = 0.14f
 
 // Halkanın soluk izinin saydamlığı
 private const val RING_TRACK_ALPHA = 0.25f
+
+// Görev adının en fazla satır sayısı
+private const val TITLE_MAX_LINES = 2

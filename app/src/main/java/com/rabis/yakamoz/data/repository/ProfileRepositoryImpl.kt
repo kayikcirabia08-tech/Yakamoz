@@ -5,6 +5,7 @@ import com.rabis.yakamoz.data.mapper.toUserProfile
 import com.rabis.yakamoz.data.remote.FirestoreProfileDataSource
 import com.rabis.yakamoz.data.remote.RemoteProfileSnapshot
 import com.rabis.yakamoz.data.remote.TransactionOutcome
+import com.rabis.yakamoz.domain.model.Avatar
 import com.rabis.yakamoz.domain.model.CreateProfileAttempt
 import com.rabis.yakamoz.domain.model.Element
 import com.rabis.yakamoz.domain.model.ProfileState
@@ -56,10 +57,23 @@ class ProfileRepositoryImpl @Inject constructor(
         // Element
         element: Element,
         // Denenecek arkadaşlık kodu
-        friendCode: String
+        friendCode: String,
+        // Başlangıç avatarı
+        avatar: Avatar
     ): CreateProfileAttempt = try {
+        // Avatarı Firestore'da tutulacak biçime (alan adı -> seçenek adı) çevir
+        val avatarFields = mapOf(
+            // Ton
+            FirestoreProfileDataSource.AVATAR_TONE to avatar.tone.name,
+            // Göz
+            FirestoreProfileDataSource.AVATAR_EYES to avatar.eyes.name,
+            // İfade
+            FirestoreProfileDataSource.AVATAR_EXPRESSION to avatar.expression.name,
+            // Aksesuar
+            FirestoreProfileDataSource.AVATAR_ACCESSORY to avatar.accessory.name
+        )
         // Transaction'ı çalıştır ve sonucu çevir
-        when (dataSource.tryCreateProfile(uid, nick, element.name, friendCode)) {
+        when (dataSource.tryCreateProfile(uid, nick, element.name, friendCode, avatarFields)) {
             // İki doküman yazıldı
             TransactionOutcome.CREATED -> CreateProfileAttempt.Created
             // Kod dolu

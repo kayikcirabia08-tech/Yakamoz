@@ -53,6 +53,8 @@ import com.rabis.yakamoz.core.ui.SceneTextScrim
 import com.rabis.yakamoz.core.ui.celebration.CelebrationLayer
 import com.rabis.yakamoz.core.ui.celebration.rememberCelebrationState
 import com.rabis.yakamoz.domain.model.ContainerError
+import com.rabis.yakamoz.core.room.IsometricRoom
+import com.rabis.yakamoz.domain.model.Avatar
 import com.rabis.yakamoz.domain.model.ContainerItem
 import com.rabis.yakamoz.domain.model.Element
 import com.rabis.yakamoz.domain.model.ItemType
@@ -60,12 +62,14 @@ import com.rabis.yakamoz.domain.model.TaskBoard
 import kotlinx.coroutines.launch
 import java.time.LocalDate
 
-// Bir konteynerin ekranı. Üstte ileride oda sahnesinin geleceği alan (şimdilik temanın sahnesi ve konteyner adı),
+// Bir konteynerin ekranı. Üstte konteyner adı ve odanın büyük hali (kişisel konteynerde avatarın odası),
 // altında "Yapacaklarım", "Yaptıklarım" ve "Notlar" kartları. Sahne ana iskeletin arkasında çizildiği için kesintisiz devam eder.
 @Composable
 fun ContainerScreen(
-    // Kullanıcının elementi (kutlama efekti buna göre seçilir)
+    // Kullanıcının elementi (kutlama efekti ve avatarın şekli buna göre seçilir)
     element: Element,
+    // Kullanıcının avatarı (odada sandalyede oturur)
+    avatar: Avatar,
     // Geri butonuna basınca çağrılır
     onBack: () -> Unit,
     // "Arşiv" bağlantısına basınca çağrılır
@@ -157,6 +161,10 @@ fun ContainerScreen(
                 state = state,
                 // İskeletin bıraktığı boşluk
                 innerPadding = innerPadding,
+                // Avatarın şekli
+                element = element,
+                // Avatar
+                avatar = avatar,
                 // Geri
                 onBack = onBack,
                 // Tekrar dene
@@ -213,6 +221,10 @@ private fun ContainerList(
     state: ContainerUiState,
     // İskeletin bıraktığı boşluk
     innerPadding: PaddingValues,
+    // Kullanıcının elementi
+    element: Element,
+    // Kullanıcının avatarı
+    avatar: Avatar,
     // Geri
     onBack: () -> Unit,
     // Tekrar dene
@@ -250,10 +262,10 @@ private fun ContainerList(
         // Kartlar arasına standart boşluk
         verticalArrangement = Arrangement.spacedBy(spacing.medium)
     ) {
-        // Oda alanı (ileride izometrik oda sahnesi burada olacak)
+        // Oda alanı: geri butonu, konteyner adı ve izometrik oda
         item(key = KEY_ROOM) {
-            // Konteyner adı ve geri butonu
-            RoomArea(isPersonal = state.isPersonal, onBack = onBack)
+            // Oda alanı
+            RoomArea(isPersonal = state.isPersonal, element = element, avatar = avatar, onBack = onBack)
         }
         // Liste durumuna göre
         when (val content = state.content) {
@@ -329,35 +341,33 @@ private fun ContainerList(
     }
 }
 
-// Oda alanı: şimdilik saydam (arkadan temanın sahnesi görünür), geri butonu ve koruyucu zemin üzerinde konteyner adı
+// Oda alanı: geri butonu, koruyucu zemin üzerinde konteyner adı ve altında odanın büyük hali.
+// Kişisel konteynerde kullanıcının pencere kenarındaki odası görünür. Ortak konteynerların çok koltuklu odası Faz 3'te gelecek.
 @Composable
 private fun RoomArea(
     // Kişisel konteyner mi
     isPersonal: Boolean,
+    // Kullanıcının elementi
+    element: Element,
+    // Kullanıcının avatarı
+    avatar: Avatar,
     // Geri
     onBack: () -> Unit
 ) {
-    // Alanın tamamı
-    Box(
-        // Sabit yükseklik, tam genişlik
-        modifier = Modifier
-            // Tam genişlik
-            .fillMaxWidth()
-            // Oda sahnesine ayrılan yükseklik
-            .height(ROOM_AREA_HEIGHT)
+    // Ögeler alt alta
+    Column(
+        // Tam genişlik
+        modifier = Modifier.fillMaxWidth(),
+        // Ögeler arasına küçük boşluk
+        verticalArrangement = Arrangement.spacedBy(YakamozTheme.spacing.small)
     ) {
         // Geri butonu (opak zeminli, sahne üstünde okunur)
-        FilledTonalIconButton(
-            // Basınca geri dön
-            onClick = onBack,
-            // Sol üstte
-            modifier = Modifier.align(Alignment.TopStart)
-        ) {
+        FilledTonalIconButton(onClick = onBack) {
             // Geri oku
             Icon(painter = painterResource(R.drawable.ic_arrow_back), contentDescription = stringResource(R.string.container_back))
         }
-        // Ad ve açıklama sahnenin üstünde durduğu için koruyucu zemin üzerinde, sol altta
-        SceneTextScrim(modifier = Modifier.align(Alignment.BottomStart)) {
+        // Ad ve açıklama sahnenin üstünde durduğu için koruyucu zemin üzerinde
+        SceneTextScrim {
             // Ad ve açıklama alt alta
             Column(verticalArrangement = Arrangement.spacedBy(YakamozTheme.spacing.extraSmall)) {
                 // Kişisel konteynerde her zaman dile göre "Kişisel Alanım" (Firestore'daki ad kullanılmaz).
@@ -383,6 +393,22 @@ private fun RoomArea(
                     )
                 }
             }
+        }
+        // Kişisel konteynerde odanın büyük hali
+        if (isPersonal) {
+            // İzometrik oda (avatara dokununca tepki verir)
+            IsometricRoom(
+                // Element
+                element = element,
+                // Avatar
+                avatar = avatar,
+                // Tam genişlik, sabit yükseklik
+                modifier = Modifier
+                    // Tam genişlik
+                    .fillMaxWidth()
+                    // Oda yüksekliği
+                    .height(ROOM_HEIGHT)
+            )
         }
     }
 }
@@ -782,4 +808,4 @@ private const val KEY_DONE = "done"
 private const val KEY_NOTES = "notes"
 
 // Oda sahnesine ayrılan alanın yüksekliği
-private val ROOM_AREA_HEIGHT = 180.dp
+private val ROOM_HEIGHT = 300.dp

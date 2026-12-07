@@ -8,6 +8,9 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.lifecycle.compose.LifecycleResumeEffect
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import com.rabis.yakamoz.domain.model.Avatar
+import com.rabis.yakamoz.domain.model.Element
+import com.rabis.yakamoz.domain.model.PersonalSpaceSummary
 import com.rabis.yakamoz.domain.model.TodayProgress
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.CornerRadius
@@ -31,6 +34,10 @@ import com.rabis.yakamoz.feature.home.rememberLoopProgress
 fun ContainersScreen(
     // Kullanıcının takma adı (selamlamada kullanılır)
     nick: String,
+    // Kullanıcının elementi (avatarın şekli)
+    element: Element,
+    // Kullanıcının avatarı
+    avatar: Avatar,
     // Kişisel alan kartına basılınca çağrılır
     onOpenPersonalContainer: () -> Unit,
     // Dışarıdan verilebilecek görünüm ayarları
@@ -38,8 +45,8 @@ fun ContainersScreen(
     // Kişisel konteyneri hazırlayan ViewModel (Hilt verir)
     viewModel: ContainersViewModel = hiltViewModel()
 ) {
-    // Bugünkü ilerleme ("Bugün 2/5"), sadece telefondaki önbellekten hesaplanır
-    val todayProgress by viewModel.todayProgress.collectAsStateWithLifecycle()
+    // Bugünkü ilerleme ve sıradaki görev, sadece telefondaki önbellekten hesaplanır
+    val summary by viewModel.summary.collectAsStateWithLifecycle()
     // Sekme her öne geldiğinde: kişisel konteynerin hazır olduğundan emin ol ve günü yenile
     LifecycleResumeEffect(viewModel) {
         // Sekme gösterildi
@@ -51,8 +58,12 @@ fun ContainersScreen(
     ContainersContent(
         // Selamlamadaki ad
         nick = nick,
-        // Bugünkü ilerleme
-        todayProgress = todayProgress,
+        // Element
+        element = element,
+        // Avatar
+        avatar = avatar,
+        // Kartın özeti
+        summary = summary,
         // Kart dokunuşu
         onOpenPersonalContainer = onOpenPersonalContainer,
         // Görünüm ayarları
@@ -65,8 +76,12 @@ fun ContainersScreen(
 private fun ContainersContent(
     // Kullanıcının takma adı
     nick: String,
-    // Bugünkü ilerleme (henüz hesaplanmadıysa null)
-    todayProgress: TodayProgress?,
+    // Kullanıcının elementi
+    element: Element,
+    // Kullanıcının avatarı
+    avatar: Avatar,
+    // Kartın özeti (henüz hesaplanmadıysa null)
+    summary: PersonalSpaceSummary?,
     // Kişisel alan kartına basılınca çağrılır
     onOpenPersonalContainer: () -> Unit,
     // Dışarıdan verilebilecek görünüm ayarları
@@ -90,8 +105,8 @@ private fun ContainersContent(
             Column(verticalArrangement = Arrangement.spacedBy(YakamozTheme.spacing.medium)) {
                 // Günün saatine göre selamlama ve günün cümlesi
                 GreetingHeader(nick = nick)
-                // Büyük, süzülen Kişisel Alanım kartı
-                PersonalSpaceCard(progress = todayProgress, onClick = onOpenPersonalContainer)
+                // Büyük, süzülen Kişisel Alanım kartı: oda, avatar ve sıradaki görev
+                PersonalSpaceCard(element = element, avatar = avatar, summary = summary, onClick = onOpenPersonalContainer)
             }
         }
     )
@@ -99,8 +114,6 @@ private fun ContainersContent(
 
 // Konteynerlar sekmesinde "yakında" gösterilen özellikler
 private val ContainersUpcoming = listOf(
-    // Çalışma odası sahnesi
-    UpcomingFeature(R.string.containers_upcoming_room_title, R.string.containers_upcoming_room_body),
     // Fotoğraflı notlar
     UpcomingFeature(R.string.containers_upcoming_photo_notes_title, R.string.containers_upcoming_photo_notes_body),
     // Ortak konteynerlar
@@ -231,6 +244,17 @@ private fun ContainersScreenPreview() {
     // Ateş temasıyla göster
     YakamozTheme(appTheme = AppTheme.FIRE) {
         // Ekranı örnek takma adla, ViewModel olmadan çiz
-        ContainersContent(nick = "Yakamoz", todayProgress = TodayProgress(done = 2, total = 5), onOpenPersonalContainer = {})
+        ContainersContent(
+            // Örnek ad
+            nick = "Yakamoz",
+            // Örnek element
+            element = Element.FIRE,
+            // Varsayılan avatar
+            avatar = Avatar.Default,
+            // Örnek özet
+            summary = PersonalSpaceSummary(progress = TodayProgress(done = 2, total = 5), nextTask = null),
+            // Kart dokunuşu
+            onOpenPersonalContainer = {}
+        )
     }
 }

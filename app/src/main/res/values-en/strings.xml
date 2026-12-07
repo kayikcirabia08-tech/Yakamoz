@@ -63,8 +63,6 @@
     <!-- Konteynerlar sekmesi (İngilizce) -->
     <string name="containers_empty_title">Study rooms are on the way</string>
     <string name="containers_empty_body">Soon you\'ll be able to set up shared containers with friends. Each container will be a small room where everyone studying right now meets at the table.</string>
-    <string name="containers_upcoming_room_title">Study room</string>
-    <string name="containers_upcoming_room_body">Your space will turn into a desk by the window.</string>
     <string name="containers_upcoming_photo_notes_title">Photos in notes</string>
     <string name="containers_upcoming_photo_notes_body">You\'ll be able to add a photo of the whiteboard or your notebook to your notes.</string>
     <string name="containers_upcoming_shared_title">Shared containers</string>
@@ -291,4 +289,20 @@
     <string name="archive_load_error">Couldn\'t load the archive. Check your connection and try again.</string>
     <string name="archive_done_on">Completed %s</string>
     <string name="archive_day_pattern">MMM d</string>
+
+    <!-- Avatar (element ruhu, İngilizce) -->
+    <string name="avatar_description_fire">Your flame spirit</string>
+    <string name="avatar_description_water">Your droplet spirit</string>
+    <string name="avatar_description_earth">Your sprout spirit</string>
+    <string name="avatar_description_air">Your cloud spirit</string>
+    <string name="avatar_tap_action">Pet your spirit</string>
+
+    <!-- Kişisel Alanım kartındaki sıradaki görev (İngilizce) -->
+    <string name="personal_space_next_label">Up next</string>
+    <string name="personal_space_question">What are we doing today?</string>
+    <string name="container_due_today">Today</string>
+    <plurals name="personal_space_overdue_days">
+        <item quantity="one">%d day overdue</item>
+        <item quantity="other">%d days overdue</item>
+    </plurals>
 </resources>

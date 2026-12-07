@@ -17,6 +17,8 @@ data class UserProfile(
     val totalPoints: Long,
     // Son 30 günün aktif puanı
     val activePoints: Long,
+    // Avatar (element ruhu). Alanı olmayan eski profillerde varsayılan avatar.
+    val avatar: Avatar,
     // Profil fotoğrafı her değiştiğinde artan sayı (önbelleği yenilemek için)
     val avatarVersion: Long,
     // Profilin oluşturulma anı (milisaniye). Sunucu saati henüz gelmediyse null olabilir.

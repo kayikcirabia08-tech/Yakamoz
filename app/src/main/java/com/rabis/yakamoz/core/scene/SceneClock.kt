@@ -6,6 +6,7 @@ import androidx.compose.runtime.FloatState
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.compose.LocalLifecycleOwner
 import androidx.lifecycle.repeatOnLifecycle
@@ -45,6 +46,26 @@ fun rememberSceneTime(
     }
     // Saati döndür
     return time
+}
+
+// Ekranın tamamında paylaşılan sahne saati. Ana iskelet tek bir saat kurup buraya koyar; arka plandaki sahne,
+// odanın penceresi ve avatar aynı saati kullanır. Böylece kaç sahne çizilirse çizilsin saniyede en fazla 30 güncelleme olur.
+// Sağlanmadıysa (ör. giriş ekranları) null'dur ve her sahne kendi saatini kurar.
+val LocalSceneTime = staticCompositionLocalOf<FloatState?> { null }
+
+// Paylaşılan saat varsa onu, yoksa kendi saatini döndürür.
+// Paylaşılan saat varken kendi saati hiç başlamaz (pil harcamaz).
+@Composable
+fun rememberSharedSceneTime(
+    // Sahne hareket etsin mi
+    animated: Boolean
+): FloatState {
+    // Ekranın paylaşılan saati (yoksa null)
+    val shared = LocalSceneTime.current
+    // Kendi saati: sadece paylaşılan saat yoksa çalışır
+    val own = rememberSceneTime(animated = animated && shared == null)
+    // Paylaşılan saat öncelikli
+    return shared ?: own
 }
 
 // İki kare arasındaki bekleme (33 ms, yaklaşık 30 kare/saniye)

@@ -60,7 +60,9 @@ class FirestoreProfileDataSource @Inject constructor(
         // Element adı (ör. "FIRE")
         element: String,
         // Denenecek arkadaşlık kodu
-        friendCode: String
+        friendCode: String,
+        // Avatar seçenekleri (alan adı -> seçenek adı)
+        avatar: Map<String, String>
     ): TransactionOutcome {
         // Profil dokümanının adresi
         val userReference = firestore.collection(USERS).document(uid)
@@ -100,6 +102,8 @@ class FirestoreProfileDataSource @Inject constructor(
                             FIELD_ACTIVE_POINTS to 0L,
                             // Henüz profil fotoğrafı yok
                             FIELD_AVATAR_VERSION to 0L,
+                            // Başlangıç avatarı (sadece seçenek adları)
+                            FIELD_AVATAR to avatar,
                             // Oluşturma zamanı sunucu saatiyle yazılır (kurallar request.time ile karşılaştırır)
                             FIELD_CREATED_AT to FieldValue.serverTimestamp()
                         )
@@ -133,6 +137,16 @@ class FirestoreProfileDataSource @Inject constructor(
         const val FIELD_ACTIVE_POINTS = "activePoints"
         // Profil fotoğrafı sürüm alanı
         const val FIELD_AVATAR_VERSION = "avatarVersion"
+        // Avatar alanı (harita)
+        const val FIELD_AVATAR = "avatar"
+        // Avatar haritasındaki renk tonu
+        const val AVATAR_TONE = "tone"
+        // Avatar haritasındaki göz stili
+        const val AVATAR_EYES = "eyes"
+        // Avatar haritasındaki ifade
+        const val AVATAR_EXPRESSION = "expression"
+        // Avatar haritasındaki aksesuar
+        const val AVATAR_ACCESSORY = "accessory"
         // Oluşturma zamanı alanı
         const val FIELD_CREATED_AT = "createdAt"
         // Kod dokümanındaki sahip kimliği alanı

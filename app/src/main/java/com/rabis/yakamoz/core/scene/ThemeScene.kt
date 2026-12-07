@@ -23,8 +23,8 @@ fun ThemeScene(
     val theme = YakamozTheme.appTheme
     // Telefonda animasyonlar açık mı
     val animated = rememberAnimationsEnabled()
-    // Ortak sahne saati (30 kare, arka planda durur)
-    val time = rememberSceneTime(animated = animated)
+    // Ortak sahne saati (30 kare, arka planda durur). Ana iskeletin paylaşılan saati varsa o kullanılır.
+    val time = rememberSharedSceneTime(animated = animated)
     // Tema değişince eski sahne solar, yenisi belirir
     Crossfade(
         // Hangi sahnenin çizileceği temaya bağlı

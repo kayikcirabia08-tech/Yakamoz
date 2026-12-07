@@ -18,6 +18,7 @@ import androidx.compose.material3.NavigationBarItem
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
@@ -37,7 +38,9 @@ import com.rabis.yakamoz.R
 import com.rabis.yakamoz.core.navigation.MainNavHost
 import com.rabis.yakamoz.core.navigation.TopLevelTab
 import com.rabis.yakamoz.core.navigation.navigateToTab
+import com.rabis.yakamoz.core.scene.LocalSceneTime
 import com.rabis.yakamoz.core.scene.ThemeScene
+import com.rabis.yakamoz.core.scene.rememberSceneTime
 import com.rabis.yakamoz.core.util.rememberAnimationsEnabled
 import com.rabis.yakamoz.domain.model.UserProfile
 
@@ -53,45 +56,52 @@ fun MainScreen(
     val navController = rememberNavController()
     // Profil ikonunda nokta gösterilsin mi
     val showProfileBadge by viewModel.showProfileBadge.collectAsStateWithLifecycle()
-    // Sahne arkada, iskelet önde
-    Box(modifier = Modifier.fillMaxSize()) {
-        // Temanın yaşayan sahnesi. Sekmelerin dışında durduğu için sekme değişince baştan başlamaz.
-        ThemeScene()
-        // Ekranın temel iskeleti
-        Scaffold(
-            // Tüm ekranı kapla
-            modifier = Modifier.fillMaxSize(),
-            // İskeletin zemini saydam, sahne arkadan görünsün (kartlar ve alt çubuk opak kalır)
-            containerColor = Color.Transparent,
-            // Zemin saydam olduğu için yazı rengi açıkça verilir
-            contentColor = MaterialTheme.colorScheme.onBackground,
-            // İçerik sistem çubuklarının yanı sıra ekran çentiğinden (kamera deliği) de uzak dursun.
-            // Varsayılan sadece sistem çubuklarıdır; telefon yan çevrilince çentik içeriğin üstüne gelebilir.
-            contentWindowInsets = WindowInsets.safeDrawing,
-            // Alt navigasyon çubuğu
-            bottomBar = {
-                // Dört sekmeli çubuk
-                YakamozBottomBar(
+    // Telefonda animasyonlar açık mı
+    val animated = rememberAnimationsEnabled()
+    // Tüm sekmelerin paylaştığı tek sahne saati (arka plan sahnesi, oda penceresi ve avatar bunu kullanır)
+    val sceneTime = rememberSceneTime(animated = animated)
+    // Saati alt ekranlara ver
+    CompositionLocalProvider(LocalSceneTime provides sceneTime) {
+        // Sahne arkada, iskelet önde
+        Box(modifier = Modifier.fillMaxSize()) {
+            // Temanın yaşayan sahnesi. Sekmelerin dışında durduğu için sekme değişince baştan başlamaz.
+            ThemeScene()
+            // Ekranın temel iskeleti
+            Scaffold(
+                // Tüm ekranı kapla
+                modifier = Modifier.fillMaxSize(),
+                // İskeletin zemini saydam, sahne arkadan görünsün (kartlar ve alt çubuk opak kalır)
+                containerColor = Color.Transparent,
+                // Zemin saydam olduğu için yazı rengi açıkça verilir
+                contentColor = MaterialTheme.colorScheme.onBackground,
+                // İçerik sistem çubuklarının yanı sıra ekran çentiğinden (kamera deliği) de uzak dursun.
+                // Varsayılan sadece sistem çubuklarıdır; telefon yan çevrilince çentik içeriğin üstüne gelebilir.
+                contentWindowInsets = WindowInsets.safeDrawing,
+                // Alt navigasyon çubuğu
+                bottomBar = {
+                    // Dört sekmeli çubuk
+                    YakamozBottomBar(
+                        // Geçiş kontrolcüsü
+                        navController = navController,
+                        // Profil ikonundaki nokta
+                        showProfileBadge = showProfileBadge
+                    )
+                }
+            ) { innerPadding ->
+                // Sekmelerin içeriği
+                MainNavHost(
                     // Geçiş kontrolcüsü
                     navController = navController,
-                    // Profil ikonundaki nokta
-                    showProfileBadge = showProfileBadge
+                    // Kullanıcının profili
+                    profile = profile,
+                    // İçerik
+                    modifier = Modifier
+                        // Durum çubuğuna ve alt çubuğa çarpmasın
+                        .padding(innerPadding)
+                        // Bu boşluklar kullanıldı, iç ekranlar aynı boşluğu ikinci kez eklemesin
+                        .consumeWindowInsets(innerPadding)
                 )
             }
-        ) { innerPadding ->
-            // Sekmelerin içeriği
-            MainNavHost(
-                // Geçiş kontrolcüsü
-                navController = navController,
-                // Kullanıcının profili
-                profile = profile,
-                // İçerik
-                modifier = Modifier
-                    // Durum çubuğuna ve alt çubuğa çarpmasın
-                    .padding(innerPadding)
-                    // Bu boşluklar kullanıldı, iç ekranlar aynı boşluğu ikinci kez eklemesin
-                    .consumeWindowInsets(innerPadding)
-            )
         }
     }
 }

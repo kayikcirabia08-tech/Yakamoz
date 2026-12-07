@@ -1,5 +1,6 @@
 package com.rabis.yakamoz.domain.repository
 
+import com.rabis.yakamoz.domain.model.Avatar
 import com.rabis.yakamoz.domain.model.CreateProfileAttempt
 import com.rabis.yakamoz.domain.model.Element
 import com.rabis.yakamoz.domain.model.ProfileState
@@ -21,6 +22,8 @@ interface ProfileRepository {
         // Seçilen element
         element: Element,
         // Denenecek arkadaşlık kodu
-        friendCode: String
+        friendCode: String,
+        // Başlangıç avatarı
+        avatar: Avatar
     ): CreateProfileAttempt
 }

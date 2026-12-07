@@ -56,6 +56,7 @@ import com.rabis.yakamoz.core.ui.celebration.CelebrationLayer
 import com.rabis.yakamoz.core.ui.celebration.rememberCelebrationState
 import com.rabis.yakamoz.core.util.formatFriendCodeForDisplay
 import com.rabis.yakamoz.domain.model.AppTheme
+import com.rabis.yakamoz.domain.model.Avatar
 import com.rabis.yakamoz.domain.model.Element
 import com.rabis.yakamoz.domain.model.UserProfile
 import kotlinx.coroutines.delay
@@ -545,6 +546,8 @@ private fun ProfileContentPreview() {
                 totalPoints = 0L,
                 // Aktif puan yok
                 activePoints = 0L,
+                // Varsayılan avatar
+                avatar = Avatar.Default,
                 // Fotoğraf yok
                 avatarVersion = 0L,
                 // Zaman önemsiz
