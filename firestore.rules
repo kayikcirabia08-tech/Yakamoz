@@ -105,6 +105,159 @@ service cloud.firestore {
       allow update, delete: if false;
     }
 
+    // Konteyner kimliği, isteği yapan kullanıcının kişisel konteyneri mi ("personal_{uid}")
+    function isOwnPersonalContainer(containerId) {
+      // Kimlik, kullanıcının kendi uid'siyle üretilmiş olmalı
+      return containerId == 'personal_' + request.auth.uid;
+    }
+
+    // İsteği yapan kullanıcı bu konteynerin üyesi mi.
+    // Kişisel konteynerde üyelik kimlikten anlaşılır, doküman okunmaz (ek okuma maliyeti yok).
+    // Diğer konteynerlerde konteyner dokümanı okunur (istek başına 1 okuma).
+    function isMember(containerId) {
+      // Kendi kişisel konteyneri veya üye listesinde adı var
+      return isOwnPersonalContainer(containerId)
+        || request.auth.uid in get(/databases/$(database)/documents/containers/$(containerId)).data.memberIds;
+    }
+
+    // Konteyner adı 1-50 karakter mi (kalıp Türkçe harfleri tek karakter sayar)
+    function isValidContainerName(name) {
+      // Metin olmalı ve kalıba uymalı
+      return name is string && name.matches('^[\\s\\S]{1,50}$');
+    }
+
+    // Öge başlığı 1-200 karakter mi, başında ve sonunda boşluk olmadan.
+    // Uygulamadaki ValidateItemDraftUseCase ile aynı sınır.
+    function isValidItemTitle(title) {
+      // İlk ve son karakter boşluk değil, arada en fazla 198 karakter
+      return title is string && title.matches('^\\S([\\s\\S]{0,198}\\S)?$');
+    }
+
+    // Son tarih boş mu, yoksa "2026-12-07" biçiminde mi
+    function isValidDueDate(dueDate) {
+      // Boş olabilir veya yıl-ay-gün biçiminde metin olmalı
+      return dueDate == null || (dueDate is string && dueDate.matches('^[0-9]{4}-[0-9]{2}-[0-9]{2}$'));
+    }
+
+    // Öge dokümanının alanları tam ve geçerli mi (oluşturma ve güncellemede ortak)
+    function isValidItem(data) {
+      // Tam olarak bu 10 alan olmalı, fazlası da eksiği de reddedilir
+      return data.keys().hasOnly(['type', 'title', 'content', 'done', 'doneAt', 'dueDate',
+                                  'ownerId', 'visibility', 'createdAt', 'updatedAt'])
+        // Eksik alan kontrolü
+        && data.keys().hasAll(['type', 'title', 'content', 'done', 'doneAt', 'dueDate',
+                               'ownerId', 'visibility', 'createdAt', 'updatedAt'])
+        // Tür görev veya not
+        && data.type in ['TASK', 'NOTE']
+        // Başlık geçerli
+        && isValidItemTitle(data.title)
+        // İçerik metin. Uygulama 5000 karakterle sınırlar. size() bayt sayabileceği için
+        // sınır burada 4 katı tutulur (en uzun karakter 4 bayttır), doküman yine de küçük kalır.
+        && data.content is string && data.content.size() <= 20000
+        // Tamamlandı alanı doğru/yanlış
+        && data.done is bool
+        // Notlar tamamlanamaz
+        && (data.type == 'TASK' || data.done == false)
+        // Son tarih geçerli
+        && isValidDueDate(data.dueDate)
+        // Görünürlük iki değerden biri
+        && data.visibility in ['PRIVATE', 'GROUP'];
+    }
+
+    // Konteynerlar
+    match /containers/{containerId} {
+
+      // Sadece üyeler okuyabilir. Kullanıcının kendi kişisel konteyner adresi, doküman henüz yokken de
+      // okunabilir; böylece uygulama "var mı" diye bakıp yoksa oluşturabilir.
+      allow read: if isSignedIn()
+        // Kendi kişisel konteyneri veya üye listesinde adı var
+        && (isOwnPersonalContainer(containerId) || request.auth.uid in resource.data.memberIds);
+
+      // Şimdilik sadece kişisel konteyner oluşturulabilir (ortak konteynerlar Faz 3'te açılacak)
+      allow create: if isSignedIn()
+        // Adres "personal_" + kendi uid'si olmalı
+        && isOwnPersonalContainer(containerId)
+        // Tam olarak bu 6 alan olmalı
+        && request.resource.data.keys().hasOnly(['name', 'type', 'ownerId', 'memberIds', 'capacity', 'createdAt'])
+        // Eksik alan kontrolü
+        && request.resource.data.keys().hasAll(['name', 'type', 'ownerId', 'memberIds', 'capacity', 'createdAt'])
+        // Ad geçerli
+        && isValidContainerName(request.resource.data.name)
+        // Tür kişisel
+        && request.resource.data.type == 'PERSONAL'
+        // Sahibi kendisi
+        && request.resource.data.ownerId == request.auth.uid
+        // Tek üye: kendisi
+        && request.resource.data.memberIds == [request.auth.uid]
+        // Tek koltuk
+        && request.resource.data.capacity == 1
+        // Oluşturma zamanı sunucu saati olmalı
+        && request.resource.data.createdAt == request.time;
+
+      // Konteynerlar şimdilik değiştirilemez ve silinemez (kişisel konteyner hiçbir zaman)
+      allow update, delete: if false;
+
+      // Konteynerdeki görevler ve notlar
+      match /items/{itemId} {
+
+        // Üye olmak ve ögenin gruba açık ya da kendine ait olması gerekir.
+        // Kurallar filtre değildir: sorgular da bu şartlardan birini kendisi sağlamalıdır
+        // ("ownerId == ben" veya "visibility == GROUP").
+        allow read: if isSignedIn()
+          // Konteynerin üyesi
+          && isMember(containerId)
+          // Gruba açık veya kendi ögesi
+          && (resource.data.visibility == 'GROUP' || resource.data.ownerId == request.auth.uid);
+
+        // Sadece üyeler, kendi adına ve başlangıç değerleriyle ekleyebilir
+        allow create: if isSignedIn()
+          // Konteynerin üyesi
+          && isMember(containerId)
+          // Alanlar tam ve geçerli
+          && isValidItem(request.resource.data)
+          // Sahibi kendisi
+          && request.resource.data.ownerId == request.auth.uid
+          // Henüz yapılmamış
+          && request.resource.data.done == false
+          // Tamamlanma zamanı yok
+          && request.resource.data.doneAt == null
+          // Oluşturma zamanı sunucu saati
+          && request.resource.data.createdAt == request.time
+          // Güncelleme zamanı sunucu saati
+          && request.resource.data.updatedAt == request.time;
+
+        // Sadece sahibi düzenleyebilir ve tamamlayabilir
+        allow update: if isSignedIn()
+          // Konteynerin üyesi
+          && isMember(containerId)
+          // Ögenin sahibi
+          && resource.data.ownerId == request.auth.uid
+          // Sahip, tür ve oluşturma zamanı değişemez
+          && request.resource.data.diff(resource.data).affectedKeys()
+               .hasOnly(['title', 'content', 'done', 'doneAt', 'dueDate', 'visibility', 'updatedAt'])
+          // Alanlar tam ve geçerli
+          && isValidItem(request.resource.data)
+          // Güncelleme zamanı sunucu saati
+          && request.resource.data.updatedAt == request.time
+          // Tamamlanma zamanı tutarlı olmalı:
+          && (request.resource.data.done == resource.data.done
+                // durum değişmediyse tamamlanma zamanı da değişmez,
+                ? request.resource.data.doneAt == resource.data.doneAt
+                // tamamlandıysa zaman sunucu saati olmalı (puan doğrulaması buna dayanacak),
+                : (request.resource.data.done == true
+                     ? request.resource.data.doneAt == request.time
+                     // geri alındıysa zaman silinmeli
+                     : request.resource.data.doneAt == null));
+
+        // Sadece sahibi silebilir
+        allow delete: if isSignedIn()
+          // Konteynerin üyesi
+          && isMember(containerId)
+          // Ögenin sahibi
+          && resource.data.ownerId == request.auth.uid;
+      }
+    }
+
     // Yukarıda tanımlanmayan tüm koleksiyonlar kapalıdır (kural yoksa Firestore reddeder)
   }
 }

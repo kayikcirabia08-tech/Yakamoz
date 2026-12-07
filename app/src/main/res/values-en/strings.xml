@@ -55,20 +55,100 @@
     </string-array>
 
     <!-- Profil sekmesindeki element rozeti (İngilizce) -->
-    <string name="profile_element_badge_action">Try the celebration effect</string>
+    <string name="profile_element_badge_action">Celebrate with your element</string>
 
     <!-- Boş sekmelerin ortak metinleri (İngilizce) -->
     <string name="empty_state_coming_soon">Coming soon</string>
 
-    <!-- Konteynerlar sekmesi boş durumu (İngilizce) -->
-    <string name="containers_empty_title">Your containers will live here</string>
-    <string name="containers_empty_body">You\'ll gather your tasks and notes in containers. You\'ll have a private workspace of your own, and you can set up shared containers with friends too.</string>
-    <string name="containers_upcoming_personal_title">Personal container</string>
-    <string name="containers_upcoming_personal_body">Your own workspace, visible only to you.</string>
-    <string name="containers_upcoming_tasks_title">Tasks and notes</string>
-    <string name="containers_upcoming_tasks_body">List your to-dos and keep notes with photos.</string>
+    <!-- Konteynerlar sekmesi (İngilizce) -->
+    <string name="containers_empty_title">Study rooms are on the way</string>
+    <string name="containers_empty_body">Soon you\'ll be able to set up shared containers with friends. Each container will be a small room where everyone studying right now meets at the table.</string>
+    <string name="containers_upcoming_room_title">Study room</string>
+    <string name="containers_upcoming_room_body">Your space will turn into a desk by the window.</string>
+    <string name="containers_upcoming_photo_notes_title">Photos in notes</string>
+    <string name="containers_upcoming_photo_notes_body">You\'ll be able to add a photo of the whiteboard or your notebook to your notes.</string>
     <string name="containers_upcoming_shared_title">Shared containers</string>
     <string name="containers_upcoming_shared_body">Work together with friends toward the same goal.</string>
+    <string name="containers_upcoming_public_title">Public containers</string>
+    <string name="containers_upcoming_public_body">Meet people preparing for the same exam.</string>
+    <string name="personal_container_name">My Space</string>
+        <string name="personal_container_card_action">Open your space</string>
+
+    <!-- Konteyner ekranı (İngilizce) -->
+    <string name="container_back">Back</string>
+    <string name="container_private_subtitle">Only visible to you</string>
+    <string name="container_load_error">Couldn\'t load your tasks. Check your connection and try again.</string>
+    <string name="container_retry">Try again</string>
+    <string name="container_todo_title">To do</string>
+    <string name="container_group_today">Today</string>
+    <string name="container_group_upcoming">Upcoming</string>
+    <string name="container_group_undated">No date</string>
+    <string name="container_all_done">All done for today. Want to set a new goal?</string>
+    <string name="container_done_title">Done</string>
+    <string name="container_done_subtitle">Last 7 days</string>
+    <string name="container_notes_title">Notes</string>
+    <string name="container_notes_empty">Jot down an idea, a formula or a reminder here.</string>
+    <string name="container_add_task">Add task</string>
+    <string name="container_add_note">Add note</string>
+    <string name="container_task_completed">Task completed</string>
+    <string name="container_undo">Undo</string>
+    <string name="container_write_error_network">Couldn\'t save your change. Check your connection.</string>
+    <string name="container_write_error">Couldn\'t save your change. Try again.</string>
+    <string name="container_due_tomorrow">Tomorrow</string>
+    <string name="container_due_date_pattern">MMM d</string>
+    <string name="container_due_label">Due: %s</string>
+    <plurals name="container_due_overdue">
+        <item quantity="one">Due: %1$s (%2$d day overdue)</item>
+        <item quantity="other">Due: %1$s (%2$d days overdue)</item>
+    </plurals>
+    <string name="container_done_empty">No tasks completed in the last 7 days.</string>
+    <string name="container_archive_link">Archive</string>
+    <string name="container_item_edit">Edit</string>
+    <string name="container_item_delete">Delete</string>
+    <string name="container_item_menu_label">Open options</string>
+
+    <!-- Konteyner boş durumu (İngilizce) -->
+    <string name="container_empty_title">Take the first step</string>
+    <string name="container_empty_body">Start with a small task. When you finish it, your element will celebrate with you.</string>
+    <string name="container_empty_suggestions">Need an idea?</string>
+    <string-array name="container_task_suggestions">
+        <item>Review a topic for 25 minutes</item>
+        <item>Prepare for tomorrow\'s class</item>
+        <item>Read 10 pages</item>
+    </string-array>
+
+    <!-- Görev ve not paneli (İngilizce) -->
+    <string name="editor_new_task">New task</string>
+    <string name="editor_edit_task">Edit task</string>
+    <string name="editor_new_note">New note</string>
+    <string name="editor_edit_note">Edit note</string>
+    <string name="editor_task_title_label">What will you do?</string>
+    <string name="editor_note_title_label">Title</string>
+    <string name="editor_note_content_label">Note</string>
+    <plurals name="editor_title_too_long">
+        <item quantity="one">The title can be at most %d characters.</item>
+        <item quantity="other">The title can be at most %d characters.</item>
+    </plurals>
+    <plurals name="editor_content_too_long">
+        <item quantity="one">The note can be at most %d characters.</item>
+        <item quantity="other">The note can be at most %d characters.</item>
+    </plurals>
+    <string name="editor_character_count">%1$d/%2$d</string>
+    <string name="editor_due_today">Today</string>
+    <string name="editor_due_tomorrow">Tomorrow</string>
+    <string name="editor_due_pick">Pick a date</string>
+    <string name="editor_due_label">Due date</string>
+    <string name="editor_add">Add</string>
+    <string name="editor_save">Save</string>
+    <string name="editor_date_ok">OK</string>
+    <string name="editor_date_cancel">Cancel</string>
+
+    <!-- Silme onayı (İngilizce) -->
+    <string name="delete_task_title">Delete this task?</string>
+    <string name="delete_note_title">Delete this note?</string>
+    <string name="delete_item_body">\"%s\" will be deleted permanently.</string>
+    <string name="delete_confirm">Delete</string>
+    <string name="delete_cancel">Cancel</string>
 
     <!-- Odak sekmesi boş durumu (İngilizce) -->
     <string name="focus_empty_title">Your focus space is warming up</string>
@@ -193,4 +273,22 @@
     <string name="profile_load_error_title">Could not load your profile</string>
     <string name="profile_load_error_body">Check your connection and try again. If the problem continues, sign out and sign in again.</string>
     <string name="profile_retry">Try again</string>
+
+    <!-- Kişisel Alanım kartı (İngilizce) -->
+    <string name="personal_space_today_progress">Today %1$d/%2$d</string>
+    <plurals name="personal_space_today_progress_description">
+        <item quantity="one">You completed %1$d of %2$d task today</item>
+        <item quantity="other">You completed %1$d of %2$d tasks today</item>
+    </plurals>
+    <string name="personal_space_no_tasks_today">Add a goal for today</string>
+    <string name="personal_space_all_done_today">All done for today</string>
+
+    <!-- Arşiv ekranı (İngilizce) -->
+    <string name="archive_title">Archive</string>
+    <string name="archive_subtitle">Tasks completed more than 7 days ago</string>
+    <string name="archive_month_pattern">LLLL yyyy</string>
+    <string name="archive_empty">Your archive is empty for now. Tasks completed more than 7 days ago will gather here.</string>
+    <string name="archive_load_error">Couldn\'t load the archive. Check your connection and try again.</string>
+    <string name="archive_done_on">Completed %s</string>
+    <string name="archive_day_pattern">MMM d</string>
 </resources>

@@ -1,7 +1,14 @@
 package com.rabis.yakamoz.feature.container
 
 import androidx.compose.foundation.Canvas
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Column
+import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.lifecycle.compose.LifecycleResumeEffect
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import com.rabis.yakamoz.domain.model.TodayProgress
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.CornerRadius
 import androidx.compose.ui.geometry.Offset
@@ -18,11 +25,50 @@ import com.rabis.yakamoz.feature.home.UpcomingFeature
 import com.rabis.yakamoz.feature.home.loopWave
 import com.rabis.yakamoz.feature.home.rememberLoopProgress
 
-// Konteynerlar sekmesi. Üstte selamlama, altında şimdilik ileride gelecek özellikleri anlatan boş durum ekranı.
+// Konteynerlar sekmesi. Üstte selamlama ve kişisel alan kartı, altında ortak konteynerlar gibi
+// ileride gelecek özellikleri anlatan bölüm.
 @Composable
 fun ContainersScreen(
     // Kullanıcının takma adı (selamlamada kullanılır)
     nick: String,
+    // Kişisel alan kartına basılınca çağrılır
+    onOpenPersonalContainer: () -> Unit,
+    // Dışarıdan verilebilecek görünüm ayarları
+    modifier: Modifier = Modifier,
+    // Kişisel konteyneri hazırlayan ViewModel (Hilt verir)
+    viewModel: ContainersViewModel = hiltViewModel()
+) {
+    // Bugünkü ilerleme ("Bugün 2/5"), sadece telefondaki önbellekten hesaplanır
+    val todayProgress by viewModel.todayProgress.collectAsStateWithLifecycle()
+    // Sekme her öne geldiğinde: kişisel konteynerin hazır olduğundan emin ol ve günü yenile
+    LifecycleResumeEffect(viewModel) {
+        // Sekme gösterildi
+        viewModel.onScreenShown()
+        // Duraklarken yapılacak bir şey yok
+        onPauseOrDispose { }
+    }
+    // Görünümü çiz
+    ContainersContent(
+        // Selamlamadaki ad
+        nick = nick,
+        // Bugünkü ilerleme
+        todayProgress = todayProgress,
+        // Kart dokunuşu
+        onOpenPersonalContainer = onOpenPersonalContainer,
+        // Görünüm ayarları
+        modifier = modifier
+    )
+}
+
+// Konteynerlar sekmesinin görünümü (önizlemede ViewModel olmadan çizilebilsin diye ayrı)
+@Composable
+private fun ContainersContent(
+    // Kullanıcının takma adı
+    nick: String,
+    // Bugünkü ilerleme (henüz hesaplanmadıysa null)
+    todayProgress: TodayProgress?,
+    // Kişisel alan kartına basılınca çağrılır
+    onOpenPersonalContainer: () -> Unit,
     // Dışarıdan verilebilecek görünüm ayarları
     modifier: Modifier = Modifier
 ) {
@@ -38,19 +84,29 @@ fun ContainersScreen(
         illustration = { illustrationModifier -> StackedCardsIllustration(modifier = illustrationModifier) },
         // Görünüm ayarları
         modifier = modifier,
-        // En üstte günün saatine göre selamlama ve günün cümlesi
-        header = { GreetingHeader(nick = nick) }
+        // En üstte selamlama ve kişisel alan kartı
+        header = {
+            // Selamlama ve kart alt alta
+            Column(verticalArrangement = Arrangement.spacedBy(YakamozTheme.spacing.medium)) {
+                // Günün saatine göre selamlama ve günün cümlesi
+                GreetingHeader(nick = nick)
+                // Büyük, süzülen Kişisel Alanım kartı
+                PersonalSpaceCard(progress = todayProgress, onClick = onOpenPersonalContainer)
+            }
+        }
     )
 }
 
 // Konteynerlar sekmesinde "yakında" gösterilen özellikler
 private val ContainersUpcoming = listOf(
-    // Kişisel konteyner
-    UpcomingFeature(R.string.containers_upcoming_personal_title, R.string.containers_upcoming_personal_body),
-    // Görevler ve notlar
-    UpcomingFeature(R.string.containers_upcoming_tasks_title, R.string.containers_upcoming_tasks_body),
+    // Çalışma odası sahnesi
+    UpcomingFeature(R.string.containers_upcoming_room_title, R.string.containers_upcoming_room_body),
+    // Fotoğraflı notlar
+    UpcomingFeature(R.string.containers_upcoming_photo_notes_title, R.string.containers_upcoming_photo_notes_body),
     // Ortak konteynerlar
-    UpcomingFeature(R.string.containers_upcoming_shared_title, R.string.containers_upcoming_shared_body)
+    UpcomingFeature(R.string.containers_upcoming_shared_title, R.string.containers_upcoming_shared_body),
+    // Herkese açık konteynerlar
+    UpcomingFeature(R.string.containers_upcoming_public_title, R.string.containers_upcoming_public_body)
 )
 
 // Üst üste duran üç kart çizimi. Her kart kendi temposunda hafifçe yukarı aşağı süzülür.
@@ -174,7 +230,7 @@ private const val FLOAT_LOOP_MILLIS = 4_200
 private fun ContainersScreenPreview() {
     // Ateş temasıyla göster
     YakamozTheme(appTheme = AppTheme.FIRE) {
-        // Ekranı örnek takma adla çiz
-        ContainersScreen(nick = "Yakamoz")
+        // Ekranı örnek takma adla, ViewModel olmadan çiz
+        ContainersContent(nick = "Yakamoz", todayProgress = TodayProgress(done = 2, total = 5), onOpenPersonalContainer = {})
     }
 }

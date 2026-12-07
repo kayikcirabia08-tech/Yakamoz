@@ -4,7 +4,11 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.IntrinsicSize
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.consumeWindowInsets
+import androidx.compose.foundation.layout.displayCutout
+import androidx.compose.foundation.layout.systemBars
+import androidx.compose.foundation.layout.union
 import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -88,7 +92,12 @@ private fun CreateProfileContent(
     // Takma ad hata mesajının kaynak kimliği (hata yoksa null)
     val nickErrorRes = state.nickError?.toMessageResOrNull()
     // Ekranın temel iskeleti
-    Scaffold(modifier = modifier.fillMaxSize()) { innerPadding ->
+    Scaffold(
+        // Tüm ekranı kapla
+        modifier = modifier.fillMaxSize(),
+        // Sistem çubuklarının yanı sıra ekran çentiğinden de uzak dur (klavye aşağıda ayrıca eklenir)
+        contentWindowInsets = WindowInsets.systemBars.union(WindowInsets.displayCutout)
+    ) { innerPadding ->
         // Ögeleri alt alta dizen, kaydırılabilir sütun
         Column(
             // Sütunun yerleşim ayarları
@@ -103,8 +112,8 @@ private fun CreateProfileContent(
                 .imePadding()
                 // İçerik sığmazsa kaydırılabilsin
                 .verticalScroll(rememberScrollState())
-                // Ekran kenarlarından boşluk
-                .padding(spacing.large),
+                // Ekran kenarlarından boşluk (yatay boşluk tüm ekranlarda aynı)
+                .padding(horizontal = spacing.screenHorizontal, vertical = spacing.large),
             // Ögeler arasına standart boşluk
             verticalArrangement = Arrangement.spacedBy(spacing.medium)
         ) {

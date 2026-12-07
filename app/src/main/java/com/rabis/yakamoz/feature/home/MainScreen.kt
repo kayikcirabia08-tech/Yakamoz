@@ -3,6 +3,8 @@ package com.rabis.yakamoz.feature.home
 import androidx.compose.animation.Crossfade
 import androidx.compose.animation.core.snap
 import androidx.compose.animation.core.tween
+import androidx.compose.foundation.layout.safeDrawing
+import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.consumeWindowInsets
 import androidx.compose.foundation.layout.fillMaxSize
@@ -63,6 +65,9 @@ fun MainScreen(
             containerColor = Color.Transparent,
             // Zemin saydam olduğu için yazı rengi açıkça verilir
             contentColor = MaterialTheme.colorScheme.onBackground,
+            // İçerik sistem çubuklarının yanı sıra ekran çentiğinden (kamera deliği) de uzak dursun.
+            // Varsayılan sadece sistem çubuklarıdır; telefon yan çevrilince çentik içeriğin üstüne gelebilir.
+            contentWindowInsets = WindowInsets.safeDrawing,
             // Alt navigasyon çubuğu
             bottomBar = {
                 // Dört sekmeli çubuk
@@ -116,8 +121,17 @@ private fun YakamozBottomBar(
             NavigationBarItem(
                 // Seçili mi
                 selected = selected,
-                // Basılınca o sekmeye geç
-                onClick = { navController.navigateToTab(tab) },
+                // Basılınca o sekmeye geç. Zaten seçiliyse sekmenin ilk ekranına dön (ör. konteynerden listeye).
+                onClick = {
+                    // Seçili sekmeye tekrar basıldı mı
+                    if (selected) {
+                        // Sekmenin ilk ekranına kadar geri git (zaten oradaysa bir şey olmaz)
+                        navController.popBackStack(route = tab.rootRoute, inclusive = false)
+                    } else {
+                        // Başka bir sekmeye geç
+                        navController.navigateToTab(tab)
+                    }
+                },
                 // Sekmenin ikonu
                 icon = {
                     // Dolu/boş geçişli ikon, Profil'de gerekirse nokta ile

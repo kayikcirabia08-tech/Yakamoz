@@ -63,6 +63,8 @@ GROUNDS = [
 ]
 # Zemin üzerinde yazı olarak da kullanılan renkler (TextButton, bağlantı, hata mesajı gibi)
 TEXT_COLORS = ["primary", "secondary", "tertiary", "error"]
+# Alt bilgi mesajının (snackbar) ters zemini (inverseSurface) üzerinde yazı olarak kullanılan renkler
+INVERSE_TEXT_COLORS = ["inverseOnSurface", "inversePrimary"]
 # Kotlin dosyasında "isim = Color(0xFFRRGGBB)" kalıbını yakalayan düzenli ifade
 COLOR_PATTERN = re.compile(r"(\w+)\s*=\s*Color\(0x[0-9A-Fa-f]{2}([0-9A-Fa-f]{6})\)")
 
@@ -135,6 +137,12 @@ def build_pairs(colors: dict) -> list:
             if text_name in colors and ground in colors:
                 # Renk yazı olarak zeminin üzerinde
                 pairs.add((text_name, ground))
+    # Alt bilgi mesajı (snackbar): yazı ve eylem butonu ters (inverse) zemin üzerinde
+    for text_name in INVERSE_TEXT_COLORS:
+        # İki renk de tanımlıysa çifti ekle
+        if text_name in colors and "inverseSurface" in colors:
+            # Renk yazı olarak ters zeminin üzerinde
+            pairs.add((text_name, "inverseSurface"))
     # Çiftleri sıralı liste olarak döndür (çıktı her seferinde aynı sırada olsun)
     return sorted(pairs)
 

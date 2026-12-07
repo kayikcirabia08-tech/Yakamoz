@@ -5,6 +5,7 @@ import androidx.datastore.preferences.core.Preferences
 import androidx.datastore.preferences.core.edit
 import androidx.datastore.preferences.core.emptyPreferences
 import androidx.datastore.preferences.core.stringPreferencesKey
+import androidx.datastore.preferences.core.stringSetPreferencesKey
 import com.rabis.yakamoz.domain.model.AppTheme
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.catch
@@ -69,8 +70,25 @@ class SettingsDataStore @Inject constructor(
         }
     }
 
+    // Kişisel konteyneri bu telefonda hazırlandığı bilinen kullanıcıların kimlikleri
+    val personalContainerReadyUids: Flow<Set<String>> = safeData
+        // Kayıtlı kimlik kümesini oku, yoksa boş küme
+        .map { preferences -> preferences[PERSONAL_CONTAINER_READY_KEY].orEmpty() }
+
+    // Bu kullanıcının kişisel konteynerinin hazır olduğunu kaydeder (bir daha Firestore'a sorulmaz)
+    suspend fun markPersonalContainerReady(uid: String) {
+        // DataStore'daki ayarları güvenli şekilde düzenle
+        dataStore.edit { preferences ->
+            // Var olan kümeye bu kimliği ekle
+            preferences[PERSONAL_CONTAINER_READY_KEY] = preferences[PERSONAL_CONTAINER_READY_KEY].orEmpty() + uid
+        }
+    }
+
     // Sınıfa ait sabit değerler
     private companion object {
+        // Kişisel konteyneri hazır olan kullanıcıların DataStore'da saklandığı anahtar
+        val PERSONAL_CONTAINER_READY_KEY = stringSetPreferencesKey("personal_container_ready_uids")
+
         // Temanın DataStore'da saklandığı anahtar
         val THEME_KEY = stringPreferencesKey("selected_theme")
 

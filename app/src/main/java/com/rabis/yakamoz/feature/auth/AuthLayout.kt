@@ -74,7 +74,7 @@ fun AuthFormLayout(
         modifier = modifier
             // Tüm alanı kapla
             .fillMaxSize()
-            // Güvenli çizim alanı (durum çubuğu, gezinme çubuğu, klavye) kadar içeri çekil
+            // Güvenli çizim alanı (durum çubuğu, gezinme çubuğu, ekran çentiği, klavye) kadar içeri çekil
             .windowInsetsPadding(WindowInsets.safeDrawing)
     ) {
         // Ögeleri alt alta dizen, kaydırılabilir sütun
@@ -87,8 +87,8 @@ fun AuthFormLayout(
                 .heightIn(min = maxHeight)
                 // Ekran genişliğini kapla
                 .fillMaxWidth()
-                // Kenarlardan boşluk
-                .padding(spacing.large),
+                // Kenarlardan boşluk (yatay boşluk tüm ekranlarda aynı)
+                .padding(horizontal = spacing.screenHorizontal, vertical = spacing.large),
             // Ögeleri yatayda ortala
             horizontalAlignment = Alignment.CenterHorizontally,
             // Ögeleri dikeyde ortala ve aralarına büyük boşluk koy

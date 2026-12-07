@@ -1,9 +1,11 @@
 package com.rabis.yakamoz.core.di
 
 import com.rabis.yakamoz.data.repository.AuthRepositoryImpl
+import com.rabis.yakamoz.data.repository.ContainerRepositoryImpl
 import com.rabis.yakamoz.data.repository.ProfileRepositoryImpl
 import com.rabis.yakamoz.data.repository.SettingsRepositoryImpl
 import com.rabis.yakamoz.domain.repository.AuthRepository
+import com.rabis.yakamoz.domain.repository.ContainerRepository
 import com.rabis.yakamoz.domain.repository.ProfileRepository
 import com.rabis.yakamoz.domain.repository.SettingsRepository
 import dagger.Binds
@@ -45,4 +47,13 @@ abstract class RepositoryModule {
         // Hilt'in oluşturacağı gerçek sınıf
         impl: ProfileRepositoryImpl
     ): ProfileRepository
+
+    // ContainerRepository istendiğinde ContainerRepositoryImpl verilsin
+    @Binds
+    // Uygulama boyunca tek bir nesne kullanılsın
+    @Singleton
+    abstract fun bindContainerRepository(
+        // Hilt'in oluşturacağı gerçek sınıf
+        impl: ContainerRepositoryImpl
+    ): ContainerRepository
 }

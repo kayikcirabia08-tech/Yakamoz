@@ -18,7 +18,9 @@ data class YakamozSpacing(
     // Büyük boşluk (bölümler arası)
     val large: Dp = 24.dp,
     // Çok büyük boşluk (ekranın üst kısmı gibi geniş alanlar)
-    val extraLarge: Dp = 32.dp
+    val extraLarge: Dp = 32.dp,
+    // Ekranların sol ve sağ kenar boşluğu. Tüm ekranlar bu değeri kullanır, böylece kartlar her ekranda aynı hizada durur.
+    val screenHorizontal: Dp = 16.dp
 )
 
 // Boşluk değerlerini ekran ağacının her yerine ulaştıran taşıyıcı

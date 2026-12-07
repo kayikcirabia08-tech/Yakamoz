@@ -12,6 +12,11 @@ import androidx.navigation.NavGraph.Companion.findStartDestination
 import androidx.navigation.NavHostController
 import androidx.navigation.compose.NavHost
 import androidx.navigation.compose.composable
+import androidx.navigation.compose.navigation
+import androidx.navigation.toRoute
+import com.rabis.yakamoz.feature.container.ArchiveScreen
+import com.rabis.yakamoz.domain.model.ContainerIds
+import com.rabis.yakamoz.feature.container.ContainerScreen
 import com.rabis.yakamoz.core.util.rememberAnimationsEnabled
 import com.rabis.yakamoz.domain.model.UserProfile
 import com.rabis.yakamoz.feature.coach.CoachScreen
@@ -38,7 +43,7 @@ fun MainNavHost(
         // Geçiş kontrolcüsü
         navController = navController,
         // İlk açılan sekme: Konteynerlar
-        startDestination = ContainersRoute,
+        startDestination = ContainersGraph,
         // Görünüm ayarları
         modifier = modifier,
         // Yeni sekme gelirken: eski sekme kaybolduktan sonra hafifçe büyüyerek belirir
@@ -50,10 +55,43 @@ fun MainNavHost(
         // Geri tuşuyla kapanan sekme de aynı şekilde solar
         popExitTransition = { tabExitTransition(animationsEnabled) }
     ) {
-        // Konteynerlar sekmesi
-        composable<ContainersRoute> {
-            // Selamlama ve şimdilik boş durum ekranı
-            ContainersScreen(nick = profile.nick)
+        // Konteynerlar sekmesi: kendi ekran yığını olan iç içe graf
+        navigation<ContainersGraph>(startDestination = ContainersRoute) {
+            // Sekmenin ilk ekranı: selamlama ve kişisel konteyner kartı
+            composable<ContainersRoute> {
+                // Liste ekranı
+                ContainersScreen(
+                    // Selamlamadaki ad
+                    nick = profile.nick,
+                    // Kişisel konteyner kartına basınca konteyner ekranını aç
+                    onOpenPersonalContainer = {
+                        // Kişisel konteynerin rotasına git
+                        navController.navigate(ContainerRoute(containerId = ContainerIds.personal(profile.uid)))
+                    }
+                )
+            }
+            // Konteyner ekranı (kimlik rotadan okunur)
+            composable<ContainerRoute> { backStackEntry ->
+                // Rotadaki konteyner kimliği
+                val containerId = backStackEntry.toRoute<ContainerRoute>().containerId
+                // Konteyner ekranı
+                ContainerScreen(
+                    // Kutlama efekti kullanıcının elementine göre
+                    element = profile.element,
+                    // Geri butonuna basınca listeye dön
+                    onBack = { navController.popBackStack() },
+                    // "Arşiv" bağlantısına basınca arşiv ekranını aç
+                    onOpenArchive = { navController.navigate(ArchiveRoute(containerId = containerId)) }
+                )
+            }
+            // Arşiv ekranı (kimlik rotadan okunur)
+            composable<ArchiveRoute> {
+                // Arşiv ekranı
+                ArchiveScreen(
+                    // Geri butonuna basınca konteyner ekranına dön
+                    onBack = { navController.popBackStack() }
+                )
+            }
         }
         // Odak sekmesi
         composable<FocusRoute> {

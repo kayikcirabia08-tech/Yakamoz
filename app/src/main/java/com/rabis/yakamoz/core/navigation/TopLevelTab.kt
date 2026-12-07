@@ -5,9 +5,20 @@ import androidx.annotation.StringRes
 import com.rabis.yakamoz.R
 import kotlinx.serialization.Serializable
 
-// Konteynerlar sekmesinin rotası
+// Konteynerlar sekmesinin grafı: sekmenin kendi ekran yığını (liste ve konteyner ekranı)
+@Serializable
+data object ContainersGraph
+
+// Konteynerlar sekmesinin ilk ekranı (selamlama ve konteyner listesi)
 @Serializable
 data object ContainersRoute
+
+// Tek bir konteynerin ekranı
+@Serializable
+data class ContainerRoute(
+    // Açılacak konteynerin kimliği
+    val containerId: String
+)
 
 // Odak sekmesinin rotası
 @Serializable
@@ -21,10 +32,19 @@ data object CoachRoute
 @Serializable
 data object ProfileRoute
 
+// Bir konteynerin arşiv ekranı (7 günden eski tamamlanan görevler)
+@Serializable
+data class ArchiveRoute(
+    // Arşivi açılacak konteynerin kimliği
+    val containerId: String
+)
+
 // Alt navigasyon çubuğundaki dört sekme. Sıralama, çubuktaki soldan sağa sıralamadır.
 enum class TopLevelTab(
     // Sekmenin rotası (NavHost'ta hangi ekranın açılacağını belirler)
     val route: Any,
+    // Sekmenin ilk ekranının rotası (seçili sekmeye tekrar basınca buraya dönülür)
+    val rootRoute: Any,
     // Sekmenin altında yazan ad
     @StringRes val labelRes: Int,
     // Sekme seçiliyken gösterilen dolu ikon
@@ -35,7 +55,9 @@ enum class TopLevelTab(
     // Konteynerlar: görevler ve notlar (başlangıç sekmesi)
     CONTAINERS(
         // Rota
-        route = ContainersRoute,
+        route = ContainersGraph,
+        // İlk ekran
+        rootRoute = ContainersRoute,
         // "Konteynerlar"
         labelRes = R.string.tab_containers,
         // Dolu ikon
@@ -48,6 +70,8 @@ enum class TopLevelTab(
     FOCUS(
         // Rota
         route = FocusRoute,
+        // İlk ekran
+        rootRoute = FocusRoute,
         // "Odak"
         labelRes = R.string.tab_focus,
         // Dolu ikon
@@ -60,6 +84,8 @@ enum class TopLevelTab(
     COACH(
         // Rota
         route = CoachRoute,
+        // İlk ekran
+        rootRoute = CoachRoute,
         // "Koç"
         labelRes = R.string.tab_coach,
         // Dolu ikon
@@ -72,6 +98,8 @@ enum class TopLevelTab(
     PROFILE(
         // Rota
         route = ProfileRoute,
+        // İlk ekran
+        rootRoute = ProfileRoute,
         // "Profil"
         labelRes = R.string.tab_profile,
         // Dolu ikon

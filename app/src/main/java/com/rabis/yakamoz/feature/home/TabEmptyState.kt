@@ -88,8 +88,8 @@ fun TabEmptyState(
             .fillMaxSize()
             // İçerik ekrana sığmazsa kaydırılabilsin
             .verticalScroll(rememberScrollState())
-            // Ekran kenarlarından standart boşluk
-            .padding(spacing.medium),
+            // Ekran kenarlarından boşluk (yatay boşluk tüm ekranlarda aynı)
+            .padding(horizontal = spacing.screenHorizontal, vertical = spacing.medium),
         // Ögeler arasına standart boşluk koy
         verticalArrangement = Arrangement.spacedBy(spacing.medium)
     ) {

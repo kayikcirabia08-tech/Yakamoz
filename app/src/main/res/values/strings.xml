@@ -1,6 +1,6 @@
 <resources>
     <!-- Uygulamanın adı -->
-    <string name="app_name">Yakamoz</string>
+    <string name="app_name" translatable="false">Yakamoz</string>
 
     <!-- Tema adları -->
     <string name="theme_fire">Ateş</string>
@@ -57,21 +57,101 @@
         <item>Yakamoz gibi: karanlıkta bile parlayabilirsin.</item>
     </string-array>
 
-    <!-- Profil sekmesindeki element rozeti (şimdilik kutlama efektini test etmek için) -->
-    <string name="profile_element_badge_action">Kutlama efektini dene</string>
+    <!-- Profil sekmesindeki element rozeti (dokununca elementin kutlama efekti oynar) -->
+    <string name="profile_element_badge_action">Elementinle kutla</string>
 
     <!-- Boş sekmelerin ortak metinleri -->
     <string name="empty_state_coming_soon">Yakında</string>
 
-    <!-- Konteynerlar sekmesi boş durumu -->
-    <string name="containers_empty_title">Konteynerların burada yaşayacak</string>
-    <string name="containers_empty_body">Görevlerini ve notlarını konteynerlarda toplayacaksın. Sana özel bir çalışma alanın olacak, istersen arkadaşlarınla ortak konteynerlar da kurabileceksin.</string>
-    <string name="containers_upcoming_personal_title">Kişisel konteyner</string>
-    <string name="containers_upcoming_personal_body">Sadece sana açık, kendi çalışma alanın.</string>
-    <string name="containers_upcoming_tasks_title">Görevler ve notlar</string>
-    <string name="containers_upcoming_tasks_body">Yapılacakları listele, notlarını fotoğrafla sakla.</string>
+    <!-- Konteynerlar sekmesi -->
+    <string name="containers_empty_title">Birlikte çalışma odaları yolda</string>
+    <string name="containers_empty_body">Yakında arkadaşlarınla ortak konteynerlar kurabileceksin. Her konteyner, aynı anda çalışanların masada buluştuğu küçük bir oda olacak.</string>
+    <string name="containers_upcoming_room_title">Çalışma odası</string>
+    <string name="containers_upcoming_room_body">Kişisel alanın pencere kenarında bir masaya dönüşecek.</string>
+    <string name="containers_upcoming_photo_notes_title">Notlara fotoğraf</string>
+    <string name="containers_upcoming_photo_notes_body">Notlarına tahtanın ya da defterinin fotoğrafını ekleyebileceksin.</string>
     <string name="containers_upcoming_shared_title">Ortak konteynerlar</string>
     <string name="containers_upcoming_shared_body">Arkadaşlarınla aynı hedef için birlikte çalış.</string>
+    <string name="containers_upcoming_public_title">Herkese açık konteynerlar</string>
+    <string name="containers_upcoming_public_body">Aynı sınava hazırlananlarla buluş.</string>
+    <string name="personal_container_name">Kişisel Alanım</string>
+        <string name="personal_container_card_action">Kişisel alanını aç</string>
+
+    <!-- Konteyner ekranı -->
+    <string name="container_back">Geri</string>
+    <string name="container_private_subtitle">Sadece sana açık</string>
+    <string name="container_load_error">Görevlerin yüklenemedi. İnternet bağlantını kontrol edip tekrar dene.</string>
+    <string name="container_retry">Tekrar dene</string>
+    <string name="container_todo_title">Yapacaklarım</string>
+    <string name="container_group_today">Bugün</string>
+    <string name="container_group_upcoming">Yaklaşan</string>
+    <string name="container_group_undated">Tarihsiz</string>
+    <string name="container_all_done">Bugünlük hepsi tamam. Yeni bir hedef eklemek ister misin?</string>
+    <string name="container_done_title">Yaptıklarım</string>
+    <string name="container_done_subtitle">Son 7 gün</string>
+    <string name="container_notes_title">Notlar</string>
+    <string name="container_notes_empty">Aklına gelen bir fikri, formülü ya da hatırlatmayı buraya yaz.</string>
+    <string name="container_add_task">Görev ekle</string>
+    <string name="container_add_note">Not ekle</string>
+    <string name="container_task_completed">Görev tamamlandı</string>
+    <string name="container_undo">Geri al</string>
+    <string name="container_write_error_network">Değişiklik kaydedilemedi. İnternet bağlantını kontrol et.</string>
+    <string name="container_write_error">Değişiklik kaydedilemedi. Tekrar dene.</string>
+    <string name="container_due_tomorrow">Yarın</string>
+    <string name="container_due_date_pattern">d MMMM</string>
+    <string name="container_due_label">Son tarih: %s</string>
+    <plurals name="container_due_overdue">
+        <item quantity="one">Son tarih: %1$s (%2$d gün gecikti)</item>
+        <item quantity="other">Son tarih: %1$s (%2$d gün gecikti)</item>
+    </plurals>
+    <string name="container_done_empty">Son 7 günde tamamlanan görev yok.</string>
+    <string name="container_archive_link">Arşiv</string>
+    <string name="container_item_edit">Düzenle</string>
+    <string name="container_item_delete">Sil</string>
+    <string name="container_item_menu_label">Seçenekleri aç</string>
+
+    <!-- Konteyner boş durumu -->
+    <string name="container_empty_title">İlk adımı at</string>
+    <string name="container_empty_body">Küçük bir görevle başla. Bitirdiğinde elementin seninle kutlayacak.</string>
+    <string name="container_empty_suggestions">Fikir mi lazım?</string>
+    <string-array name="container_task_suggestions">
+        <item>25 dakika konu tekrarı yap</item>
+        <item>Yarınki derse hazırlan</item>
+        <item>10 sayfa kitap oku</item>
+    </string-array>
+
+    <!-- Görev ve not paneli -->
+    <string name="editor_new_task">Yeni görev</string>
+    <string name="editor_edit_task">Görevi düzenle</string>
+    <string name="editor_new_note">Yeni not</string>
+    <string name="editor_edit_note">Notu düzenle</string>
+    <string name="editor_task_title_label">Ne yapacaksın?</string>
+    <string name="editor_note_title_label">Başlık</string>
+    <string name="editor_note_content_label">Not</string>
+    <plurals name="editor_title_too_long">
+        <item quantity="one">Başlık en fazla %d karakter olabilir.</item>
+        <item quantity="other">Başlık en fazla %d karakter olabilir.</item>
+    </plurals>
+    <plurals name="editor_content_too_long">
+        <item quantity="one">Not en fazla %d karakter olabilir.</item>
+        <item quantity="other">Not en fazla %d karakter olabilir.</item>
+    </plurals>
+    <string name="editor_character_count">%1$d/%2$d</string>
+    <string name="editor_due_today">Bugün</string>
+    <string name="editor_due_tomorrow">Yarın</string>
+    <string name="editor_due_pick">Tarih seç</string>
+    <string name="editor_due_label">Son tarih</string>
+    <string name="editor_add">Ekle</string>
+    <string name="editor_save">Kaydet</string>
+    <string name="editor_date_ok">Tamam</string>
+    <string name="editor_date_cancel">Vazgeç</string>
+
+    <!-- Silme onayı -->
+    <string name="delete_task_title">Görev silinsin mi?</string>
+    <string name="delete_note_title">Not silinsin mi?</string>
+    <string name="delete_item_body">\"%s\" kalıcı olarak silinecek.</string>
+    <string name="delete_confirm">Sil</string>
+    <string name="delete_cancel">Vazgeç</string>
 
     <!-- Odak sekmesi boş durumu -->
     <string name="focus_empty_title">Odak alanın hazırlanıyor</string>
@@ -196,4 +276,22 @@
     <string name="profile_load_error_title">Profilin yüklenemedi</string>
     <string name="profile_load_error_body">İnternet bağlantını kontrol edip tekrar dene. Sorun sürerse çıkış yapıp yeniden giriş yapabilirsin.</string>
     <string name="profile_retry">Tekrar dene</string>
+
+    <!-- Kişisel Alanım kartı -->
+    <string name="personal_space_today_progress">Bugün %1$d/%2$d</string>
+    <plurals name="personal_space_today_progress_description">
+        <item quantity="one">Bugün %2$d görevden %1$d tanesini tamamladın</item>
+        <item quantity="other">Bugün %2$d görevden %1$d tanesini tamamladın</item>
+    </plurals>
+    <string name="personal_space_no_tasks_today">Bugün için bir hedef ekle</string>
+    <string name="personal_space_all_done_today">Bugünlük hepsi tamam</string>
+
+    <!-- Arşiv ekranı -->
+    <string name="archive_title">Arşiv</string>
+    <string name="archive_subtitle">7 günden eski tamamlanan görevler</string>
+    <string name="archive_month_pattern">LLLL yyyy</string>
+    <string name="archive_empty">Arşivin henüz boş. 7 günden eski tamamlanan görevlerin burada birikecek.</string>
+    <string name="archive_load_error">Arşiv yüklenemedi. İnternet bağlantını kontrol edip tekrar dene.</string>
+    <string name="archive_done_on">Tamamlandı: %s</string>
+    <string name="archive_day_pattern">d MMMM</string>
 </resources>

@@ -137,8 +137,8 @@ private fun ProfileContent(
                 .fillMaxSize()
                 // İçerik ekrana sığmazsa kaydırılabilsin
                 .verticalScroll(rememberScrollState())
-                // Ekran kenarlarından standart boşluk
-                .padding(spacing.medium),
+                // Ekran kenarlarından boşluk (yatay boşluk tüm ekranlarda aynı)
+                .padding(horizontal = spacing.screenHorizontal, vertical = spacing.medium),
             // Kartlar arasına standart boşluk koy
             verticalArrangement = Arrangement.spacedBy(spacing.medium)
         ) {
@@ -155,7 +155,7 @@ private fun ProfileContent(
                 email = state.email,
                 // Rozetin konumu değişince kaydet
                 onBadgePositioned = { center -> badgeCenter = center },
-                // GEÇİCİ: rozete dokununca kutlama efektini rozetin ortasından oynat (görevler gelince oraya taşınacak)
+                // Rozete dokununca elementin kutlama efektini rozetin ortasından oynat
                 onBadgeClick = { celebration.play(origin = badgeCenter - screenTopLeft) }
             )
             // Arkadaşlık kodu ve kopyalama butonu
@@ -309,13 +309,13 @@ private fun ProfileHeaderCard(
         ) {
             // Kullanıcının takma adı
             Text(text = profile.nick, style = MaterialTheme.typography.headlineMedium)
-            // Elementin rozeti (elementin kendi renginde). Şimdilik dokununca kutlama efekti oynar.
+            // Elementin rozeti (elementin kendi renginde). Dokununca elementin kutlama efekti oynar.
             ElementBadge(
                 // Element
                 element = profile.element,
                 // Rozetin merkezini kaydet (kutlama buradan çıkar)
                 modifier = Modifier.onGloballyPositioned { coordinates -> onBadgePositioned(coordinates.boundsInRoot().center) },
-                // Ekran okuyucu: "Kutlama efektini dene"
+                // Ekran okuyucu: "Elementinle kutla"
                 onClickLabel = stringResource(R.string.profile_element_badge_action),
                 // Dokununca
                 onClick = onBadgeClick
