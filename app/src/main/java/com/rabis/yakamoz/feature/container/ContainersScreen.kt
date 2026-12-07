@@ -1,0 +1,176 @@
+package com.rabis.yakamoz.feature.container
+
+import androidx.compose.foundation.Canvas
+import androidx.compose.runtime.Composable
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.geometry.CornerRadius
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.geometry.Size
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.drawscope.Stroke
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.ui.tooling.preview.Preview
+import com.rabis.yakamoz.R
+import com.rabis.yakamoz.core.theme.YakamozTheme
+import com.rabis.yakamoz.domain.model.AppTheme
+import com.rabis.yakamoz.feature.home.TabEmptyState
+import com.rabis.yakamoz.feature.home.UpcomingFeature
+import com.rabis.yakamoz.feature.home.loopWave
+import com.rabis.yakamoz.feature.home.rememberLoopProgress
+
+// Konteynerlar sekmesi. Şimdilik ileride gelecek özellikleri anlatan boş durum ekranı.
+@Composable
+fun ContainersScreen(
+    // Dışarıdan verilebilecek görünüm ayarları
+    modifier: Modifier = Modifier
+) {
+    // Ortak boş durum ekranı
+    TabEmptyState(
+        // "Konteynerların burada yaşayacak"
+        titleRes = R.string.containers_empty_title,
+        // Açıklama
+        bodyRes = R.string.containers_empty_body,
+        // Gelecek özellikler
+        upcoming = ContainersUpcoming,
+        // Üst üste duran, süzülen kartlar
+        illustration = { illustrationModifier -> StackedCardsIllustration(modifier = illustrationModifier) },
+        // Görünüm ayarları
+        modifier = modifier
+    )
+}
+
+// Konteynerlar sekmesinde "yakında" gösterilen özellikler
+private val ContainersUpcoming = listOf(
+    // Kişisel konteyner
+    UpcomingFeature(R.string.containers_upcoming_personal_title, R.string.containers_upcoming_personal_body),
+    // Görevler ve notlar
+    UpcomingFeature(R.string.containers_upcoming_tasks_title, R.string.containers_upcoming_tasks_body),
+    // Ortak konteynerlar
+    UpcomingFeature(R.string.containers_upcoming_shared_title, R.string.containers_upcoming_shared_body)
+)
+
+// Üst üste duran üç kart çizimi. Her kart kendi temposunda hafifçe yukarı aşağı süzülür.
+// En öndeki kartta küçük bir görev listesi vardır, ilk görev vurgu renginde işaretlidir.
+@Composable
+private fun StackedCardsIllustration(
+    // Görünüm ayarları (boyut dışarıdan verilir)
+    modifier: Modifier = Modifier
+) {
+    // Süzülme döngüsünün ilerlemesi
+    val progress = rememberLoopProgress(durationMillis = FLOAT_LOOP_MILLIS)
+    // En arkadaki kartın rengi
+    val backColor = MaterialTheme.colorScheme.surfaceContainerHighest
+    // Ortadaki kartın rengi
+    val middleColor = MaterialTheme.colorScheme.primaryContainer
+    // En öndeki kartın rengi
+    val frontColor = MaterialTheme.colorScheme.primary
+    // Öndeki karttaki çizgilerin rengi
+    val lineColor = MaterialTheme.colorScheme.onPrimary
+    // İşaretli görevin rengi
+    val accentColor = YakamozTheme.extendedColors.accent
+    // Çizim alanı
+    Canvas(modifier = modifier) {
+        // Döngünün o anki değeri (sadece çizim sırasında okunur)
+        val t = progress.value
+        // Kartın genişliği: alanın genişliğine ve yüksekliğine sığacak kadar
+        val cardWidth = minOf(size.width * 0.6f, size.height * 1.0f)
+        // Kartın yüksekliği
+        val cardHeight = cardWidth * 0.58f
+        // Süzülme genliği (piksel)
+        val amplitude = size.height * 0.025f
+        // Alanın yatay ortası
+        val centerX = size.width / 2f
+        // Alanın dikey ortası
+        val centerY = size.height / 2f
+
+        // Verilen boyda, verilen dikey merkezde yuvarlak köşeli kart çizen yardımcı
+        fun drawCard(scale: Float, cardCenterY: Float, color: Color): Pair<Offset, Size> {
+            // Ölçeklenmiş kart boyutu
+            val cardSize = Size(cardWidth * scale, cardHeight * scale)
+            // Kartın sol üst köşesi
+            val topLeft = Offset(centerX - cardSize.width / 2f, cardCenterY - cardSize.height / 2f)
+            // Kartı çiz
+            drawRoundRect(
+                // Kart rengi
+                color = color,
+                // Konum
+                topLeft = topLeft,
+                // Boyut
+                size = cardSize,
+                // Köşe yuvarlaklığı karta oranlı
+                cornerRadius = CornerRadius(cardSize.width * 0.08f)
+            )
+            // Konumu ve boyutu geri ver (öndeki kartın içi çizilirken lazım)
+            return topLeft to cardSize
+        }
+
+        // En arkadaki kart: küçük, en üstte
+        drawCard(scale = 0.78f, cardCenterY = centerY - cardHeight * 0.4f + amplitude * loopWave(t, 0f), color = backColor)
+        // Ortadaki kart
+        drawCard(scale = 0.89f, cardCenterY = centerY - cardHeight * 0.17f + amplitude * loopWave(t, 0.2f), color = middleColor)
+        // En öndeki kart, konumu ve boyutu içini çizmek için saklanır
+        val (frontTopLeft, frontSize) = drawCard(
+            // Tam boy
+            scale = 1f,
+            // En altta
+            cardCenterY = centerY + cardHeight * 0.14f + amplitude * loopWave(t, 0.4f),
+            // Ana renk
+            color = frontColor
+        )
+        // Görev çizgilerinin kalınlığı
+        val lineThickness = frontSize.height * 0.09f
+        // Her görev satırının genişlik oranı
+        val lineWidths = listOf(0.5f, 0.38f, 0.56f)
+        // Üç görev satırını çiz
+        lineWidths.forEachIndexed { index, widthRatio ->
+            // Satırın dikey konumu
+            val rowY = frontTopLeft.y + frontSize.height * (0.28f + index * 0.22f)
+            // İşaret dairesinin merkezi
+            val dotCenter = Offset(frontTopLeft.x + frontSize.width * 0.13f, rowY)
+            // İşaret dairesinin yarıçapı
+            val dotRadius = lineThickness * 0.85f
+            // İlk görev tamamlanmış: dolu vurgu dairesi, diğerleri boş çember
+            if (index == 0) {
+                // Dolu vurgu dairesi
+                drawCircle(color = accentColor, radius = dotRadius, center = dotCenter)
+            } else {
+                // Boş çember
+                drawCircle(
+                    // Çizgi renginin soluk hali
+                    color = lineColor.copy(alpha = 0.6f),
+                    // Yarıçap
+                    radius = dotRadius,
+                    // Merkez
+                    center = dotCenter,
+                    // Sadece çerçeve
+                    style = Stroke(width = lineThickness * 0.35f)
+                )
+            }
+            // Görev yazısını temsil eden yuvarlak uçlu çizgi
+            drawRoundRect(
+                // Tamamlanan görev soluk, diğerleri net
+                color = if (index == 0) lineColor.copy(alpha = 0.55f) else lineColor,
+                // Çizginin sol üst köşesi
+                topLeft = Offset(frontTopLeft.x + frontSize.width * 0.24f, rowY - lineThickness / 2f),
+                // Çizginin boyutu
+                size = Size(frontSize.width * widthRatio, lineThickness),
+                // Tam yuvarlak uçlar
+                cornerRadius = CornerRadius(lineThickness / 2f)
+            )
+        }
+    }
+}
+
+// Süzülme döngüsünün süresi (milisaniye)
+private const val FLOAT_LOOP_MILLIS = 4_200
+
+// Android Studio önizlemesi
+@Preview(showBackground = true)
+@Composable
+private fun ContainersScreenPreview() {
+    // Ateş temasıyla göster
+    YakamozTheme(appTheme = AppTheme.FIRE) {
+        // Ekranı çiz
+        ContainersScreen()
+    }
+}

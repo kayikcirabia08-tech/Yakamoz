@@ -81,7 +81,7 @@ com.rabis.yakamoz
     focus/        Pomodoro ve odak sesleri
     coach/        AI zaman koçu ve istatistikler
     social/       Arkadaşlar, sohbet, etkinlikler
-    home/         Oturum açıldıktan sonraki ana ekran (şimdilik geçici), ileride alt navigasyon iskeleti
+    home/         Oturum açıldıktan sonraki alt navigasyonlu ana iskelet ve boş sekmelerin ortak bileşeni
 ```
 
 Her feature klasöründe genelde şunlar bulunur: `XScreen.kt` (Compose ekranı), `XViewModel.kt`, `XUiState.kt`.
@@ -102,6 +102,8 @@ Yüzey tonları (surfaceContainer) temanın zemininden türetilir: koyu temalard
 
 Tasarım dili: 16-20dp yuvarlatılmış köşeli bento kartlar, akıcı mikro animasyonlar, sade alt navigasyon çubuğu.
 
+İkonlar: Google'ın Material Symbols setinden, Rounded stilinde alınır. İkon kütüphanesi (material-icons-core / extended) eklenmez. Sadece kullanılan ikonlar, Google'ın resmi deposundaki (google/material-design-icons, `symbols/android`) hazır Android XML dosyaları olarak `res/drawable` altına `ic_` önekiyle konur. Boş ve dolu hali olan ikonlarda dolu hal `_filled`, boş hal `_outlined` sonekiyle adlandırılır. İkonlar kafadan çizilmez.
+
 Renk kuralı: Renk değişikliklerinde tüm yazı ve zemin çiftleri WCAG AA 4.5:1 ölçütüyle kontrol edilir. Bu, her "on" renginin kendi zemini üzerinde (ör. onPrimary, primary üzerinde) ve onSurfaceVariant, primary, secondary, tertiary ve error renklerinin yazı olarak background, surface, surfaceVariant ve tüm surfaceContainer tonları üzerinde 4.5:1 kontrast vermesi demektir. onSurfaceVariant bu listededir, çünkü alan etiketleri ve ikincil yazılar kartların üzerinde bu renkle çizilir. error rengi de bu listededir, çünkü form hata mesajları ve hatalı alan çerçeveleri doğrudan zemin üzerine çizilir.
 
 Kontrol betiği: Proje kök klasöründen `python tools/check_contrast.py` komutuyla çalıştırılır (Python 3 gerekir, ek paket gerekmez). Betik `core/theme/Color.kt`, `core/theme/ExtendedColors.kt` ve `core/theme/ElementColors.kt` dosyalarındaki renkleri okur, her temanın tüm çiftlerini ve en düşük kontrastı yazdırır. Tüm çiftler geçerse 0, en az bir çift 4.5:1'in altındaysa 1 çıkış koduyla biter ve başarısız çiftleri listeler. Tema dosyalarındaki renk tanımları `isim = Color(0xFFRRGGBB)` biçiminde yazılmalıdır, betik renkleri bu kalıpla bulur.
@@ -110,6 +112,7 @@ Kontrol betiği: Proje kök klasöründen `python tools/check_contrast.py` komut
 
 - Kullanıcı adı (nick) benzersiz değildir. Her kullanıcıya benzersiz ve kısa bir arkadaşlık kodu atanır, arkadaş ekleme bu kodla (ve QR / davet linkiyle) yapılır.
 - Arkadaşlık kodu 6 karakterdir ve karıştırılabilecek karakterleri (0, O, 1, I, L) içermez. Ekranda okunabilirlik için `ABC-DEF` biçiminde gösterilir, Firestore'a tiresiz ve büyük harfle kaydedilir. Arkadaş eklerken kod tireli veya tiresiz, büyük veya küçük harfle yazılabilir, uygulama hepsini kabul eder (aramadan önce tire ve boşluklar silinir, harfler büyütülür).
+- Kullanıcının e-posta adresi sadece Firebase Auth'tan okunur. Firestore'a (`users/{uid}` dahil) yazılmaz ve sadece kullanıcının kendi profil ekranında gösterilir. Başka kullanıcıların profillerinde, arkadaş listelerinde veya konteynerlarda hiçbir zaman görünmez.
 - Her kullanıcının dışarıya kapalı bir kişisel konteyneri vardır (tek üyeli konteyner olarak modellenir). Ayrıca özel (davetle) ve herkese açık konteynerlar vardır.
 - Görev ve notlar "bana özel" veya "gruba açık" olabilir. Gizlilik sadece arayüzde değil, Firestore Security Rules ile sağlanır.
 - Kullanıcı bir element seçer (Ateş, Su, Toprak, Hava). Element kimliktir, tema görünümdür, ikisi ayrı seçilebilir.
@@ -140,5 +143,6 @@ Henüz çözülmemiş, ileride ele alınacak konular. Bir konu çözülünce bu 
 - Release imzasının SHA-1 değeri: Google ile giriş, Firebase'e kayıtlı imza parmak izleriyle çalışır. Şu an sadece debug imzasının SHA-1 değeri ekli. Play Store'a çıkarken Play Console > Uygulama bütünlüğü > Uygulama imzalama sayfasındaki "Uygulama imzalama anahtarı" SHA-1 (ve SHA-256) değeri Firebase konsolundaki Android uygulamasına eklenmeli. Play'e yüklemeden önce release APK ile test edilecekse yükleme anahtarının SHA-1 değeri de eklenmeli. Ekledikten sonra `google-services.json` yeniden indirilip `app/` klasörüne konmalı. Eklenmezse yayındaki uygulamada Google ile giriş çalışmaz.
 - Google butonunda resmi logo: "Google ile devam et" butonu şimdilik sadece yazı (`feature/auth/GoogleSignIn.kt` içindeki `GoogleSignInSection`). Google'ın marka kurallarına göre butonda resmi "G" logosu kullanılmalı. Logo, Google'ın marka sayfasından (Sign in with Google Branding Guidelines) indirilen resmi SVG'den Android Studio'nun Vector Asset aracıyla `res/drawable` altına vektör olarak eklenmeli ve butonun soluna konmalı. Logo kafadan çizilmemeli. Play Store'a çıkmadan önce yapılmalı.
 - Google girişinin release sürümünde test edilmesi: Release sürümünde R8 kodu küçültür ve kullanılmadığını düşündüğü sınıfları atar (`app/build.gradle.kts` içinde `optimization` açık). Credential Manager'ın Google Play Hizmetleri parçası (`androidx.credentials.playservices`) yansıma (reflection) ile yüklendiği için R8 bunu silebilir ve Google girişi sadece release sürümünde sessizce bozulabilir. Şu ana kadar sadece debug sürümü derlendi ve test edildi. Play Store'dan önce release sürümü derlenip gerçek cihazda Google ile giriş denenmeli (release imzasının SHA-1 değeri Firebase'e eklenmiş olmalı). Sorun çıkarsa `app/src/main/keepRules/rules.keep` dosyasına Credential Manager belgelerindeki koruma kuralı eklenmeli.
+- Açık kaynak lisansları ekranı: Play Store'dan önce açık kaynak lisansları ekranı eklenmeli (Material Symbols Apache 2.0 dahil). İkonlar `res/drawable/ic_*.xml` dosyalarıdır, her dosyanın ilk satırında kaynağı ve lisansı yazılıdır.
 - Otomatik doldurmaya erken haber verilmesi: Giriş ve kayıt ekranları, ekran kapanırken istek hâlâ sürüyorsa işlemin başarılı olduğunu varsayıp otomatik doldurma sistemine `commit()` çağırıyor (`LoginScreen.kt` ve `RegisterScreen.kt` içindeki `DisposableEffect`). İstek sürerken telefon döndürülürse ekran yeniden oluşturulduğu için bu çağrı erken yapılabilir ve "Şifre kaydedilsin mi?" sorusu, giriş henüz bitmeden ya da başarısız olacak bir girişte çıkabilir. Pratikte nadir bir durum. Çözüm için, başarılı girişin ekran kapanmadan önce kesin olarak bilinmesi (ör. ViewModel'in tek seferlik bir "başarılı" olayı yayması) veya ekranın döndürmeden mi yoksa gerçekten kalktığı için mi kapandığının ayırt edilmesi gerekir.
 

@@ -1,0 +1,129 @@
+package com.rabis.yakamoz.core.navigation
+
+import androidx.compose.animation.EnterTransition
+import androidx.compose.animation.ExitTransition
+import androidx.compose.animation.core.tween
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
+import androidx.compose.animation.scaleIn
+import androidx.compose.runtime.Composable
+import androidx.compose.ui.Modifier
+import androidx.navigation.NavGraph.Companion.findStartDestination
+import androidx.navigation.NavHostController
+import androidx.navigation.compose.NavHost
+import androidx.navigation.compose.composable
+import com.rabis.yakamoz.core.util.rememberAnimationsEnabled
+import com.rabis.yakamoz.domain.model.UserProfile
+import com.rabis.yakamoz.feature.coach.CoachScreen
+import com.rabis.yakamoz.feature.container.ContainersScreen
+import com.rabis.yakamoz.feature.focus.FocusScreen
+import com.rabis.yakamoz.feature.profile.ProfileScreen
+
+// Oturum açıldıktan sonraki dört sekmenin gezinme yapısı.
+// Başlangıç sekmesi Konteynerlar'dır. Geri tuşu diğer sekmelerden Konteynerlar'a döner,
+// Konteynerlar'dayken uygulamadan çıkar (Android'in alışılmış alt navigasyon davranışı).
+@Composable
+fun MainNavHost(
+    // Sekmeler arası geçiş kontrolcüsü (alt çubuk da aynı kontrolcüyü kullanır)
+    navController: NavHostController,
+    // Kullanıcının profili (zaten açık olan profil dinleyicisinden gelir, burada ayrıca okunmaz)
+    profile: UserProfile,
+    // Dışarıdan verilebilecek görünüm ayarları
+    modifier: Modifier = Modifier
+) {
+    // Telefonda animasyonlar açık mı
+    val animationsEnabled = rememberAnimationsEnabled()
+    // Rotaları ve hangi rotada hangi ekranın çizileceğini tanımla
+    NavHost(
+        // Geçiş kontrolcüsü
+        navController = navController,
+        // İlk açılan sekme: Konteynerlar
+        startDestination = ContainersRoute,
+        // Görünüm ayarları
+        modifier = modifier,
+        // Yeni sekme gelirken: eski sekme kaybolduktan sonra hafifçe büyüyerek belirir
+        enterTransition = { tabEnterTransition(animationsEnabled) },
+        // Eski sekme giderken: hızla solar
+        exitTransition = { tabExitTransition(animationsEnabled) },
+        // Geri tuşuyla dönülen sekme de aynı şekilde belirir
+        popEnterTransition = { tabEnterTransition(animationsEnabled) },
+        // Geri tuşuyla kapanan sekme de aynı şekilde solar
+        popExitTransition = { tabExitTransition(animationsEnabled) }
+    ) {
+        // Konteynerlar sekmesi
+        composable<ContainersRoute> {
+            // Şimdilik boş durum ekranı
+            ContainersScreen()
+        }
+        // Odak sekmesi
+        composable<FocusRoute> {
+            // Şimdilik boş durum ekranı
+            FocusScreen()
+        }
+        // Koç sekmesi
+        composable<CoachRoute> {
+            // Şimdilik boş durum ekranı
+            CoachScreen()
+        }
+        // Profil sekmesi
+        composable<ProfileRoute> {
+            // Profil ekranı, profil bilgisi parametreyle gelir
+            ProfileScreen(profile = profile)
+        }
+    }
+}
+
+// Bir sekmeye geçer. Çıkılan sekmenin durumu saklanır, dönülen sekmenin durumu geri yüklenir.
+fun NavHostController.navigateToTab(tab: TopLevelTab) {
+    // Sekmenin rotasına git
+    navigate(tab.route) {
+        // Başlangıç sekmesine kadar olan ekranları yığından çıkar, ama durumlarını sakla.
+        // Böylece geri yığını şişmez ve geri tuşu her zaman başlangıç sekmesine döner.
+        popUpTo(graph.findStartDestination().id) {
+            // Çıkarılan sekmelerin kaydırma konumu, ViewModel'i gibi durumları saklansın
+            saveState = true
+        }
+        // Zaten açık olan sekmeye basılırsa üstüne ikinci bir kopya açılmasın
+        launchSingleTop = true
+        // Daha önce saklanan durum varsa geri yüklensin
+        restoreState = true
+    }
+}
+
+// Sekme geliş animasyonu. Material'ın "fade through" geçişine benzer.
+private fun tabEnterTransition(animationsEnabled: Boolean): EnterTransition =
+    // Animasyonlar kapalıysa animasyonsuz geçiş
+    if (!animationsEnabled) {
+        // Animasyon yok
+        EnterTransition.None
+    } else {
+        // Eski sekme solduktan sonra yeni sekme belirir
+        fadeIn(animationSpec = tween(durationMillis = TAB_ENTER_MILLIS, delayMillis = TAB_EXIT_MILLIS)) +
+            // Aynı anda hafifçe büyüyerek yerine oturur
+            scaleIn(
+                // Büyüme süresi ve gecikmesi
+                animationSpec = tween(durationMillis = TAB_ENTER_MILLIS, delayMillis = TAB_EXIT_MILLIS),
+                // Başlangıç boyu
+                initialScale = TAB_ENTER_INITIAL_SCALE
+            )
+    }
+
+// Sekme gidiş animasyonu
+private fun tabExitTransition(animationsEnabled: Boolean): ExitTransition =
+    // Animasyonlar kapalıysa animasyonsuz geçiş
+    if (!animationsEnabled) {
+        // Animasyon yok
+        ExitTransition.None
+    } else {
+        // Kısa sürede sol
+        fadeOut(animationSpec = tween(durationMillis = TAB_EXIT_MILLIS))
+    }
+
+// Eski sekmenin solma süresi (milisaniye)
+private const val TAB_EXIT_MILLIS = 90
+
+// Yeni sekmenin belirme süresi (milisaniye)
+private const val TAB_ENTER_MILLIS = 210
+
+// Yeni sekmenin belirmeye başladığı boy (1 tam boydur)
+private const val TAB_ENTER_INITIAL_SCALE = 0.96f

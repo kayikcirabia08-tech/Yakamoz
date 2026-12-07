@@ -1,5 +1,5 @@
 // Ana ekran paketi.
-// Oturum açıldıktan sonra görünen ana ekran burada durur. Şimdilik geçici bir ekrandır (çıkış ve tema deneme butonları).
-// İleride alt navigasyon çubuğunun bulunduğu ana iskelet ve sekmeler arası geçiş buraya taşınacak.
-// Örnek sınıflar: HomeScreen, HomeViewModel, HomeUiState.
+// Oturum açıldıktan sonra görünen ana iskelet (MainScreen: alt navigasyon çubuğu ve sekme içerikleri) burada durur.
+// Henüz içi dolmamış sekmelerin ortak boş durum bileşeni (TabEmptyState) de buradadır.
+// Örnek sınıflar: MainScreen, MainScreenViewModel, TabEmptyState.
 package com.rabis.yakamoz.feature.home

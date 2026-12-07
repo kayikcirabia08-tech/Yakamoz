@@ -16,7 +16,7 @@ import androidx.lifecycle.repeatOnLifecycle
 import com.rabis.yakamoz.core.navigation.AuthNavHost
 import com.rabis.yakamoz.core.theme.YakamozTheme
 import com.rabis.yakamoz.core.theme.isDark
-import com.rabis.yakamoz.feature.home.HomeScreen
+import com.rabis.yakamoz.feature.home.MainScreen
 import com.rabis.yakamoz.feature.profile.CreateProfileScreen
 import com.rabis.yakamoz.feature.profile.ProfileUnavailableScreen
 import kotlinx.coroutines.launch
@@ -83,8 +83,8 @@ class MainActivity : ComponentActivity() {
                             // "Çıkış yap" oturumu kapatır
                             onSignOutClick = viewModel::onSignOutClick
                         )
-                        // Profil hazır: geçici ana ekran
-                        is SessionState.Ready -> HomeScreen(profile = state.profile)
+                        // Profil hazır: alt navigasyonlu ana iskelet
+                        is SessionState.Ready -> MainScreen(profile = state.profile)
                     }
                 }
             }

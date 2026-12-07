@@ -19,31 +19,9 @@ fun YakamozTheme(
     content: @Composable () -> Unit
 ) {
     // Seçili temaya uygun Material renk şemasını seç
-    val colorScheme: ColorScheme = when (appTheme) {
-        // Ateş teması renkleri
-        AppTheme.FIRE -> FireColorScheme
-        // Toprak teması renkleri
-        AppTheme.EARTH -> EarthColorScheme
-        // Su teması renkleri
-        AppTheme.WATER -> WaterColorScheme
-        // Hava Alacakaranlık teması renkleri
-        AppTheme.AIR_DUSK -> AirDuskColorScheme
-        // Hava Gökyüzü teması renkleri
-        AppTheme.AIR_SKY -> AirSkyColorScheme
-    }
+    val colorScheme: ColorScheme = appTheme.colorScheme
     // Seçili temaya uygun ek renkleri seç
-    val extendedColors: YakamozExtendedColors = when (appTheme) {
-        // Ateş teması ek renkleri
-        AppTheme.FIRE -> FireExtendedColors
-        // Toprak teması ek renkleri
-        AppTheme.EARTH -> EarthExtendedColors
-        // Su teması ek renkleri
-        AppTheme.WATER -> WaterExtendedColors
-        // Hava Alacakaranlık teması ek renkleri
-        AppTheme.AIR_DUSK -> AirDuskExtendedColors
-        // Hava Gökyüzü teması ek renkleri
-        AppTheme.AIR_SKY -> AirSkyExtendedColors
-    }
+    val extendedColors: YakamozExtendedColors = appTheme.extendedColors
     // Ek renkleri ve boşlukları alt ekranların erişebileceği şekilde sağla
     CompositionLocalProvider(
         // Seçili temanın ek renkleri
@@ -64,6 +42,38 @@ fun YakamozTheme(
         )
     }
 }
+
+// Temanın Material renk şeması. Hem YakamozTheme hem de tema seçicideki önizlemeler bunu kullanır.
+internal val AppTheme.colorScheme: ColorScheme
+    // Temaya göre doğru renk şemasını seç
+    get() = when (this) {
+        // Ateş teması renkleri
+        AppTheme.FIRE -> FireColorScheme
+        // Toprak teması renkleri
+        AppTheme.EARTH -> EarthColorScheme
+        // Su teması renkleri
+        AppTheme.WATER -> WaterColorScheme
+        // Hava Alacakaranlık teması renkleri
+        AppTheme.AIR_DUSK -> AirDuskColorScheme
+        // Hava Gökyüzü teması renkleri
+        AppTheme.AIR_SKY -> AirSkyColorScheme
+    }
+
+// Temanın Material'da bulunmayan ek renkleri (vurgu, başarı, uyarı)
+internal val AppTheme.extendedColors: YakamozExtendedColors
+    // Temaya göre doğru ek renkleri seç
+    get() = when (this) {
+        // Ateş teması ek renkleri
+        AppTheme.FIRE -> FireExtendedColors
+        // Toprak teması ek renkleri
+        AppTheme.EARTH -> EarthExtendedColors
+        // Su teması ek renkleri
+        AppTheme.WATER -> WaterExtendedColors
+        // Hava Alacakaranlık teması ek renkleri
+        AppTheme.AIR_DUSK -> AirDuskExtendedColors
+        // Hava Gökyüzü teması ek renkleri
+        AppTheme.AIR_SKY -> AirSkyExtendedColors
+    }
 
 // MaterialTheme.colorScheme benzeri, Yakamoz'a özel değerlere kısa erişim noktası.
 // Kullanım: YakamozTheme.extendedColors.accent veya YakamozTheme.spacing.medium

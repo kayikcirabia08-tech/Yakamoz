@@ -9,11 +9,45 @@
     <string name="theme_air_dusk">Hava: Alacakaranlık</string>
     <string name="theme_air_sky">Hava: Gökyüzü</string>
 
-    <!-- GEÇİCİ: tema deneme bölümü metinleri -->
-    <string name="theme_demo_title">Tema seç</string>
-    <string name="theme_demo_card_title">Örnek kart</string>
-    <string name="theme_demo_card_body">Bu kart seçili temanın yüzey rengini ve köşe yuvarlaklığını gösterir.</string>
-    <string name="theme_demo_accent">Vurgu rengi</string>
+    <!-- Alt navigasyon sekmeleri -->
+    <string name="tab_containers">Konteynerlar</string>
+    <string name="tab_focus">Odak</string>
+    <string name="tab_coach">Koç</string>
+    <string name="tab_profile">Profil</string>
+    <string name="tab_profile_badge_description">E-posta adresin henüz doğrulanmadı</string>
+
+    <!-- Boş sekmelerin ortak metinleri -->
+    <string name="empty_state_coming_soon">Yakında</string>
+
+    <!-- Konteynerlar sekmesi boş durumu -->
+    <string name="containers_empty_title">Konteynerların burada yaşayacak</string>
+    <string name="containers_empty_body">Görevlerini ve notlarını konteynerlarda toplayacaksın. Sana özel bir çalışma alanın olacak, istersen arkadaşlarınla ortak konteynerlar da kurabileceksin.</string>
+    <string name="containers_upcoming_personal_title">Kişisel konteyner</string>
+    <string name="containers_upcoming_personal_body">Sadece sana açık, kendi çalışma alanın.</string>
+    <string name="containers_upcoming_tasks_title">Görevler ve notlar</string>
+    <string name="containers_upcoming_tasks_body">Yapılacakları listele, notlarını fotoğrafla sakla.</string>
+    <string name="containers_upcoming_shared_title">Ortak konteynerlar</string>
+    <string name="containers_upcoming_shared_body">Arkadaşlarınla aynı hedef için birlikte çalış.</string>
+
+    <!-- Odak sekmesi boş durumu -->
+    <string name="focus_empty_title">Odak alanın hazırlanıyor</string>
+    <string name="focus_empty_body">Pomodoro zamanlayıcısıyla çalışma ve mola sürelerini dengeleyeceksin. Odakta geçirdiğin her dakika sana puan kazandıracak.</string>
+    <string name="focus_upcoming_pomodoro_title">Pomodoro</string>
+    <string name="focus_upcoming_pomodoro_body">Kendi sürelerinle çalışma ve mola döngüleri.</string>
+    <string name="focus_upcoming_points_title">Puan ve seri</string>
+    <string name="focus_upcoming_points_body">Odak süren puana dönüşür, serin büyür.</string>
+    <string name="focus_upcoming_sounds_title">Odak sesleri</string>
+    <string name="focus_upcoming_sounds_body">Yağmur, dalga, ateş çıtırtısı gibi arka plan sesleri.</string>
+
+    <!-- Koç sekmesi boş durumu -->
+    <string name="coach_empty_title">Zaman koçun yolda</string>
+    <string name="coach_empty_body">Çalışma alışkanlıklarına bakıp sana en verimli saatlerini, ne zaman mola vermen gerektiğini ve haftalık ilerlemeni anlatacak.</string>
+    <string name="coach_upcoming_summary_title">Haftalık özet</string>
+    <string name="coach_upcoming_summary_body">Bu hafta neler başardığını tek bakışta gör.</string>
+    <string name="coach_upcoming_stats_title">İstatistikler</string>
+    <string name="coach_upcoming_stats_body">En verimli saatlerin ve günlerin.</string>
+    <string name="coach_upcoming_tips_title">Akıllı öneriler</string>
+    <string name="coach_upcoming_tips_body">Planına ve alışkanlıklarına göre kişisel ipuçları.</string>
 
     <!-- Giriş ve kayıt ekranlarının üstündeki slogan -->
     <string name="auth_slogan">Birlikte odaklan, birlikte parla.</string>
@@ -67,12 +101,21 @@
     <string name="auth_error_google_no_account">Bu cihazda Google hesabı bulunamadı. Telefonunun ayarlarından bir Google hesabı ekleyip tekrar dene.</string>
     <string name="auth_error_unknown">Bir şeyler ters gitti. Lütfen tekrar dene.</string>
 
-    <!-- GEÇİCİ: ana ekran -->
-    <string name="home_greeting">Merhaba, %1$s</string>
-    <string name="home_friend_code_label">Arkadaşlık kodun</string>
-    <string name="home_signed_in_as">%1$s olarak giriş yaptın</string>
-    <string name="home_verify_email_info">Doğrulama e-postası %1$s adresine gönderildi. E-postadaki bağlantıya tıklayarak adresini doğrulayabilirsin.</string>
-    <string name="home_sign_out">Çıkış yap</string>
+    <!-- Profil sekmesi -->
+    <string name="profile_verify_email_title">E-postanı doğrula</string>
+    <string name="profile_verify_email_body">Doğrulama e-postası %1$s adresine gönderildi. E-postadaki bağlantıya tıklayarak adresini doğrulayabilirsin.</string>
+    <string name="profile_friend_code_label">Arkadaşlık kodun</string>
+    <string name="profile_friend_code_hint">Arkadaşların seni bu kodla ekleyebilir.</string>
+    <string name="profile_copy_code">Kodu kopyala</string>
+    <string name="profile_code_copied">Kod kopyalandı</string>
+    <string name="profile_theme_title">Tema</string>
+    <string name="profile_theme_subtitle">Tema elementinden bağımsızdır, istediğin zaman değiştirebilirsin.</string>
+
+    <!-- Çıkış onay penceresi -->
+    <string name="sign_out_dialog_title">Çıkış yapılsın mı?</string>
+    <string name="sign_out_dialog_body">Bu cihazdaki oturumun kapanacak. Verilerin hesabında güvende kalır, tekrar giriş yaptığında hepsi yerinde olur.</string>
+    <string name="sign_out_dialog_confirm">Çıkış yap</string>
+    <string name="sign_out_dialog_cancel">Vazgeç</string>
 
     <!-- Element adları ve açıklamaları -->
     <string name="element_fire">Ateş</string>

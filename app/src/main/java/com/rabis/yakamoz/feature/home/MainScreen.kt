@@ -1,0 +1,181 @@
+package com.rabis.yakamoz.feature.home
+
+import androidx.compose.animation.Crossfade
+import androidx.compose.animation.core.snap
+import androidx.compose.animation.core.tween
+import androidx.compose.foundation.layout.consumeWindowInsets
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.padding
+import androidx.compose.material3.Badge
+import androidx.compose.material3.BadgedBox
+import androidx.compose.material3.Icon
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.NavigationBar
+import androidx.compose.material3.NavigationBarItem
+import androidx.compose.material3.Scaffold
+import androidx.compose.material3.Text
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.res.painterResource
+import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
+import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import androidx.navigation.NavDestination
+import androidx.navigation.NavDestination.Companion.hasRoute
+import androidx.navigation.NavDestination.Companion.hierarchy
+import androidx.navigation.NavHostController
+import androidx.navigation.compose.currentBackStackEntryAsState
+import androidx.navigation.compose.rememberNavController
+import com.rabis.yakamoz.R
+import com.rabis.yakamoz.core.navigation.MainNavHost
+import com.rabis.yakamoz.core.navigation.TopLevelTab
+import com.rabis.yakamoz.core.navigation.navigateToTab
+import com.rabis.yakamoz.core.util.rememberAnimationsEnabled
+import com.rabis.yakamoz.domain.model.UserProfile
+
+// Oturum açıldıktan sonraki ana iskelet: üstte seçili sekmenin içeriği, altta navigasyon çubuğu.
+@Composable
+fun MainScreen(
+    // Kullanıcının profili (oturum durumundan gelir, burada ayrıca Firestore okunmaz)
+    profile: UserProfile,
+    // Hilt'in oluşturduğu ViewModel
+    viewModel: MainScreenViewModel = hiltViewModel()
+) {
+    // Sekmeler arası geçiş kontrolcüsü. Ekran döndürülse bile sekme ve durumları korunur.
+    val navController = rememberNavController()
+    // Profil ikonunda nokta gösterilsin mi
+    val showProfileBadge by viewModel.showProfileBadge.collectAsStateWithLifecycle()
+    // Ekranın temel iskeleti
+    Scaffold(
+        // Tüm ekranı kapla
+        modifier = Modifier.fillMaxSize(),
+        // Alt navigasyon çubuğu
+        bottomBar = {
+            // Dört sekmeli çubuk
+            YakamozBottomBar(
+                // Geçiş kontrolcüsü
+                navController = navController,
+                // Profil ikonundaki nokta
+                showProfileBadge = showProfileBadge
+            )
+        }
+    ) { innerPadding ->
+        // Sekmelerin içeriği
+        MainNavHost(
+            // Geçiş kontrolcüsü
+            navController = navController,
+            // Kullanıcının profili
+            profile = profile,
+            // İçerik
+            modifier = Modifier
+                // Durum çubuğuna ve alt çubuğa çarpmasın
+                .padding(innerPadding)
+                // Bu boşluklar kullanıldı, iç ekranlar aynı boşluğu ikinci kez eklemesin
+                .consumeWindowInsets(innerPadding)
+        )
+    }
+}
+
+// Sade alt navigasyon çubuğu: dört sekme, her zaman görünen etiketler
+@Composable
+private fun YakamozBottomBar(
+    // Geçiş kontrolcüsü
+    navController: NavHostController,
+    // Profil ikonunda nokta gösterilsin mi
+    showProfileBadge: Boolean
+) {
+    // Şu an açık olan ekranı dinle (sekme değişince çubuk yeniden çizilir)
+    val backStackEntry by navController.currentBackStackEntryAsState()
+    // Açık ekranın tanımı
+    val currentDestination = backStackEntry?.destination
+    // Çubuğun kendisi
+    NavigationBar(
+        // Çubuğun zemini, temanın standart kart tonu
+        containerColor = MaterialTheme.colorScheme.surfaceContainer
+    ) {
+        // Her sekme için bir öge
+        TopLevelTab.entries.forEach { tab ->
+            // Bu sekme şu an seçili mi
+            val selected = currentDestination.isTab(tab)
+            // Sekme ögesi
+            NavigationBarItem(
+                // Seçili mi
+                selected = selected,
+                // Basılınca o sekmeye geç
+                onClick = { navController.navigateToTab(tab) },
+                // Sekmenin ikonu
+                icon = {
+                    // Dolu/boş geçişli ikon, Profil'de gerekirse nokta ile
+                    TabIcon(
+                        // Sekme
+                        tab = tab,
+                        // Seçili mi
+                        selected = selected,
+                        // Nokta sadece Profil sekmesinde
+                        showBadge = tab == TopLevelTab.PROFILE && showProfileBadge
+                    )
+                },
+                // Sekmenin adı
+                label = { Text(text = stringResource(tab.labelRes)) },
+                // Etiketler seçili olmasa da görünsün
+                alwaysShowLabel = true
+            )
+        }
+    }
+}
+
+// Sekme ikonu. Seçilince boş ikondan dolu ikona yumuşakça geçer.
+@Composable
+private fun TabIcon(
+    // Sekme
+    tab: TopLevelTab,
+    // Seçili mi
+    selected: Boolean,
+    // Köşede nokta gösterilsin mi
+    showBadge: Boolean
+) {
+    // Telefonda animasyonlar açık mı
+    val animationsEnabled = rememberAnimationsEnabled()
+    // İkonun köşesine nokta koyabilen kutu
+    BadgedBox(
+        // Nokta
+        badge = {
+            // Sadece gerekiyorsa göster
+            if (showBadge) {
+                // İçeriksiz Badge küçük bir nokta olarak çizilir, ekran okuyucu açıklamasını okur
+                val badgeDescription = stringResource(R.string.tab_profile_badge_description)
+                // Nokta (renk Material'ın varsayılanı: error)
+                Badge(modifier = Modifier.semantics { contentDescription = badgeDescription })
+            }
+        }
+    ) {
+        // Seçim değişince eski ikon solar, yenisi belirir
+        Crossfade(
+            // Hangi ikonun gösterileceği seçime bağlı
+            targetState = selected,
+            // Animasyonlar açıksa kısa solma, kapalıysa anında geçiş
+            animationSpec = if (animationsEnabled) tween(ICON_CROSSFADE_MILLIS) else snap(),
+            // Android Studio animasyon aracında görünen ad
+            label = "tabIcon"
+        ) { isSelected ->
+            // Seçiliyse dolu, değilse boş ikon
+            Icon(
+                // İkon dosyası
+                painter = painterResource(if (isSelected) tab.selectedIconRes else tab.unselectedIconRes),
+                // Sekmenin adı zaten etiket olarak okunuyor, ikonun ayrıca açıklamaya ihtiyacı yok
+                contentDescription = null
+            )
+        }
+    }
+}
+
+// Açık ekran bu sekmeye mi ait
+private fun NavDestination?.isTab(tab: TopLevelTab): Boolean =
+    // Ekranın kendisine veya bağlı olduğu üst gruplara bak (ileride sekme içinde alt ekranlar olabilir)
+    this?.hierarchy?.any { destination -> destination.hasRoute(tab.route::class) } == true
+
+// İkon geçiş süresi (milisaniye)
+private const val ICON_CROSSFADE_MILLIS = 200

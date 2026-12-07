@@ -6,11 +6,45 @@
     <string name="theme_air_dusk">Air: Dusk</string>
     <string name="theme_air_sky">Air: Sky</string>
 
-    <!-- GEÇİCİ: tema deneme bölümü metinleri (İngilizce) -->
-    <string name="theme_demo_title">Choose a theme</string>
-    <string name="theme_demo_card_title">Sample card</string>
-    <string name="theme_demo_card_body">This card shows the surface color and corner radius of the selected theme.</string>
-    <string name="theme_demo_accent">Accent color</string>
+    <!-- Alt navigasyon sekmeleri (İngilizce) -->
+    <string name="tab_containers">Containers</string>
+    <string name="tab_focus">Focus</string>
+    <string name="tab_coach">Coach</string>
+    <string name="tab_profile">Profile</string>
+    <string name="tab_profile_badge_description">Your email address is not verified yet</string>
+
+    <!-- Boş sekmelerin ortak metinleri (İngilizce) -->
+    <string name="empty_state_coming_soon">Coming soon</string>
+
+    <!-- Konteynerlar sekmesi boş durumu (İngilizce) -->
+    <string name="containers_empty_title">Your containers will live here</string>
+    <string name="containers_empty_body">You\'ll gather your tasks and notes in containers. You\'ll have a private workspace of your own, and you can set up shared containers with friends too.</string>
+    <string name="containers_upcoming_personal_title">Personal container</string>
+    <string name="containers_upcoming_personal_body">Your own workspace, visible only to you.</string>
+    <string name="containers_upcoming_tasks_title">Tasks and notes</string>
+    <string name="containers_upcoming_tasks_body">List your to-dos and keep notes with photos.</string>
+    <string name="containers_upcoming_shared_title">Shared containers</string>
+    <string name="containers_upcoming_shared_body">Work together with friends toward the same goal.</string>
+
+    <!-- Odak sekmesi boş durumu (İngilizce) -->
+    <string name="focus_empty_title">Your focus space is warming up</string>
+    <string name="focus_empty_body">You\'ll balance study and break time with a Pomodoro timer. Every minute you spend focused will earn you points.</string>
+    <string name="focus_upcoming_pomodoro_title">Pomodoro</string>
+    <string name="focus_upcoming_pomodoro_body">Study and break cycles with your own durations.</string>
+    <string name="focus_upcoming_points_title">Points and streaks</string>
+    <string name="focus_upcoming_points_body">Your focus time turns into points and grows your streak.</string>
+    <string name="focus_upcoming_sounds_title">Focus sounds</string>
+    <string name="focus_upcoming_sounds_body">Background sounds like rain, waves and a crackling fire.</string>
+
+    <!-- Koç sekmesi boş durumu (İngilizce) -->
+    <string name="coach_empty_title">Your time coach is on the way</string>
+    <string name="coach_empty_body">It will look at your study habits and tell you your most productive hours, when to take a break and how your week is going.</string>
+    <string name="coach_upcoming_summary_title">Weekly summary</string>
+    <string name="coach_upcoming_summary_body">See what you achieved this week at a glance.</string>
+    <string name="coach_upcoming_stats_title">Statistics</string>
+    <string name="coach_upcoming_stats_body">Your most productive hours and days.</string>
+    <string name="coach_upcoming_tips_title">Smart tips</string>
+    <string name="coach_upcoming_tips_body">Personal tips based on your plan and habits.</string>
 
     <!-- Giriş ve kayıt ekranlarının üstündeki slogan (İngilizce) -->
     <string name="auth_slogan">Focus together, shine together.</string>
@@ -64,12 +98,21 @@
     <string name="auth_error_google_no_account">No Google account was found on this device. Add a Google account in your phone\'s settings and try again.</string>
     <string name="auth_error_unknown">Something went wrong. Please try again.</string>
 
-    <!-- GEÇİCİ: ana ekran (İngilizce) -->
-    <string name="home_greeting">Hi, %1$s</string>
-    <string name="home_friend_code_label">Your friend code</string>
-    <string name="home_signed_in_as">Signed in as %1$s</string>
-    <string name="home_verify_email_info">A verification email was sent to %1$s. Tap the link in the email to verify your address.</string>
-    <string name="home_sign_out">Sign out</string>
+    <!-- Profil sekmesi (İngilizce) -->
+    <string name="profile_verify_email_title">Verify your email</string>
+    <string name="profile_verify_email_body">A verification email was sent to %1$s. Tap the link in the email to verify your address.</string>
+    <string name="profile_friend_code_label">Your friend code</string>
+    <string name="profile_friend_code_hint">Friends can add you with this code.</string>
+    <string name="profile_copy_code">Copy code</string>
+    <string name="profile_code_copied">Code copied</string>
+    <string name="profile_theme_title">Theme</string>
+    <string name="profile_theme_subtitle">Your theme is separate from your element. Change it anytime.</string>
+
+    <!-- Çıkış onay penceresi (İngilizce) -->
+    <string name="sign_out_dialog_title">Sign out?</string>
+    <string name="sign_out_dialog_body">You\'ll be signed out on this device. Your data stays safe in your account and will be right here when you sign back in.</string>
+    <string name="sign_out_dialog_confirm">Sign out</string>
+    <string name="sign_out_dialog_cancel">Cancel</string>
 
     <!-- Element adları ve açıklamaları (İngilizce) -->
     <string name="element_fire">Fire</string>

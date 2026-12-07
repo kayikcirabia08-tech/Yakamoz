@@ -1,4 +1,4 @@
-package com.rabis.yakamoz.feature.home
+package com.rabis.yakamoz.feature.profile
 
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
@@ -13,9 +13,10 @@ import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
 import javax.inject.Inject
 
-// Geçici ana ekranın ViewModel'i: kullanıcı bilgisi, tema seçimi ve çıkış
+// Profil sekmesinin ViewModel'i: e-posta bilgisi, tema seçimi ve çıkış.
+// Firestore okuması yapmaz. E-posta Firebase Auth'tan, tema telefondaki DataStore'dan gelir.
 @HiltViewModel
-class HomeViewModel @Inject constructor(
+class ProfileViewModel @Inject constructor(
     // Oturum bilgisi ve çıkış için repository
     private val authRepository: AuthRepository,
     // Tema seçimini okuyup yazmak için repository
@@ -23,14 +24,14 @@ class HomeViewModel @Inject constructor(
 ) : ViewModel() {
 
     // Kullanıcı ve tema akışlarını birleştirip tek bir ekran durumu üret
-    val uiState: StateFlow<HomeUiState> = combine(
+    val uiState: StateFlow<ProfileUiState> = combine(
         // Oturumdaki kullanıcı
         authRepository.currentUser,
         // Seçili tema
         settingsRepository.selectedTheme
     ) { user, theme ->
         // İki bilgiden ekran durumunu oluştur
-        HomeUiState(
+        ProfileUiState(
             // Kullanıcının e-postası
             email = user?.email,
             // Kullanıcı yoksa kartı gösterme diye true kabul et
@@ -44,10 +45,10 @@ class HomeViewModel @Inject constructor(
         // Ekran 5 saniyeden uzun süre dinlemezse durdur
         started = SharingStarted.WhileSubscribed(STOP_TIMEOUT_MILLIS),
         // İlk değer: boş durum
-        initialValue = HomeUiState()
+        initialValue = ProfileUiState()
     )
 
-    // Tema butonuna basılınca çağrılır
+    // Tema seçicide bir temaya basılınca çağrılır
     fun onThemeSelected(theme: AppTheme) {
         // Diske yazma işini arka planda yürüt
         viewModelScope.launch {
@@ -56,8 +57,8 @@ class HomeViewModel @Inject constructor(
         }
     }
 
-    // "Çıkış yap" butonuna basılınca çağrılır
-    fun onSignOutClick() {
+    // Çıkış onay penceresinde "Çıkış yap"a basılınca çağrılır
+    fun onSignOutConfirmed() {
         // Oturumu kapat, ekran kendiliğinden giriş ekranına döner
         authRepository.signOut()
     }
