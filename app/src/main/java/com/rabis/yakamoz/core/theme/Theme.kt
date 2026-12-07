@@ -5,6 +5,7 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.ReadOnlyComposable
+import androidx.compose.runtime.staticCompositionLocalOf
 import com.rabis.yakamoz.domain.model.AppTheme
 
 // Uygulamanın tema fonksiyonu. İçine verilen tüm ekranlar seçili temanın renk,
@@ -27,7 +28,9 @@ fun YakamozTheme(
         // Seçili temanın ek renkleri
         LocalExtendedColors provides extendedColors,
         // Standart boşluk değerleri
-        LocalSpacing provides YakamozSpacing()
+        LocalSpacing provides YakamozSpacing(),
+        // Seçili tema (yaşayan sahne hangi sahneyi çizeceğini buradan öğrenir)
+        LocalAppTheme provides appTheme
     ) {
         // Material bileşenlerinin kullanacağı renk, yazı ve şekilleri ayarla
         MaterialTheme(
@@ -96,7 +99,19 @@ object YakamozTheme {
         @ReadOnlyComposable
         // Taşıyıcıdaki güncel değeri döndür
         get() = LocalSpacing.current
+
+    // Seçili tema (Ateş, Toprak, Su, Hava Alacakaranlık, Hava Gökyüzü)
+    val appTheme: AppTheme
+        // Bu değer sadece Compose içinde okunabilir
+        @Composable
+        // Okuma işlemi ekranda değişiklik yapmaz
+        @ReadOnlyComposable
+        // Taşıyıcıdaki güncel değeri döndür
+        get() = LocalAppTheme.current
 }
+
+// Seçili temayı ekran ağacının her yerine ulaştıran taşıyıcı. YakamozTheme içinde doldurulur.
+internal val LocalAppTheme = staticCompositionLocalOf { AppTheme.DEFAULT }
 
 // Temanın koyu zeminli olup olmadığını söyler.
 // Durum çubuğu ikonlarının açık mı koyu mu olacağına karar vermek için kullanılır.

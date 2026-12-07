@@ -16,6 +16,50 @@
     <string name="tab_profile">Profil</string>
     <string name="tab_profile_badge_description">E-posta adresin henüz doğrulanmadı</string>
 
+    <!-- Konteynerlar sekmesinin üstündeki selamlama (%1$s kullanıcının takma adı) -->
+    <string name="greeting_night_owl">Gece kuşu musun, %1$s?</string>
+    <string name="greeting_morning">Günaydın, %1$s</string>
+    <string name="greeting_afternoon">İyi günler, %1$s</string>
+    <string name="greeting_evening">İyi akşamlar, %1$s</string>
+    <string name="greeting_night">İyi geceler, %1$s</string>
+
+    <!-- Selamlamanın altında her gün değişen motivasyon cümleleri (İngilizce listeyle aynı sayıda olmalı) -->
+    <string-array name="daily_motivations">
+        <item>Küçük adımlar da seni hedefe taşır.</item>
+        <item>Bugün sadece başlamak yeter, gerisi gelir.</item>
+        <item>Odaklandığın her dakika geleceğine bir yatırım.</item>
+        <item>Mükemmel olmak zorunda değilsin, devam etmen yeterli.</item>
+        <item>Zor konular, en çok büyüdüğün yerlerdir.</item>
+        <item>Bir Pomodoro bile bugünü değerli kılar.</item>
+        <item>Dünkü senden biraz ileride olmak yeterli.</item>
+        <item>Mola vermek de çalışmanın bir parçası.</item>
+        <item>Arkadaşların da çalışıyor, yalnız değilsin.</item>
+        <item>Disiplin, motivasyon bittiğinde devreye girer.</item>
+        <item>Bugün öğrendiğin şey yarın işine yarayacak.</item>
+        <item>Hedefin büyükse adımlarını küçült.</item>
+        <item>Telefonu bırak, kendine biraz zaman ver.</item>
+        <item>Her uzman bir zamanlar acemiydi.</item>
+        <item>Yorulduğunda dinlen, ama bırakma.</item>
+        <item>Planın varsa yarın şimdiden daha hafif.</item>
+        <item>Merak et, sor, keşfet.</item>
+        <item>Bugünkü çaban, yarınki rahatlığın.</item>
+        <item>Bir sayfa daha, bir soru daha.</item>
+        <item>Kendinle yarış, başkalarıyla değil.</item>
+        <item>Zor günler de geçer, emeğin kalır.</item>
+        <item>Odak bir kas gibidir, çalıştıkça güçlenir.</item>
+        <item>Başarı, her gün tekrarlanan küçük çabaların toplamı.</item>
+        <item>Su damlası taşı sertliğiyle değil, sürekliliğiyle deler.</item>
+        <item>Bugün kendine söz ver ve sözünü tut.</item>
+        <item>Bilgi paylaştıkça çoğalır, arkadaşına da anlat.</item>
+        <item>Dağınık masa, dağınık zihin. Önce bir toparlan.</item>
+        <item>Sonuçlar gecikebilir, emeğin boşa gitmez.</item>
+        <item>Şu an yaptığın şey, olmak istediğin kişiyi şekillendiriyor.</item>
+        <item>Yakamoz gibi: karanlıkta bile parlayabilirsin.</item>
+    </string-array>
+
+    <!-- Profil sekmesindeki element rozeti (şimdilik kutlama efektini test etmek için) -->
+    <string name="profile_element_badge_action">Kutlama efektini dene</string>
+
     <!-- Boş sekmelerin ortak metinleri -->
     <string name="empty_state_coming_soon">Yakında</string>
 

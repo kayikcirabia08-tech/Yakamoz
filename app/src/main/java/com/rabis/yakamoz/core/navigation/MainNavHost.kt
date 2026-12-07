@@ -52,8 +52,8 @@ fun MainNavHost(
     ) {
         // Konteynerlar sekmesi
         composable<ContainersRoute> {
-            // Şimdilik boş durum ekranı
-            ContainersScreen()
+            // Selamlama ve şimdilik boş durum ekranı
+            ContainersScreen(nick = profile.nick)
         }
         // Odak sekmesi
         composable<FocusRoute> {

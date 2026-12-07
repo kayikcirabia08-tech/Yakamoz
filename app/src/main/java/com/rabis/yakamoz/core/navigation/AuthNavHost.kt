@@ -28,8 +28,8 @@ fun AuthNavHost(
 ) {
     // Ekranlar arası geçişi ve geri yığınını tutan kontrolcü
     val navController = rememberNavController()
-    // Ortak arka plan (zemin ve yakamoz ışıkları) bir kez çizilir.
-    // Böylece giriş ile kayıt arasında geçerken ışık animasyonu baştan başlamaz.
+    // Ortak arka plan (temanın yaşayan sahnesi) bir kez çizilir.
+    // Böylece giriş ile kayıt arasında geçerken sahne baştan başlamaz.
     AuthBackground(modifier = modifier) {
         // Rotaları ve hangi rotada hangi ekranın çizileceğini tanımla
         AuthRoutes(navController = navController)

@@ -9,6 +9,8 @@ import androidx.compose.animation.core.snap
 import androidx.compose.animation.core.spring
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.BorderStroke
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -19,11 +21,14 @@ import androidx.compose.material3.LocalContentColor
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
+import androidx.compose.material3.ripple
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.State
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.drawWithCache
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Color
@@ -39,6 +44,7 @@ import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import com.rabis.yakamoz.core.theme.YakamozTheme
 import com.rabis.yakamoz.core.theme.palette
+import com.rabis.yakamoz.core.ui.pressScale
 import com.rabis.yakamoz.core.util.rememberAnimationsEnabled
 import com.rabis.yakamoz.domain.model.AppTheme
 import com.rabis.yakamoz.domain.model.Element
@@ -128,24 +134,58 @@ fun ElementCard(
     }
 }
 
-// Elementin küçük rozeti: renkli zemin üzerinde sembol ve ad (ana ekranda kullanılır)
+// Elementin küçük rozeti: renkli zemin üzerinde sembol ve ad (profilde kullanılır).
+// onClick verilirse rozet dokunulabilir olur ve basılınca hafifçe küçülür.
 @Composable
 fun ElementBadge(
     // Gösterilecek element
     element: Element,
     // Dışarıdan verilebilecek görünüm ayarları
-    modifier: Modifier = Modifier
+    modifier: Modifier = Modifier,
+    // Ekran okuyucunun dokunma eylemi için okuyacağı açıklama (onClick verildiyse)
+    onClickLabel: String? = null,
+    // Rozete dokunulunca çağrılır. Verilmezse rozet dokunulamaz.
+    onClick: (() -> Unit)? = null
 ) {
     // Elementin temadan bağımsız renkleri
     val palette = element.palette
     // Tema boşluk değerlerine kısa erişim
     val spacing = YakamozTheme.spacing
+    // Rozetin şekli
+    val shape = MaterialTheme.shapes.small
+    // Basılma bilgisini yayan kaynak (basılma animasyonu ve dokunma aynı kaynağı paylaşır)
+    val interactionSource = remember { MutableInteractionSource() }
+    // Dokunulabiliyorsa tıklama ve basılma animasyonu ekle
+    val clickModifier = if (onClick != null) {
+        // Dokunulabilir rozet
+        Modifier
+            // Basılınca hafifçe küçül
+            .pressScale(interactionSource)
+            // Dokunma dalgası köşelerden taşmasın
+            .clip(shape)
+            // Dokunma
+            .clickable(
+                // Basılma bilgisinin kaynağı
+                interactionSource = interactionSource,
+                // Material dokunma dalgası
+                indication = ripple(),
+                // Ekran okuyucu açıklaması
+                onClickLabel = onClickLabel,
+                // Ekran okuyucuya buton olduğunu söyle
+                role = Role.Button,
+                // Dokunulunca
+                onClick = onClick
+            )
+    } else {
+        // Dokunulamaz rozet
+        Modifier
+    }
     // Rozetin zemini
     Surface(
         // Görünüm ayarları
-        modifier = modifier,
+        modifier = modifier.then(clickModifier),
         // Küçük köşe yuvarlaklığı
-        shape = MaterialTheme.shapes.small,
+        shape = shape,
         // Elementin zemin rengi
         color = palette.container,
         // Elementin yazı rengi

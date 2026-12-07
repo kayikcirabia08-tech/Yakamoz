@@ -39,6 +39,10 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.layout.boundsInRoot
+import androidx.compose.ui.layout.onGloballyPositioned
+import androidx.compose.ui.layout.positionInRoot
 import androidx.compose.ui.platform.ClipEntry
 import androidx.compose.ui.platform.LocalClipboard
 import androidx.compose.ui.res.painterResource
@@ -48,6 +52,8 @@ import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.rabis.yakamoz.R
 import com.rabis.yakamoz.core.theme.YakamozTheme
+import com.rabis.yakamoz.core.ui.celebration.CelebrationLayer
+import com.rabis.yakamoz.core.ui.celebration.rememberCelebrationState
 import com.rabis.yakamoz.core.util.formatFriendCodeForDisplay
 import com.rabis.yakamoz.domain.model.AppTheme
 import com.rabis.yakamoz.domain.model.Element
@@ -108,8 +114,21 @@ private fun ProfileContent(
     val clipLabel = stringResource(R.string.profile_friend_code_label)
     // "Kod kopyalandı" mesajı
     val copiedMessage = stringResource(R.string.profile_code_copied)
-    // Ekranın tamamı: içerik ve en altta bilgi mesajı alanı
-    Box(modifier = modifier.fillMaxSize()) {
+    // Kutlama efektinin kumandası
+    val celebration = rememberCelebrationState()
+    // Ekranın sol üst köşesinin telefon ekranındaki konumu (kutlama katmanı buradan başlar)
+    var screenTopLeft by remember { mutableStateOf(Offset.Zero) }
+    // Element rozetinin merkezinin telefon ekranındaki konumu (kaydırınca güncellenir)
+    var badgeCenter by remember { mutableStateOf(Offset.Zero) }
+    // Ekranın tamamı: içerik, kutlama katmanı ve en altta bilgi mesajı alanı
+    Box(
+        // Kutunun ayarları
+        modifier = modifier
+            // Tüm alanı kapla
+            .fillMaxSize()
+            // Konumunu kaydet (kutlamanın çıkış noktasını hesaplamak için)
+            .onGloballyPositioned { coordinates -> screenTopLeft = coordinates.positionInRoot() }
+    ) {
         // Kartları alt alta dizen, kaydırılabilir sütun
         Column(
             // Sütunun yerleşim ayarları
@@ -129,7 +148,16 @@ private fun ProfileContent(
                 VerifyEmailCard(email = state.email.orEmpty())
             }
             // Nick, element rozeti ve e-posta
-            ProfileHeaderCard(profile = profile, email = state.email)
+            ProfileHeaderCard(
+                // Kullanıcının profili
+                profile = profile,
+                // E-posta (sadece kendi profilinde)
+                email = state.email,
+                // Rozetin konumu değişince kaydet
+                onBadgePositioned = { center -> badgeCenter = center },
+                // GEÇİCİ: rozete dokununca kutlama efektini rozetin ortasından oynat (görevler gelince oraya taşınacak)
+                onBadgeClick = { celebration.play(origin = badgeCenter - screenTopLeft) }
+            )
             // Arkadaşlık kodu ve kopyalama butonu
             FriendCodeCard(
                 // ABC-DEF biçimindeki kod
@@ -156,8 +184,14 @@ private fun ProfileContent(
                 onClick = { showSignOutDialog = true },
                 // Tam genişlik
                 modifier = Modifier.fillMaxWidth(),
-                // Yazı ve ikon hata renginde (zemin üzerinde kontrast kontrol edildi)
-                colors = ButtonDefaults.outlinedButtonColors(contentColor = MaterialTheme.colorScheme.error)
+                // Buton sahnenin üstünde durduğu için opak zeminli, yazı ve ikon hata renginde
+                // (hata rengi surfaceContainerLow üzerinde kontrast kontrol edildi)
+                colors = ButtonDefaults.outlinedButtonColors(
+                    // Opak buton zemini
+                    containerColor = MaterialTheme.colorScheme.surfaceContainerLow,
+                    // Yazı ve ikon rengi
+                    contentColor = MaterialTheme.colorScheme.error
+                )
             ) {
                 // Çıkış ikonu
                 Icon(
@@ -174,6 +208,8 @@ private fun ProfileContent(
                 Text(text = stringResource(R.string.profile_sign_out))
             }
         }
+        // Kutlama efekti, kartların üstünde çizilir (dokunmaları engellemez)
+        CelebrationLayer(state = celebration, element = profile.element)
         // Bilgi mesajlarının çıktığı alan, ekranın altında
         SnackbarHost(
             // Mesaj durumu
@@ -247,7 +283,11 @@ private fun ProfileHeaderCard(
     // Kullanıcının profili
     profile: UserProfile,
     // Kullanıcının e-postası (sadece kendi profilinde gösterilir, henüz okunmadıysa null)
-    email: String?
+    email: String?,
+    // Rozetin merkezinin telefon ekranındaki konumu değişince çağrılır
+    onBadgePositioned: (Offset) -> Unit,
+    // Rozete dokununca çağrılır
+    onBadgeClick: () -> Unit
 ) {
     // Tema boşluk değerlerine kısa erişim
     val spacing = YakamozTheme.spacing
@@ -269,8 +309,17 @@ private fun ProfileHeaderCard(
         ) {
             // Kullanıcının takma adı
             Text(text = profile.nick, style = MaterialTheme.typography.headlineMedium)
-            // Elementin rozeti (elementin kendi renginde)
-            ElementBadge(element = profile.element)
+            // Elementin rozeti (elementin kendi renginde). Şimdilik dokununca kutlama efekti oynar.
+            ElementBadge(
+                // Element
+                element = profile.element,
+                // Rozetin merkezini kaydet (kutlama buradan çıkar)
+                modifier = Modifier.onGloballyPositioned { coordinates -> onBadgePositioned(coordinates.boundsInRoot().center) },
+                // Ekran okuyucu: "Kutlama efektini dene"
+                onClickLabel = stringResource(R.string.profile_element_badge_action),
+                // Dokununca
+                onClick = onBadgeClick
+            )
             // E-posta okunduysa göster
             if (email != null) {
                 // E-posta, ikincil yazı rengiyle

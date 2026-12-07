@@ -18,9 +18,11 @@ import com.rabis.yakamoz.feature.home.UpcomingFeature
 import com.rabis.yakamoz.feature.home.loopWave
 import com.rabis.yakamoz.feature.home.rememberLoopProgress
 
-// Konteynerlar sekmesi. Şimdilik ileride gelecek özellikleri anlatan boş durum ekranı.
+// Konteynerlar sekmesi. Üstte selamlama, altında şimdilik ileride gelecek özellikleri anlatan boş durum ekranı.
 @Composable
 fun ContainersScreen(
+    // Kullanıcının takma adı (selamlamada kullanılır)
+    nick: String,
     // Dışarıdan verilebilecek görünüm ayarları
     modifier: Modifier = Modifier
 ) {
@@ -35,7 +37,9 @@ fun ContainersScreen(
         // Üst üste duran, süzülen kartlar
         illustration = { illustrationModifier -> StackedCardsIllustration(modifier = illustrationModifier) },
         // Görünüm ayarları
-        modifier = modifier
+        modifier = modifier,
+        // En üstte günün saatine göre selamlama ve günün cümlesi
+        header = { GreetingHeader(nick = nick) }
     )
 }
 
@@ -170,7 +174,7 @@ private const val FLOAT_LOOP_MILLIS = 4_200
 private fun ContainersScreenPreview() {
     // Ateş temasıyla göster
     YakamozTheme(appTheme = AppTheme.FIRE) {
-        // Ekranı çiz
-        ContainersScreen()
+        // Ekranı örnek takma adla çiz
+        ContainersScreen(nick = "Yakamoz")
     }
 }

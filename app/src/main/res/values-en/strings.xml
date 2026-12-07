@@ -13,6 +13,50 @@
     <string name="tab_profile">Profile</string>
     <string name="tab_profile_badge_description">Your email address is not verified yet</string>
 
+    <!-- Konteynerlar sekmesinin üstündeki selamlama (İngilizce, %1$s kullanıcının takma adı) -->
+    <string name="greeting_night_owl">Night owl, %1$s?</string>
+    <string name="greeting_morning">Good morning, %1$s</string>
+    <string name="greeting_afternoon">Good afternoon, %1$s</string>
+    <string name="greeting_evening">Good evening, %1$s</string>
+    <string name="greeting_night">Good night, %1$s</string>
+
+    <!-- Selamlamanın altında her gün değişen motivasyon cümleleri (İngilizce, Türkçe listeyle aynı sayıda olmalı) -->
+    <string-array name="daily_motivations">
+        <item>Small steps still get you there.</item>
+        <item>Today, just starting is enough. The rest will follow.</item>
+        <item>Every focused minute is an investment in your future.</item>
+        <item>You don\'t have to be perfect, you just have to keep going.</item>
+        <item>Hard topics are where you grow the most.</item>
+        <item>Even one Pomodoro makes today count.</item>
+        <item>Being a little ahead of yesterday\'s you is enough.</item>
+        <item>Taking a break is part of the work too.</item>
+        <item>Your friends are studying too. You\'re not alone.</item>
+        <item>Discipline kicks in when motivation runs out.</item>
+        <item>What you learn today will help you tomorrow.</item>
+        <item>If your goal is big, make your steps small.</item>
+        <item>Put the phone down and give yourself some time.</item>
+        <item>Every expert was once a beginner.</item>
+        <item>Rest when you\'re tired, but don\'t quit.</item>
+        <item>With a plan, tomorrow already feels lighter.</item>
+        <item>Be curious, ask, explore.</item>
+        <item>Today\'s effort is tomorrow\'s ease.</item>
+        <item>One more page, one more question.</item>
+        <item>Race yourself, not others.</item>
+        <item>Hard days pass, your effort stays.</item>
+        <item>Focus is a muscle. It grows stronger with practice.</item>
+        <item>Success is the sum of small efforts repeated every day.</item>
+        <item>A drop of water carves stone not by force, but by persistence.</item>
+        <item>Make yourself a promise today and keep it.</item>
+        <item>Knowledge grows when shared. Explain it to a friend.</item>
+        <item>Messy desk, messy mind. Tidy up first.</item>
+        <item>Results may be late, but your effort is never wasted.</item>
+        <item>What you do now is shaping who you want to become.</item>
+        <item>Like a sea sparkle, you can shine even in the dark.</item>
+    </string-array>
+
+    <!-- Profil sekmesindeki element rozeti (İngilizce) -->
+    <string name="profile_element_badge_action">Try the celebration effect</string>
+
     <!-- Boş sekmelerin ortak metinleri (İngilizce) -->
     <string name="empty_state_coming_soon">Coming soon</string>
 

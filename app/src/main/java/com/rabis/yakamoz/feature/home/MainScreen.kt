@@ -3,6 +3,7 @@ package com.rabis.yakamoz.feature.home
 import androidx.compose.animation.Crossfade
 import androidx.compose.animation.core.snap
 import androidx.compose.animation.core.tween
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.consumeWindowInsets
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
@@ -17,6 +18,7 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.contentDescription
@@ -33,6 +35,7 @@ import com.rabis.yakamoz.R
 import com.rabis.yakamoz.core.navigation.MainNavHost
 import com.rabis.yakamoz.core.navigation.TopLevelTab
 import com.rabis.yakamoz.core.navigation.navigateToTab
+import com.rabis.yakamoz.core.scene.ThemeScene
 import com.rabis.yakamoz.core.util.rememberAnimationsEnabled
 import com.rabis.yakamoz.domain.model.UserProfile
 
@@ -48,34 +51,43 @@ fun MainScreen(
     val navController = rememberNavController()
     // Profil ikonunda nokta gösterilsin mi
     val showProfileBadge by viewModel.showProfileBadge.collectAsStateWithLifecycle()
-    // Ekranın temel iskeleti
-    Scaffold(
-        // Tüm ekranı kapla
-        modifier = Modifier.fillMaxSize(),
-        // Alt navigasyon çubuğu
-        bottomBar = {
-            // Dört sekmeli çubuk
-            YakamozBottomBar(
+    // Sahne arkada, iskelet önde
+    Box(modifier = Modifier.fillMaxSize()) {
+        // Temanın yaşayan sahnesi. Sekmelerin dışında durduğu için sekme değişince baştan başlamaz.
+        ThemeScene()
+        // Ekranın temel iskeleti
+        Scaffold(
+            // Tüm ekranı kapla
+            modifier = Modifier.fillMaxSize(),
+            // İskeletin zemini saydam, sahne arkadan görünsün (kartlar ve alt çubuk opak kalır)
+            containerColor = Color.Transparent,
+            // Zemin saydam olduğu için yazı rengi açıkça verilir
+            contentColor = MaterialTheme.colorScheme.onBackground,
+            // Alt navigasyon çubuğu
+            bottomBar = {
+                // Dört sekmeli çubuk
+                YakamozBottomBar(
+                    // Geçiş kontrolcüsü
+                    navController = navController,
+                    // Profil ikonundaki nokta
+                    showProfileBadge = showProfileBadge
+                )
+            }
+        ) { innerPadding ->
+            // Sekmelerin içeriği
+            MainNavHost(
                 // Geçiş kontrolcüsü
                 navController = navController,
-                // Profil ikonundaki nokta
-                showProfileBadge = showProfileBadge
+                // Kullanıcının profili
+                profile = profile,
+                // İçerik
+                modifier = Modifier
+                    // Durum çubuğuna ve alt çubuğa çarpmasın
+                    .padding(innerPadding)
+                    // Bu boşluklar kullanıldı, iç ekranlar aynı boşluğu ikinci kez eklemesin
+                    .consumeWindowInsets(innerPadding)
             )
         }
-    ) { innerPadding ->
-        // Sekmelerin içeriği
-        MainNavHost(
-            // Geçiş kontrolcüsü
-            navController = navController,
-            // Kullanıcının profili
-            profile = profile,
-            // İçerik
-            modifier = Modifier
-                // Durum çubuğuna ve alt çubuğa çarpmasın
-                .padding(innerPadding)
-                // Bu boşluklar kullanıldı, iç ekranlar aynı boşluğu ikinci kez eklemesin
-                .consumeWindowInsets(innerPadding)
-        )
     }
 }
 

@@ -64,8 +64,12 @@ fun TabEmptyState(
     // Büyük kartın üstündeki çizim (verilen Modifier çizimin boyutunu belirler)
     illustration: @Composable (Modifier) -> Unit,
     // Dışarıdan verilebilecek görünüm ayarları
-    modifier: Modifier = Modifier
+    modifier: Modifier = Modifier,
+    // Büyük kartın üstünde gösterilecek isteğe bağlı başlık (ör. selamlama). Verilmezse gösterilmez.
+    header: (@Composable () -> Unit)? = null
 ) {
+    // Başlık varsa diğer ögeler sırada bir adım geriden gelir
+    val orderOffset = if (header != null) 1 else 0
     // Tema boşluk değerlerine kısa erişim
     val spacing = YakamozTheme.spacing
     // Telefonda animasyonlar açık mı
@@ -89,8 +93,16 @@ fun TabEmptyState(
         // Ögeler arasına standart boşluk koy
         verticalArrangement = Arrangement.spacedBy(spacing.medium)
     ) {
-        // Büyük kart: çizim, başlık ve açıklama (sırada ilk)
-        StaggeredAppear(index = 0, startVisible = startVisible) {
+        // İsteğe bağlı başlık (sırada ilk)
+        if (header != null) {
+            // Başlık da diğer ögeler gibi belirerek gelir
+            StaggeredAppear(index = 0, startVisible = startVisible) {
+                // Başlığın kendisi
+                header()
+            }
+        }
+        // Büyük kart: çizim, başlık ve açıklama
+        StaggeredAppear(index = orderOffset, startVisible = startVisible) {
             // Büyük bento kart
             Card(
                 // Kart ekran genişliğini kaplasın
@@ -132,8 +144,8 @@ fun TabEmptyState(
                 }
             }
         }
-        // "Yakında" etiketi (sırada ikinci)
-        StaggeredAppear(index = 1, startVisible = startVisible) {
+        // "Yakında" etiketi (büyük karttan sonra). Opak bir kapsül olduğu için sahne üstünde de okunur.
+        StaggeredAppear(index = 1 + orderOffset, startVisible = startVisible) {
             // Vurgu renginde küçük kapsül
             Surface(
                 // Vurgu kutusu zemini
@@ -169,8 +181,8 @@ fun TabEmptyState(
             ) {
                 // Satırdaki her kart
                 rowItems.forEachIndexed { itemIndex, feature ->
-                    // Kartın genel sırası (önce büyük kart ve etiket geldiği için 2'den başlar)
-                    val order = 2 + rowIndex * UPCOMING_PER_ROW + itemIndex
+                    // Kartın genel sırası (önce başlık, büyük kart ve etiket geldiği için onlardan sonra başlar)
+                    val order = 2 + orderOffset + rowIndex * UPCOMING_PER_ROW + itemIndex
                     // Kart sırası gelince belirir
                     StaggeredAppear(
                         // Sıra

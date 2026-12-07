@@ -14,6 +14,11 @@ Kontrol edilen çiftler:
     mesajları ve hatalı alan çerçeveleri doğrudan zemin üzerine çizilir)
   - Ek renkler (accent, success, warning) kendi "on" renkleri üzerinde
   - Element renkleri (container) kendi onContainer rengi üzerinde
+  - Sahnenin doğrudan üstündeki yazılar (selamlama, slogan gibi), koruyucu zeminin
+    (SceneTextScrim) "en kötü durumu" üzerinde. En kötü durum: temanın arka plan rengi
+    SCENE_SCRIM_ALPHA saydamlığıyla, sahnenin her bir rengi tam parlaklıktayken üzerine
+    çizilmiş hali. Bu yazılarda kullanılan renkler: onBackground, onSurfaceVariant,
+    primary, secondary, tertiary ve error. Renkler SceneColors.kt dosyasından okunur.
 
 Kullanım (proje kök klasöründen):
   python tools/check_contrast.py
@@ -38,6 +43,12 @@ COLOR_FILE = THEME_DIR / "Color.kt"
 EXTENDED_FILE = THEME_DIR / "ExtendedColors.kt"
 # Element renklerinin bulunduğu dosya
 ELEMENT_FILE = THEME_DIR / "ElementColors.kt"
+# Yaşayan sahne renklerinin ve koruyucu zemin saydamlığının bulunduğu dosya
+SCENE_FILE = THEME_DIR / "SceneColors.kt"
+# Koruyucu zeminin üzerinde yazı olarak kullanılan renkler
+SCRIM_TEXT_COLORS = ["onBackground", "onSurfaceVariant", "primary", "secondary", "tertiary", "error"]
+# Koruyucu zemin saydamlığını yakalayan düzenli ifade ("const val SCENE_SCRIM_ALPHA = 0.88f")
+SCRIM_ALPHA_PATTERN = re.compile(r"SCENE_SCRIM_ALPHA\s*=\s*([0-9.]+)f")
 
 # Yazının üzerine geleceği zemin renkleri (arka plan ve tüm yüzeyler)
 GROUNDS = [
@@ -149,6 +160,48 @@ def check_theme(title: str, colors: dict) -> bool:
     return not failures
 
 
+def blend(top_hex: str, bottom_hex: str, top_alpha: float) -> str:
+    # Üstteki rengi verilen saydamlıkla alttaki rengin üzerine çizer ve sonucu hex olarak döndürür
+    # Ekranlar renkleri gamma kodlu değerler üzerinde karıştırır, burada da öyle yapılır
+    channels = [
+        # Her kanal: üstün payı + altın payı
+        round(top_alpha * int(top_hex[i:i + 2], 16) + (1 - top_alpha) * int(bottom_hex[i:i + 2], 16))
+        # Kırmızı, yeşil ve mavi kanalları için
+        for i in (0, 2, 4)
+    ]
+    # Kanalları tekrar hex metnine çevir
+    return "".join(f"{c:02X}" for c in channels)
+
+
+def check_scene(title: str, scheme: dict, scene: dict, scrim_alpha: float) -> bool:
+    # Bir temanın sahne üstü yazılarını koruyucu zeminin en kötü durumları üzerinde kontrol eder
+    # Sonuçların toplanacağı liste
+    results = []
+    # Sahnenin her rengi için
+    for scene_name, scene_hex in scene.items():
+        # Koruyucu zemin bu sahne renginin üzerine çizildiğinde ortaya çıkan zemin
+        ground = blend(scheme["background"], scene_hex, scrim_alpha)
+        # Koruyucu zemin üzerindeki her yazı rengi için
+        for text_name in SCRIM_TEXT_COLORS:
+            # Renk temada tanımlıysa kontrol et
+            if text_name in scheme:
+                # Oran, yazı adı, sahne rengi adı ve oluşan zemin
+                results.append((contrast_ratio(scheme[text_name], ground), text_name, scene_name, ground))
+    # Ölçütün altında kalanlar
+    failures = [r for r in results if r[0] < MIN_RATIO]
+    # En düşük kontrastlı çift
+    lowest = min(results)
+    # Özet sonucu yazdır
+    print(f"{title}: {len(results)} çift, en düşük {lowest[0]:.2f}:1 ({lowest[1]} / zemin+{lowest[2]}) "
+          f"-> {'GEÇTİ' if not failures else 'BAŞARISIZ'}")
+    # Başarısız her çifti ayrıntılı yazdır
+    for ratio, text, scene_name, ground in failures:
+        # Hangi yazının hangi sahne rengiyle oluşan zeminde kaç kontrast verdiğini göster
+        print(f"    HATA: {text} ({scheme[text]}) / zemin+{scene_name} ({ground}) = {ratio:.2f}:1")
+    # Hiç başarısız çift yoksa True döndür
+    return not failures
+
+
 def main() -> int:
     # Tüm temaları kontrol eder, hepsi geçerse 0, değilse 1 döndürür
     # Windows konsolunda Türkçe karakterlerin bozulmaması için çıktıyı UTF-8 yap
@@ -162,8 +215,14 @@ def main() -> int:
     # Element renklerini oku ("val FireElementColors = ElementPalette(" gibi)
     elements = parse_blocks(ELEMENT_FILE.read_text(encoding="utf-8"),
                             r"val (\w+)ElementColors = ElementPalette")
+    # Sahne dosyasının içeriği
+    scene_source = SCENE_FILE.read_text(encoding="utf-8")
+    # Sahne renklerini oku ("val FireSceneColors = ScenePalette(" gibi)
+    scenes = parse_blocks(scene_source, r"val (\w+)SceneColors = ScenePalette")
+    # Koruyucu zemin saydamlığını oku
+    scrim_match = SCRIM_ALPHA_PATTERN.search(scene_source)
     # Dosyalardan hiç tema okunamadıysa dosya yapısı değişmiş demektir
-    if not schemes or not extended or not elements:
+    if not schemes or not extended or not elements or not scenes or not scrim_match:
         # Kullanıcıyı uyar ve hata koduyla çık
         print("HATA: Tema dosyalarında renk bloğu bulunamadı. Dosya yapısı değişmiş olabilir.")
         # Hata kodu
@@ -188,6 +247,22 @@ def main() -> int:
     for name, colors in elements.items():
         # Biri bile başarısız olursa genel sonuç başarısız olur
         all_passed &= check_theme(f"  {name}", colors)
+    # Koruyucu zemin saydamlığı
+    scrim_alpha = float(scrim_match.group(1))
+    # Sahne üstü yazıları kontrol et
+    print(f"Sahne üstü yazılar, koruyucu zemin saydamlığı {scrim_alpha} ({SCENE_FILE.name})")
+    # Her temanın sahnesini sırayla kontrol et
+    for name, scene in scenes.items():
+        # Sahnenin teması Color.kt'de yoksa dosyalar uyumsuz demektir
+        if name not in schemes:
+            # Hatayı yazdır
+            print(f"  HATA: {name}SceneColors için {name}ColorScheme bulunamadı.")
+            # Genel sonuç başarısız
+            all_passed = False
+            # Sonraki temaya geç
+            continue
+        # Biri bile başarısız olursa genel sonuç başarısız olur
+        all_passed &= check_scene(f"  {name}", schemes[name], scene, scrim_alpha)
     # Genel sonucu yazdır
     print("SONUÇ: Tüm çiftler 4.5:1 ölçütünü geçti." if all_passed
           else "SONUÇ: Bazı çiftler 4.5:1 ölçütünün altında, yukarıdaki hataları düzeltin.")

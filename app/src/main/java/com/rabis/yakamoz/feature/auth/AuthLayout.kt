@@ -26,10 +26,12 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextAlign
 import com.rabis.yakamoz.R
+import com.rabis.yakamoz.core.scene.ThemeScene
 import com.rabis.yakamoz.core.theme.YakamozTheme
+import com.rabis.yakamoz.core.ui.SceneTextScrim
 
-// Giriş ve kayıt ekranlarının ortak arka planı: tema zemini ve üzerinde yakamoz ışıkları.
-// AuthNavHost içinde bir kez kullanılır, böylece ekranlar arası geçişte ışıklar baştan başlamaz.
+// Giriş ve kayıt ekranlarının ortak arka planı: seçili temanın yaşayan sahnesi.
+// AuthNavHost içinde bir kez kullanılır, böylece ekranlar arası geçişte sahne baştan başlamaz.
 @Composable
 fun AuthBackground(
     // Dışarıdan verilebilecek görünüm ayarları
@@ -39,10 +41,10 @@ fun AuthBackground(
 ) {
     // Zemin rengini ve varsayılan yazı rengini (onBackground) sağlayan yüzey
     Surface(modifier = modifier.fillMaxSize(), color = MaterialTheme.colorScheme.background) {
-        // Işıkları ve içeriği üst üste koy
+        // Sahneyi ve içeriği üst üste koy
         Box(modifier = Modifier.fillMaxSize()) {
-            // Arkada yakamoz ışıkları
-            YakamozLights()
+            // Arkada temanın yaşayan sahnesi (Su temasında yakamoz ışıkları)
+            ThemeScene()
             // Önde ekran içeriği
             content()
         }
@@ -92,33 +94,36 @@ fun AuthFormLayout(
             // Ögeleri dikeyde ortala ve aralarına büyük boşluk koy
             verticalArrangement = Arrangement.spacedBy(spacing.large, Alignment.CenterVertically)
         ) {
-            // Marka bölümü: başlık ve slogan
-            Column(
-                // Ögeleri yatayda ortala
-                horizontalAlignment = Alignment.CenterHorizontally,
-                // Başlık ile slogan arasına küçük boşluk
-                verticalArrangement = Arrangement.spacedBy(spacing.small)
-            ) {
-                // Büyük "Yakamoz" başlığı, ana renkte
-                Text(
-                    // Uygulamanın adı
-                    text = stringResource(R.string.app_name),
-                    // Büyük gösterim yazı stili
-                    style = MaterialTheme.typography.displayMedium,
-                    // Ana renk (zemin üzerinde 4.5:1 kontrast kontrol edildi)
-                    color = MaterialTheme.colorScheme.primary
-                )
-                // Slogan: "Birlikte odaklan, birlikte parla."
-                Text(
-                    // Slogan metni
-                    text = stringResource(R.string.auth_slogan),
-                    // Gövde yazı stili
-                    style = MaterialTheme.typography.bodyLarge,
-                    // Zemin üzerindeki yazı rengi
-                    color = MaterialTheme.colorScheme.onBackground,
-                    // Birden fazla satıra bölünürse ortalı kalsın
-                    textAlign = TextAlign.Center
-                )
+            // Marka bölümü sahnenin doğrudan üstünde durduğu için yumuşak koruyucu zemin üzerinde
+            SceneTextScrim {
+                // Başlık ve slogan
+                Column(
+                    // Ögeleri yatayda ortala
+                    horizontalAlignment = Alignment.CenterHorizontally,
+                    // Başlık ile slogan arasına küçük boşluk
+                    verticalArrangement = Arrangement.spacedBy(spacing.small)
+                ) {
+                    // Büyük "Yakamoz" başlığı, ana renkte
+                    Text(
+                        // Uygulamanın adı
+                        text = stringResource(R.string.app_name),
+                        // Büyük gösterim yazı stili
+                        style = MaterialTheme.typography.displayMedium,
+                        // Ana renk (koruyucu zemin üzerinde 4.5:1 kontrast kontrol edildi)
+                        color = MaterialTheme.colorScheme.primary
+                    )
+                    // Slogan: "Birlikte odaklan, birlikte parla."
+                    Text(
+                        // Slogan metni
+                        text = stringResource(R.string.auth_slogan),
+                        // Gövde yazı stili
+                        style = MaterialTheme.typography.bodyLarge,
+                        // Zemin üzerindeki yazı rengi (koruyucu zemin üzerinde kontrast kontrol edildi)
+                        color = MaterialTheme.colorScheme.onBackground,
+                        // Birden fazla satıra bölünürse ortalı kalsın
+                        textAlign = TextAlign.Center
+                    )
+                }
             }
             // Form alanlarını taşıyan bento kart
             Card(
@@ -156,8 +161,14 @@ fun AuthFormLayout(
                     content()
                 }
             }
-            // Kartın altındaki içerik
-            footer()
+            // Kartın altındaki içerik (ör. "Kayıt ol" bağlantısı) de sahnenin üstünde, koruyucu zemin üzerinde
+            SceneTextScrim {
+                // Alt içerik ortalı dursun
+                Column(horizontalAlignment = Alignment.CenterHorizontally) {
+                    // Ekranın verdiği alt içerik
+                    footer()
+                }
+            }
         }
     }
 }
