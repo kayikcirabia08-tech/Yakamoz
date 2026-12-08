@@ -2,6 +2,17 @@
 <manifest xmlns:android="http://schemas.android.com/apk/res/android"
     xmlns:tools="http://schemas.android.com/tools">
 
+    <!-- Odak sayacı: çalışırken kalıcı bildirim gösteren foreground service -->
+    <uses-permission android:name="android.permission.FOREGROUND_SERVICE" />
+    <!-- Android 14+: servisin türü "özel kullanım" (sayaca uyan hazır bir tür yok) -->
+    <uses-permission android:name="android.permission.FOREGROUND_SERVICE_SPECIAL_USE" />
+    <!-- Android 13+: bildirim göstermek için çalışma anı izni (nedeni anlatılarak istenir) -->
+    <uses-permission android:name="android.permission.POST_NOTIFICATIONS" />
+    <!-- Bildirim izni yoksa süre bitince titreşimle haber vermek için (kullanıcıya sorulmaz) -->
+    <uses-permission android:name="android.permission.VIBRATE" />
+    <!-- Süre bitince tam vaktinde alarm (Android 14+ kullanıcı ayarlardan açarsa; yoksa sıradan alarm kullanılır) -->
+    <uses-permission android:name="android.permission.SCHEDULE_EXACT_ALARM" />
+
     <!-- android:name ile uygulama açılırken Hilt'i başlatan YakamozApplication sınıfı kullanılır -->
     <application
         android:name=".YakamozApplication"
@@ -25,6 +36,22 @@
                 <category android:name="android.intent.category.LAUNCHER" />
             </intent-filter>
         </activity>
+
+        <!-- Odak sayacı servisi: sayaç çalışırken kalan süreyi bildirimde gösterir. Dışarıya kapalı. -->
+        <service
+            android:name=".core.focus.FocusTimerService"
+            android:exported="false"
+            android:foregroundServiceType="specialUse">
+            <!-- Android 14+ ve Google Play için özel kullanım gerekçesi -->
+            <property
+                android:name="android.app.PROPERTY_SPECIAL_USE_FGS_SUBTYPE"
+                android:value="pomodoro_focus_timer" />
+        </service>
+
+        <!-- Odak sayacının bitiş alarmını yakalayan alıcı. Dışarıya kapalı, sadece kendi alarmımız çalıştırır. -->
+        <receiver
+            android:name=".core.focus.FocusAlarmReceiver"
+            android:exported="false" />
     </application>
 
 </manifest>

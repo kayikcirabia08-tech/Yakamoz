@@ -7,6 +7,7 @@ import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.StrokeJoin
 import androidx.compose.ui.graphics.drawscope.DrawScope
 import androidx.compose.ui.graphics.drawscope.Stroke
+import androidx.compose.ui.graphics.drawscope.translate
 import com.rabis.yakamoz.core.theme.SpiritCheekColor
 import com.rabis.yakamoz.core.theme.SpiritEyeColor
 import com.rabis.yakamoz.core.theme.SpiritEyeHighlight
@@ -74,14 +75,42 @@ internal fun DrawScope.drawSpiritFace(
     // Gözlerin açıklığı (1 tam açık, 0'a yakın kapalı; göz kırpma için)
     openness: Float,
     // Gözlerin aşağı bakma miktarı (birim; çalışırken kitaba bakar)
-    lookDown: Float
+    lookDown: Float,
+    // Yüzün yana dönme miktarı (birim; çalışırken masaya döner)
+    lookSide: Float = 0f,
+    // Gözler mutlu kapalı mı (dinlenirken)
+    eyesClosed: Boolean = false
+) {
+    // Yüzün tamamını yana kaydır (baş dönmüş gibi görünür)
+    translate(left = f.len(lookSide)) {
+        // Yüzün kendisi
+        drawFaceParts(f, paths, eyes, expression, openness, lookDown, eyesClosed)
+    }
+}
+
+// Yüzün parçaları: yanaklar, gözler ve ağız
+private fun DrawScope.drawFaceParts(
+    // Ruhun karesi
+    f: BodyFrame,
+    // Hazır yüz şekilleri
+    paths: FacePaths,
+    // Göz stili
+    eyes: AvatarEyes,
+    // İfade
+    expression: AvatarExpression,
+    // Gözlerin açıklığı
+    openness: Float,
+    // Aşağı bakma
+    lookDown: Float,
+    // Gözler mutlu kapalı mı
+    eyesClosed: Boolean
 ) {
     // Sol yanak
     drawOval(SpiritCheekColor, topLeft = f.at(0.195f, 0.73f), size = Size(f.len(0.11f), f.len(0.07f)), alpha = CHEEK_ALPHA)
     // Sağ yanak
     drawOval(SpiritCheekColor, topLeft = f.at(0.695f, 0.73f), size = Size(f.len(0.11f), f.len(0.07f)), alpha = CHEEK_ALPHA)
-    // Gözler
-    when (eyes) {
+    // Gözler (kapalıysa stilden bağımsız mutlu kapalı göz)
+    when (if (eyesClosed) AvatarEyes.HAPPY else eyes) {
         // Yuvarlak gözler
         AvatarEyes.ROUND -> {
             // Sol göz

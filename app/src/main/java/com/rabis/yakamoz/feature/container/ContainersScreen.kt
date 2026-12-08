@@ -9,6 +9,7 @@ import androidx.compose.runtime.getValue
 import androidx.lifecycle.compose.LifecycleResumeEffect
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.rabis.yakamoz.domain.model.Avatar
+import com.rabis.yakamoz.domain.model.AvatarMood
 import com.rabis.yakamoz.domain.model.Customization
 import com.rabis.yakamoz.domain.model.CustomizationSection
 import com.rabis.yakamoz.domain.model.DeskSetup
@@ -44,6 +45,8 @@ fun ContainersScreen(
     customization: Customization,
     // Odaya uzun basınca "Odamı düzenle" ekranını açar (basılan yere göre bölümle)
     onEditRoom: (CustomizationSection) -> Unit,
+    // Avatarın hali (odak sayacı çalışıyorsa çalışma veya dinlenme)
+    avatarMood: AvatarMood = AvatarMood.IDLE,
     // Kişisel alan kartına basılınca çağrılır
     onOpenPersonalContainer: () -> Unit,
     // Dışarıdan verilebilecek görünüm ayarları
@@ -70,6 +73,8 @@ fun ContainersScreen(
         customization = customization,
         // Uzun basma
         onEditRoom = onEditRoom,
+        // Avatarın hali
+        avatarMood = avatarMood,
         // Kartın özeti
         summary = summary,
         // Kart dokunuşu
@@ -90,6 +95,8 @@ private fun ContainersContent(
     customization: Customization,
     // Odaya uzun basınca "Odamı düzenle" ekranını açar
     onEditRoom: (CustomizationSection) -> Unit,
+    // Avatarın hali (odak sayacı çalışıyorsa çalışma veya dinlenme)
+    avatarMood: AvatarMood = AvatarMood.IDLE,
     // Kartın özeti (henüz hesaplanmadıysa null)
     summary: PersonalSpaceSummary?,
     // Kişisel alan kartına basılınca çağrılır
@@ -126,7 +133,9 @@ private fun ContainersContent(
                     // Karta dokununca konteyneri aç
                     onClick = onOpenPersonalContainer,
                     // Odaya uzun basınca düzenleyiciyi aç
-                    onEditRoom = onEditRoom
+                    onEditRoom = onEditRoom,
+                    // Avatarın hali
+                    avatarMood = avatarMood
                 )
             }
         }

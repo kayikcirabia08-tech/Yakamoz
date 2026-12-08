@@ -37,6 +37,7 @@ import com.rabis.yakamoz.R
 import com.rabis.yakamoz.core.room.IsometricRoom
 import com.rabis.yakamoz.core.theme.YakamozTheme
 import com.rabis.yakamoz.core.ui.pressScale
+import com.rabis.yakamoz.domain.model.AvatarMood
 import com.rabis.yakamoz.domain.model.Customization
 import com.rabis.yakamoz.domain.model.CustomizationSection
 import com.rabis.yakamoz.domain.model.Element
@@ -63,6 +64,8 @@ fun PersonalSpaceCard(
     onClick: () -> Unit,
     // Odaya uzun basınca "Odamı düzenle" ekranını açar
     onEditRoom: (CustomizationSection) -> Unit,
+    // Avatarın hali (odak sayacı çalışıyorsa çalışma veya dinlenme)
+    avatarMood: AvatarMood = AvatarMood.IDLE,
     // Dışarıdan verilebilecek görünüm ayarları
     modifier: Modifier = Modifier
 ) {
@@ -127,7 +130,9 @@ fun PersonalSpaceCard(
                     // Odaya dokununca kartın işi
                     onClick = onClick,
                     // Uzun basınca düzenleyici
-                    onEdit = onEditRoom
+                    onEdit = onEditRoom,
+                    // Avatarın hali (sayaç çalışıyorsa çalışır veya dinlenir)
+                    mood = avatarMood
                 )
                 // Sıradaki görev ve ilerleme
                 Column(

@@ -19,6 +19,7 @@ import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
@@ -50,6 +51,8 @@ import com.rabis.yakamoz.domain.model.UserProfile
 fun MainScreen(
     // Kullanıcının profili (oturum durumundan gelir, burada ayrıca Firestore okunmaz)
     profile: UserProfile,
+    // Bildirime dokunulunca artan sayaç: her artışta Odak sekmesi açılır (0 ise hiç istenmedi)
+    openFocusRequest: Int = 0,
     // Hilt'in oluşturduğu ViewModel
     viewModel: MainScreenViewModel = hiltViewModel()
 ) {
@@ -57,6 +60,13 @@ fun MainScreen(
     val navController = rememberNavController()
     // Profil ikonunda nokta gösterilsin mi
     val showProfileBadge by viewModel.showProfileBadge.collectAsStateWithLifecycle()
+    // Avatarın hali (odak sayacına göre)
+    val avatarMood by viewModel.avatarMood.collectAsStateWithLifecycle()
+    // Bildirimden gelindiyse Odak sekmesini aç
+    LaunchedEffect(openFocusRequest) {
+        // İstek varsa
+        if (openFocusRequest > 0) navController.navigateToTab(TopLevelTab.FOCUS)
+    }
     // Telefonda animasyonlar açık mı
     val animated = rememberAnimationsEnabled()
     // Tüm sekmelerin paylaştığı tek sahne saati (arka plan sahnesi, oda penceresi ve avatar bunu kullanır)
@@ -95,6 +105,8 @@ fun MainScreen(
                     navController = navController,
                     // Kullanıcının profili
                     profile = profile,
+                    // Avatarın hali
+                    avatarMood = avatarMood,
                     // İçerik
                     modifier = Modifier
                         // Durum çubuğuna ve alt çubuğa çarpmasın

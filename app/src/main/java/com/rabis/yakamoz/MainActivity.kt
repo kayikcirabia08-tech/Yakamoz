@@ -1,5 +1,6 @@
 package com.rabis.yakamoz
 
+import android.content.Intent
 import android.graphics.Color
 import android.os.Bundle
 import androidx.activity.ComponentActivity
@@ -9,6 +10,8 @@ import androidx.activity.enableEdgeToEdge
 import androidx.activity.viewModels
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.runtime.setValue
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.lifecycleScope
@@ -29,12 +32,17 @@ class MainActivity : ComponentActivity() {
     // Hilt'in oluşturduğu MainViewModel. Ekran döndürülse bile aynı nesne kalır.
     private val viewModel: MainViewModel by viewModels()
 
+    // Odak bildirimine dokunuldukça artan sayaç; ana ekran her artışta Odak sekmesini açar
+    private var openFocusRequest by mutableIntStateOf(0)
+
     // Aktivite oluşturulduğunda çalışır
     override fun onCreate(savedInstanceState: Bundle?) {
         // Android'in kendi hazırlık işlerini yapmasına izin ver
         super.onCreate(savedInstanceState)
         // İçeriğin durum çubuğunun ve gezinme çubuğunun arkasına kadar uzanmasını sağla
         enableEdgeToEdge()
+        // Uygulama odak bildirimiyle açıldıysa Odak sekmesini aç (döndürmede tekrar açılmasın diye sadece ilk açılışta)
+        if (savedInstanceState == null) handleOpenFocus(intent)
         // Aktivitenin yaşam döngüsüne bağlı coroutine başlat
         lifecycleScope.launch {
             // Uygulama her öne geldiğinde (STARTED) içindeki işi çalıştır
@@ -84,10 +92,36 @@ class MainActivity : ComponentActivity() {
                             onSignOutClick = viewModel::onSignOutClick
                         )
                         // Profil hazır: alt navigasyonlu ana iskelet
-                        is SessionState.Ready -> MainScreen(profile = state.profile)
+                        is SessionState.Ready -> MainScreen(profile = state.profile, openFocusRequest = openFocusRequest)
                     }
                 }
             }
         }
+    }
+
+    // Uygulama açıkken odak bildirimine dokunulursa yeni niyet buraya gelir
+    override fun onNewIntent(intent: Intent) {
+        // Android'in kendi işleri
+        super.onNewIntent(intent)
+        // Güncel niyet olarak sakla
+        setIntent(intent)
+        // Odak sekmesini aç
+        handleOpenFocus(intent)
+    }
+
+    // Niyette "Odak sekmesini aç" işareti varsa sayacı artırır
+    private fun handleOpenFocus(intent: Intent?) {
+        // İşaret yoksa bir şey yapma
+        if (intent?.getBooleanExtra(EXTRA_OPEN_FOCUS, false) != true) return
+        // Ana ekrana haber ver
+        openFocusRequest += 1
+        // Aynı niyet tekrar işlenmesin
+        intent.removeExtra(EXTRA_OPEN_FOCUS)
+    }
+
+    // Sınıfa ait sabit değerler
+    companion object {
+        // Bildirimden gelen "Odak sekmesini aç" işaretinin adı
+        const val EXTRA_OPEN_FOCUS = "com.rabis.yakamoz.extra.OPEN_FOCUS"
     }
 }

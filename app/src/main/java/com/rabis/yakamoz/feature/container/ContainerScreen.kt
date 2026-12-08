@@ -54,6 +54,7 @@ import com.rabis.yakamoz.core.ui.celebration.CelebrationLayer
 import com.rabis.yakamoz.core.ui.celebration.rememberCelebrationState
 import com.rabis.yakamoz.domain.model.ContainerError
 import com.rabis.yakamoz.core.room.IsometricRoom
+import com.rabis.yakamoz.domain.model.AvatarMood
 import com.rabis.yakamoz.domain.model.Customization
 import com.rabis.yakamoz.domain.model.CustomizationSection
 import com.rabis.yakamoz.domain.model.ContainerItem
@@ -73,6 +74,8 @@ fun ContainerScreen(
     customization: Customization,
     // Odaya uzun basınca "Odamı düzenle" ekranını açar
     onEditRoom: (CustomizationSection) -> Unit,
+    // Avatarın hali (odak sayacı çalışıyorsa çalışma veya dinlenme)
+    avatarMood: AvatarMood = AvatarMood.IDLE,
     // Geri butonuna basınca çağrılır
     onBack: () -> Unit,
     // "Arşiv" bağlantısına basınca çağrılır
@@ -170,6 +173,8 @@ fun ContainerScreen(
                 customization = customization,
                 // Uzun basma
                 onEditRoom = onEditRoom,
+                // Avatarın hali
+                avatarMood = avatarMood,
                 // Geri
                 onBack = onBack,
                 // Tekrar dene
@@ -232,6 +237,8 @@ private fun ContainerList(
     customization: Customization,
     // Odaya uzun basınca düzenleyiciyi açar
     onEditRoom: (CustomizationSection) -> Unit,
+    // Avatarın hali (odak sayacı çalışıyorsa çalışma veya dinlenme)
+    avatarMood: AvatarMood = AvatarMood.IDLE,
     // Geri
     onBack: () -> Unit,
     // Tekrar dene
@@ -281,6 +288,8 @@ private fun ContainerList(
                 customization = customization,
                 // Uzun basma
                 onEditRoom = onEditRoom,
+                // Avatarın hali
+                avatarMood = avatarMood,
                 // Geri
                 onBack = onBack
             )
@@ -371,6 +380,8 @@ private fun RoomArea(
     customization: Customization,
     // Odaya uzun basınca düzenleyiciyi açar
     onEditRoom: (CustomizationSection) -> Unit,
+    // Avatarın hali (odak sayacı çalışıyorsa çalışma veya dinlenme)
+    avatarMood: AvatarMood = AvatarMood.IDLE,
     // Geri
     onBack: () -> Unit
 ) {
@@ -428,6 +439,8 @@ private fun RoomArea(
                 room = customization.room,
                 // Uzun basınca düzenleyici
                 onEdit = onEditRoom,
+                // Avatarın hali (sayaç çalışıyorsa çalışır veya dinlenir)
+                mood = avatarMood,
                 // Tam genişlik, sabit yükseklik
                 modifier = Modifier
                     // Tam genişlik

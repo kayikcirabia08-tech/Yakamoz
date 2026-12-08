@@ -151,15 +151,72 @@
     <string name="delete_confirm">Sil</string>
     <string name="delete_cancel">Vazgeç</string>
 
-    <!-- Odak sekmesi boş durumu -->
-    <string name="focus_empty_title">Odak alanın hazırlanıyor</string>
-    <string name="focus_empty_body">Pomodoro zamanlayıcısıyla çalışma ve mola sürelerini dengeleyeceksin. Odakta geçirdiğin her dakika sana puan kazandıracak.</string>
-    <string name="focus_upcoming_pomodoro_title">Pomodoro</string>
-    <string name="focus_upcoming_pomodoro_body">Kendi sürelerinle çalışma ve mola döngüleri.</string>
-    <string name="focus_upcoming_points_title">Puan ve seri</string>
-    <string name="focus_upcoming_points_body">Odak süren puana dönüşür, serin büyür.</string>
-    <string name="focus_upcoming_sounds_title">Odak sesleri</string>
-    <string name="focus_upcoming_sounds_body">Yağmur, dalga, ateş çıtırtısı gibi arka plan sesleri.</string>
+    <!-- Odak sekmesi: sayaç -->
+    <string name="focus_phase_focus">Odak</string>
+    <string name="focus_phase_short_break">Mola</string>
+    <string name="focus_phase_long_break">Uzun mola</string>
+    <string name="focus_preset_classic">25/5</string>
+    <string name="focus_preset_long">50/10</string>
+    <string name="focus_preset_custom">Özel</string>
+    <string name="focus_current_task">Şu an: %1$s</string>
+    <plurals name="focus_cycle_progress">
+        <item quantity="one">Döngüde %1$d/%2$d odak</item>
+        <item quantity="other">Döngüde %1$d/%2$d odak</item>
+    </plurals>
+    <string name="focus_ring_description">%1$s, %2$s kaldı</string>
+    <string name="focus_action_start">Başlat</string>
+    <string name="focus_action_pause">Duraklat</string>
+    <string name="focus_action_resume">Devam et</string>
+    <string name="focus_action_finish">Bitir</string>
+    <string name="focus_task_pick">Görev seç (isteğe bağlı)</string>
+    <string name="focus_task_selected">Görev: %1$s</string>
+    <string name="focus_task_sheet_title">Neye odaklanacaksın?</string>
+    <string name="focus_task_none">Görevsiz odaklan</string>
+    <string name="focus_task_empty">Kişisel alanında yapılacak görev yok.</string>
+    <string name="focus_custom_title">Özel süre</string>
+    <string name="focus_custom_focus">Odak: %1$d dk</string>
+    <string name="focus_custom_break">Mola: %1$d dk</string>
+    <string name="focus_custom_save">Kaydet</string>
+    <string name="focus_finish_focus_title">Odağı bitirmek istiyor musun?</string>
+    <string name="focus_finish_focus_body">Şu ana kadar çalıştığın süre kaydedilir ama seans tamamlanmış sayılmaz.</string>
+    <string name="focus_finish_break_title">Molayı bitirmek istiyor musun?</string>
+    <string name="focus_finish_break_body">Mola atlanır ve sıradaki odak hazırlanır.</string>
+    <string name="focus_finish_confirm">Bitir</string>
+    <string name="focus_finish_dismiss">Vazgeç</string>
+    <string name="focus_report_title">Odak süresi bitti</string>
+    <string name="focus_report_question">Çalıştın mı?</string>
+    <string name="focus_report_yes">Evet, çalıştım</string>
+    <string name="focus_report_no">Pek sayılmaz</string>
+    <string name="focus_break_start">Molayı başlat (%1$d dk)</string>
+    <plurals name="focus_long_break_hint">
+        <item quantity="one">%1$d odak tamamladın, uzun bir molayı hak ettin.</item>
+        <item quantity="other">%1$d odak tamamladın, uzun bir molayı hak ettin.</item>
+    </plurals>
+    <string name="focus_long_break_start">Uzun molayı başlat (%1$d dk)</string>
+    <string name="focus_short_break_instead">Kısa mola al</string>
+    <string name="focus_break_skip">Molayı atla</string>
+    <string name="focus_notification_rationale_title">Bildirim izni</string>
+    <string name="focus_notification_rationale_body">Sayaç arka planda çalışırken kalan süreyi bildirim çubuğunda göstermek ve süre bitince haber vermek için bildirim izni istiyoruz. İzin vermesen de sayaç çalışır.</string>
+    <string name="focus_notification_rationale_confirm">Devam et</string>
+    <string name="focus_notification_rationale_dismiss">Şimdi değil</string>
+    <string name="focus_notifications_off">Bildirimler kapalı. Sayaç çalışır ama süre bitince haber veremem.</string>
+    <string name="focus_exact_alarm_notice">Süre bitince tam vaktinde haber verebilmem için \"Alarmlar ve hatırlatıcılar\" iznini açabilirsin. Açmazsan ekran kapalıyken haber birkaç dakika gecikebilir.</string>
+    <string name="focus_open_settings">Ayarları aç</string>
+    <string name="focus_notice_close">Kapat</string>
+    <!-- Odak sayacı bildirimleri -->
+    <string name="focus_channel_running_name">Odak sayacı</string>
+    <string name="focus_channel_running_description">Sayaç çalışırken kalan süreyi gösterir.</string>
+    <string name="focus_channel_done_name">Odak ve mola bitişi</string>
+    <string name="focus_channel_done_description">Odak veya mola süresi bitince haber verir.</string>
+    <string name="focus_notification_preparing">Odak sayacı hazırlanıyor</string>
+    <string name="focus_notification_running_focus_text">Odaklanma zamanı</string>
+    <string name="focus_notification_running_break_text">Biraz dinlen</string>
+    <string name="focus_notification_paused_title">%1$s duraklatıldı</string>
+    <string name="focus_notification_paused_text">%1$s kaldı</string>
+    <string name="focus_notification_focus_done_title">Odak süresi bitti</string>
+    <string name="focus_notification_focus_done_text">Çalıştın mı? Cevaplamak için dokun.</string>
+    <string name="focus_notification_break_done_title">Mola bitti</string>
+    <string name="focus_notification_break_done_text">Hazır olduğunda yeni bir odak başlat.</string>
 
     <!-- Koç sekmesi boş durumu -->
     <string name="coach_empty_title">Zaman koçun yolda</string>

@@ -32,6 +32,7 @@ import com.rabis.yakamoz.core.theme.SpiritTint
 import com.rabis.yakamoz.core.theme.spiritPalette
 import com.rabis.yakamoz.core.util.rememberAnimationsEnabled
 import com.rabis.yakamoz.domain.model.Avatar
+import com.rabis.yakamoz.domain.model.AvatarAccessory
 import com.rabis.yakamoz.domain.model.AvatarMood
 import com.rabis.yakamoz.domain.model.AvatarTone
 import com.rabis.yakamoz.domain.model.Element
@@ -54,7 +55,7 @@ fun ElementSpirit(
     avatar: Avatar,
     // Dışarıdan verilebilecek görünüm ayarları (boyut dışarıdan verilir, yükseklik genişliğin SPIRIT_HEIGHT_RATIO katı olmalı)
     modifier: Modifier = Modifier,
-    // Avatarın hali (boşta veya çalışıyor)
+    // Avatarın hali (boşta, çalışıyor veya dinleniyor)
     mood: AvatarMood = AvatarMood.IDLE,
     // Uzun basınca yapılacak iş (ör. "Odamı düzenle" ekranını aç). Null ise uzun basma tepkisi yok.
     onLongClick: (() -> Unit)? = null,
@@ -153,14 +154,27 @@ fun ElementSpirit(
                 onDrawBehind {
                     // Saatin o anki değeri (saniye)
                     val t = time.floatValue
-                    // Çalışırken nefes daha yavaş
-                    val breathPeriod = if (mood == AvatarMood.FOCUSING) FOCUS_BREATH_SECONDS else IDLE_BREATH_SECONDS
+                    // Çalışırken ve dinlenirken nefes daha yavaş
+                    val breathPeriod = if (mood == AvatarMood.IDLE) IDLE_BREATH_SECONDS else FOCUS_BREATH_SECONDS
                     // Nefes dalgası (-1 ile 1 arası)
                     val breath = sin(t * 2f * PI.toFloat() / breathPeriod)
                     // Göz açıklığı (animasyon kapalıysa hep açık)
                     val openness = if (animated) blinkOpenness(t) else 1f
                     // Çalışırken gözler kitaba bakar
                     val lookDown = if (mood == AvatarMood.FOCUSING) FOCUS_LOOK_DOWN else 0f
+                    // Çalışırken yüz masaya (sağa) döner
+                    val lookSide = if (mood == AvatarMood.FOCUSING) FOCUS_LOOK_SIDE else 0f
+                    // Gövdenin eğimi (derece): çalışırken masaya doğru eğik, dinlenirken yavaşça sallanır
+                    val lean = when (mood) {
+                        // Masaya eğilir
+                        AvatarMood.FOCUSING -> FOCUS_LEAN_DEGREES
+                        // Hafif sallanma (animasyon kapalıysa dik)
+                        AvatarMood.RESTING -> if (animated) REST_SWAY_DEGREES * sin(t * REST_SWAY_SPEED) else 0f
+                        // Dik
+                        AvatarMood.IDLE -> 0f
+                    }
+                    // Dinlenirken ara sıra gerinme (0 yok, 1 en uzun hali)
+                    val stretch = if (mood == AvatarMood.RESTING && animated) stretchAmount(t) else 0f
                     // Halenin parlaklığı: nefesle hafifçe değişir, çalışırken daha güçlü
                     val auraAlpha = (if (mood == AvatarMood.FOCUSING) FOCUS_AURA_BOOST else 1f) * (0.8f + 0.2f * breath)
                     // Zıplama yüksekliği (piksel, yukarı eksi)
@@ -171,38 +185,49 @@ fun ElementSpirit(
                         drawCircle(auraBrush, radius = f.len(AURA_RADIUS), center = center, alpha = auraAlpha.coerceIn(0f, 1f))
                         // Arkadaki ışıltılar
                         drawSparkles(f, t, front = false)
-                        // Gövdenin arkasındaki aksesuar parçası
-                        accessory.drawBehind(this)
-                        // Nefes: gövde tabanından hafifçe uzayıp genişler
-                        withTransform({ scale(1f - BREATH_SQUASH * breath, 1f + BREATH_STRETCH * breath, pivot = f.at(0.5f, 1f)) }) {
-                            // Toprak ruhunun filizi (gövdenin arkasından çıkar, hafifçe sallanır)
-                            if (sprout != null) {
-                                // Filizin sallanma açısı
-                                val sway = SPROUT_SWAY_DEGREES * sin(t * SPROUT_SWAY_SPEED)
-                                // Sapın dibinden döndür
-                                withTransform({ rotate(sway, pivot = f.at(0.5f, 0.34f)) }) {
-                                    // Sap
-                                    drawLine(SpiritLeafColor, f.at(0.5f, 0.36f), f.at(0.5f, 0.16f), strokeWidth = f.len(0.035f), cap = StrokeCap.Round)
-                                    // Yapraklar
-                                    drawPath(sprout, SpiritLeafColor)
+                        // Eğim ve gerinme: gövde tabanından döner, gerinirken uzayıp incelir
+                        withTransform({
+                            // Tabandan eğ
+                            rotate(lean, pivot = f.at(0.5f, 1f))
+                            // Tabandan gerin
+                            scale(1f - STRETCH_SQUASH * stretch, 1f + STRETCH_GROW * stretch, pivot = f.at(0.5f, 1f))
+                        }) {
+                            // Gövdenin arkasındaki aksesuar parçası
+                            accessory.drawBehind(this)
+                            // Nefes: gövde tabanından hafifçe uzayıp genişler
+                            withTransform({ scale(1f - BREATH_SQUASH * breath, 1f + BREATH_STRETCH * breath, pivot = f.at(0.5f, 1f)) }) {
+                                // Toprak ruhunun filizi (gövdenin arkasından çıkar, hafifçe sallanır)
+                                if (sprout != null) {
+                                    // Filizin sallanma açısı
+                                    val sway = SPROUT_SWAY_DEGREES * sin(t * SPROUT_SWAY_SPEED)
+                                    // Sapın dibinden döndür
+                                    withTransform({ rotate(sway, pivot = f.at(0.5f, 0.34f)) }) {
+                                        // Sap
+                                        drawLine(SpiritLeafColor, f.at(0.5f, 0.36f), f.at(0.5f, 0.16f), strokeWidth = f.len(0.035f), cap = StrokeCap.Round)
+                                        // Yapraklar
+                                        drawPath(sprout, SpiritLeafColor)
+                                    }
+                                }
+                                // Gövde
+                                drawPath(body, bodyBrush)
+                                // Parlak iç kısım
+                                if (core != null) {
+                                    // Ateşte iç alev titrer, diğerlerinde sabit
+                                    val flicker = if (element == Element.FIRE) 1f + FLICKER_AMOUNT * sin(t * FLICKER_SPEED) else 1f
+                                    // Tabandan ölçekleyerek çiz
+                                    withTransform({ scale(1f, flicker, pivot = f.at(0.5f, 0.98f)) }) {
+                                        // İç kısım
+                                        drawPath(core, palette.core, alpha = CORE_ALPHA)
+                                    }
+                                }
+                                // Yüz (dinlenirken gözler mutlu kapalı)
+                                drawSpiritFace(f, face, avatar.eyes, avatar.expression, openness, lookDown, lookSide, eyesClosed = mood == AvatarMood.RESTING)
+                                // Öndeki aksesuar (gözlük yüzle birlikte döner, diğerleri başta sabit kalır)
+                                translate(left = if (avatar.accessory == AvatarAccessory.GLASSES) f.len(lookSide) else 0f) {
+                                    // Aksesuar
+                                    accessory.drawFront(this, t)
                                 }
                             }
-                            // Gövde
-                            drawPath(body, bodyBrush)
-                            // Parlak iç kısım
-                            if (core != null) {
-                                // Ateşte iç alev titrer, diğerlerinde sabit
-                                val flicker = if (element == Element.FIRE) 1f + FLICKER_AMOUNT * sin(t * FLICKER_SPEED) else 1f
-                                // Tabandan ölçekleyerek çiz
-                                withTransform({ scale(1f, flicker, pivot = f.at(0.5f, 0.98f)) }) {
-                                    // İç kısım
-                                    drawPath(core, palette.core, alpha = CORE_ALPHA)
-                                }
-                            }
-                            // Yüz
-                            drawSpiritFace(f, face, avatar.eyes, avatar.expression, openness, lookDown)
-                            // Öndeki aksesuar
-                            accessory.drawFront(this, t)
                         }
                         // Öndeki ışıltılar
                         drawSparkles(f, t, front = true)
@@ -276,6 +301,16 @@ private fun DrawScope.drawHeart(
     }
 }
 
+// Gerinme: her STRETCH_PERIOD saniyede bir, kısa süre uzayıp geri gelir (0-1)
+private fun stretchAmount(t: Float): Float {
+    // Döngü içindeki konum (saniye)
+    val phase = t % STRETCH_PERIOD
+    // Gerinme anı dışındaysa yok
+    if (phase > STRETCH_DURATION) return 0f
+    // Yumuşakça uzayıp geri gel
+    return sin(phase / STRETCH_DURATION * PI.toFloat())
+}
+
 // Göz kırpma: her BLINK_PERIOD saniyede bir, kısa bir an gözler kapanıp açılır
 private fun blinkOpenness(t: Float): Float {
     // Döngü içindeki konum (saniye)
@@ -340,6 +375,30 @@ private const val BREATH_SQUASH = 0.015f
 
 // Çalışırken gözlerin aşağı bakma miktarı (birim)
 private const val FOCUS_LOOK_DOWN = 0.02f
+
+// Çalışırken yüzün masaya dönme miktarı (birim)
+private const val FOCUS_LOOK_SIDE = 0.05f
+
+// Çalışırken gövdenin masaya eğilme açısı (derece)
+private const val FOCUS_LEAN_DEGREES = 5f
+
+// Dinlenirken sallanma açısı (derece)
+private const val REST_SWAY_DEGREES = 3f
+
+// Dinlenirken sallanma hızı
+private const val REST_SWAY_SPEED = 0.9f
+
+// Gerinme döngüsünün süresi (saniye)
+private const val STRETCH_PERIOD = 7f
+
+// Gerinmenin süresi (saniye)
+private const val STRETCH_DURATION = 1.6f
+
+// Gerinirken uzama oranı
+private const val STRETCH_GROW = 0.12f
+
+// Gerinirken incelme oranı
+private const val STRETCH_SQUASH = 0.06f
 
 // Göz kırpma döngüsünün süresi (saniye)
 private const val BLINK_PERIOD = 4.6f

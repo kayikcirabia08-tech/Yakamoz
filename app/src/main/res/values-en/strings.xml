@@ -148,15 +148,72 @@
     <string name="delete_confirm">Delete</string>
     <string name="delete_cancel">Cancel</string>
 
-    <!-- Odak sekmesi boş durumu (İngilizce) -->
-    <string name="focus_empty_title">Your focus space is warming up</string>
-    <string name="focus_empty_body">You\'ll balance study and break time with a Pomodoro timer. Every minute you spend focused will earn you points.</string>
-    <string name="focus_upcoming_pomodoro_title">Pomodoro</string>
-    <string name="focus_upcoming_pomodoro_body">Study and break cycles with your own durations.</string>
-    <string name="focus_upcoming_points_title">Points and streaks</string>
-    <string name="focus_upcoming_points_body">Your focus time turns into points and grows your streak.</string>
-    <string name="focus_upcoming_sounds_title">Focus sounds</string>
-    <string name="focus_upcoming_sounds_body">Background sounds like rain, waves and a crackling fire.</string>
+    <!-- Focus tab: timer -->
+    <string name="focus_phase_focus">Focus</string>
+    <string name="focus_phase_short_break">Break</string>
+    <string name="focus_phase_long_break">Long break</string>
+    <string name="focus_preset_classic">25/5</string>
+    <string name="focus_preset_long">50/10</string>
+    <string name="focus_preset_custom">Custom</string>
+    <string name="focus_current_task">Now: %1$s</string>
+    <plurals name="focus_cycle_progress">
+        <item quantity="one">%1$d/%2$d focus session in this cycle</item>
+        <item quantity="other">%1$d/%2$d focus sessions in this cycle</item>
+    </plurals>
+    <string name="focus_ring_description">%1$s, %2$s left</string>
+    <string name="focus_action_start">Start</string>
+    <string name="focus_action_pause">Pause</string>
+    <string name="focus_action_resume">Resume</string>
+    <string name="focus_action_finish">Finish</string>
+    <string name="focus_task_pick">Pick a task (optional)</string>
+    <string name="focus_task_selected">Task: %1$s</string>
+    <string name="focus_task_sheet_title">What will you focus on?</string>
+    <string name="focus_task_none">Focus without a task</string>
+    <string name="focus_task_empty">There are no open tasks in your space.</string>
+    <string name="focus_custom_title">Custom duration</string>
+    <string name="focus_custom_focus">Focus: %1$d min</string>
+    <string name="focus_custom_break">Break: %1$d min</string>
+    <string name="focus_custom_save">Save</string>
+    <string name="focus_finish_focus_title">Finish this focus?</string>
+    <string name="focus_finish_focus_body">The time you have focused so far is saved, but the session won\'t count as complete.</string>
+    <string name="focus_finish_break_title">End this break?</string>
+    <string name="focus_finish_break_body">The break is skipped and your next focus gets ready.</string>
+    <string name="focus_finish_confirm">Finish</string>
+    <string name="focus_finish_dismiss">Cancel</string>
+    <string name="focus_report_title">Focus time is up</string>
+    <string name="focus_report_question">Did you study?</string>
+    <string name="focus_report_yes">Yes, I did</string>
+    <string name="focus_report_no">Not really</string>
+    <string name="focus_break_start">Start break (%1$d min)</string>
+    <plurals name="focus_long_break_hint">
+        <item quantity="one">You completed %1$d focus session. You have earned a long break.</item>
+        <item quantity="other">You completed %1$d focus sessions. You have earned a long break.</item>
+    </plurals>
+    <string name="focus_long_break_start">Start long break (%1$d min)</string>
+    <string name="focus_short_break_instead">Take a short break</string>
+    <string name="focus_break_skip">Skip break</string>
+    <string name="focus_notification_rationale_title">Notification permission</string>
+    <string name="focus_notification_rationale_body">We ask for notification permission to show the time left in the notification bar while the timer runs in the background, and to let you know when time is up. The timer works even if you say no.</string>
+    <string name="focus_notification_rationale_confirm">Continue</string>
+    <string name="focus_notification_rationale_dismiss">Not now</string>
+    <string name="focus_notifications_off">Notifications are off. The timer still works, but I can\'t tell you when time is up.</string>
+    <string name="focus_exact_alarm_notice">To let you know right on time, you can turn on the \"Alarms &amp; reminders\" permission. Otherwise the alert may be a few minutes late while the screen is off.</string>
+    <string name="focus_open_settings">Open settings</string>
+    <string name="focus_notice_close">Close</string>
+    <!-- Focus timer notifications -->
+    <string name="focus_channel_running_name">Focus timer</string>
+    <string name="focus_channel_running_description">Shows the time left while the timer runs.</string>
+    <string name="focus_channel_done_name">Focus and break endings</string>
+    <string name="focus_channel_done_description">Lets you know when a focus or break ends.</string>
+    <string name="focus_notification_preparing">Preparing the focus timer</string>
+    <string name="focus_notification_running_focus_text">Time to focus</string>
+    <string name="focus_notification_running_break_text">Take a little rest</string>
+    <string name="focus_notification_paused_title">%1$s paused</string>
+    <string name="focus_notification_paused_text">%1$s left</string>
+    <string name="focus_notification_focus_done_title">Focus time is up</string>
+    <string name="focus_notification_focus_done_text">Did you study? Tap to answer.</string>
+    <string name="focus_notification_break_done_title">Break is over</string>
+    <string name="focus_notification_break_done_text">Start a new focus when you are ready.</string>
 
     <!-- Koç sekmesi boş durumu (İngilizce) -->
     <string name="coach_empty_title">Your time coach is on the way</string>

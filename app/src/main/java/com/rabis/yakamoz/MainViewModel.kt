@@ -5,6 +5,7 @@ import androidx.lifecycle.viewModelScope
 import com.rabis.yakamoz.domain.model.AppTheme
 import com.rabis.yakamoz.domain.model.ProfileState
 import com.rabis.yakamoz.domain.repository.AuthRepository
+import com.rabis.yakamoz.domain.repository.FocusRepository
 import com.rabis.yakamoz.domain.repository.ProfileRepository
 import com.rabis.yakamoz.domain.repository.SettingsRepository
 import dagger.hilt.android.lifecycle.HiltViewModel
@@ -34,7 +35,9 @@ class MainViewModel @Inject constructor(
     // Oturum durumu, kullanıcı bilgisini yenileme ve çıkış
     private val authRepository: AuthRepository,
     // Kullanıcı profilini dinleyen repository
-    profileRepository: ProfileRepository
+    profileRepository: ProfileRepository,
+    // Odak sayacı (uygulama öne gelince süresi dolanı tamamlamak için)
+    private val focusRepository: FocusRepository
 ) : ViewModel() {
 
     // "Tekrar dene" her basıldığında artan sayaç. Profil dinleyicisini yeniden başlatmak için kullanılır.
@@ -111,6 +114,8 @@ class MainViewModel @Inject constructor(
 
     // Uygulama her öne geldiğinde MainActivity tarafından çağrılır
     fun onAppForeground() {
+        // Odak sayacı: süresi dolduysa tamamla, çalışıyorsa bildirimi ve alarmı yeniden kur
+        viewModelScope.launch { focusRepository.onAppForeground() }
         // Kontrolü arka planda yap
         viewModelScope.launch {
             // Oturumdaki kullanıcının güncel bilgisini al

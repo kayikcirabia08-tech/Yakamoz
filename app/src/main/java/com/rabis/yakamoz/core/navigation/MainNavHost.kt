@@ -15,6 +15,7 @@ import androidx.navigation.compose.composable
 import androidx.navigation.compose.navigation
 import androidx.navigation.toRoute
 import com.rabis.yakamoz.feature.container.ArchiveScreen
+import com.rabis.yakamoz.domain.model.AvatarMood
 import com.rabis.yakamoz.domain.model.ContainerIds
 import com.rabis.yakamoz.feature.container.ContainerScreen
 import com.rabis.yakamoz.core.util.rememberAnimationsEnabled
@@ -34,6 +35,8 @@ fun MainNavHost(
     navController: NavHostController,
     // Kullanıcının profili (zaten açık olan profil dinleyicisinden gelir, burada ayrıca okunmaz)
     profile: UserProfile,
+    // Avatarın hali: odak sayacı çalışıyorsa tüm odalarda çalışır veya dinlenir
+    avatarMood: AvatarMood,
     // Dışarıdan verilebilecek görünüm ayarları
     modifier: Modifier = Modifier
 ) {
@@ -70,6 +73,8 @@ fun MainNavHost(
                     customization = profile.customization,
                     // Odaya uzun basınca "Odamı düzenle" ekranını aç
                     onEditRoom = { section -> navController.navigate(RoomEditorRoute(section = section.name)) },
+                    // Avatarın hali
+                    avatarMood = avatarMood,
                     // Kişisel konteyner kartına basınca konteyner ekranını aç
                     onOpenPersonalContainer = {
                         // Kişisel konteynerin rotasına git
@@ -89,6 +94,8 @@ fun MainNavHost(
                     customization = profile.customization,
                     // Odaya uzun basınca "Odamı düzenle" ekranını aç
                     onEditRoom = { section -> navController.navigate(RoomEditorRoute(section = section.name)) },
+                    // Avatarın hali
+                    avatarMood = avatarMood,
                     // Geri butonuna basınca listeye dön
                     onBack = { navController.popBackStack() },
                     // "Arşiv" bağlantısına basınca arşiv ekranını aç
@@ -106,8 +113,13 @@ fun MainNavHost(
         }
         // Odak sekmesi
         composable<FocusRoute> {
-            // Şimdilik boş durum ekranı
-            FocusScreen()
+            // Oda ve sayaç
+            FocusScreen(
+                // Kullanıcının profili
+                profile = profile,
+                // Odaya uzun basınca "Odamı düzenle" ekranını aç
+                onEditRoom = { section -> navController.navigate(RoomEditorRoute(section = section.name)) }
+            )
         }
         // Koç sekmesi
         composable<CoachRoute> {

@@ -84,6 +84,8 @@ data class Avatar(
 enum class AvatarMood {
     // Boşta: yavaşça nefes alır, ara sıra göz kırpar
     IDLE,
-    // Çalışıyor (Pomodoro gelince kullanılacak): kitaba bakar, daha güçlü parlar
-    FOCUSING
+    // Çalışıyor (odak sayacı çalışırken): masasına dönüp kitabına bakar, daha güçlü parlar
+    FOCUSING,
+    // Dinleniyor (mola sayacı çalışırken): gözleri mutlu kapalı, hafifçe sallanır ve ara sıra gerinir
+    RESTING
 }

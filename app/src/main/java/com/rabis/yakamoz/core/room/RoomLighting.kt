@@ -133,6 +133,9 @@ internal const val NIGHT_GLOW_ALPHA = 0.42f
 // Lamba ışığının en parlak yerdeki saydamlığı (akşam)
 internal const val EVENING_GLOW_ALPHA = 0.26f
 
+// Gündüz odakta yanan lambanın ışık parlaklığı (gün ışığında daha az belirgin)
+internal const val DAY_GLOW_ALPHA = 0.16f
+
 // Lamba ışığının yayıldığı yarıçap (dünya birimi)
 internal const val LAMP_GLOW_RADIUS = 6.5f
 

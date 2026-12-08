@@ -74,8 +74,8 @@ fun IsometricRoom(
     val palette = remember(basePalette, room.wall) { basePalette.withWall(room.wall) }
     // Günün saatine göre ışık
     val light = rememberRoomLight()
-    // Lamba gerçekten yanıyor mu: akşam veya gece ve masada lamba var
-    val lampOn = light.lampOn && deskHasLamp(desk)
+    // Lamba gerçekten yanıyor mu: masada lamba var ve akşam, gece ya da kullanıcı odakta çalışıyor
+    val lampOn = (light.lampOn || mood == AvatarMood.FOCUSING) && deskHasLamp(desk)
     // Uzun basma titreşimi
     val haptic = LocalHapticFeedback.current
     // Ekran okuyucu için "Odamı düzenle" eyleminin adı
@@ -245,7 +245,7 @@ fun IsometricRoom(
                 // Boyut
                 .size(with(density) { avatarWidthPx.toDp() }, with(density) { avatarHeightPx.toDp() })
         )
-        // Katman 5: lambanın sıcak ışığı (lamba varsa, akşam ve gece)
+        // Katman 5: lambanın sıcak ışığı (lamba varsa; akşam, gece ve odak sırasında)
         val lampPoint = deskLampLight(projection, desk, DeskAnchor.Personal)
         // Lamba yanıyorsa
         if (lampOn && lampPoint != null) {
@@ -280,8 +280,15 @@ internal fun LampGlow(
             .drawWithCache {
                 // Işığın yayıldığı yarıçap
                 val radius = unit * LAMP_GLOW_RADIUS
-                // Işığın parlaklığı: gece daha güçlü
-                val glowAlpha = if (light == RoomLight.NIGHT) NIGHT_GLOW_ALPHA else EVENING_GLOW_ALPHA
+                // Işığın parlaklığı: gece en güçlü, gündüz (odakta yanan lamba) en hafif
+                val glowAlpha = when (light) {
+                    // Gece
+                    RoomLight.NIGHT -> NIGHT_GLOW_ALPHA
+                    // Akşam
+                    RoomLight.EVENING -> EVENING_GLOW_ALPHA
+                    // Gündüz
+                    RoomLight.DAY -> DAY_GLOW_ALPHA
+                }
                 // Merkezde sıcak, kenarda saydam
                 val glow = Brush.radialGradient(
                     // Renkler
