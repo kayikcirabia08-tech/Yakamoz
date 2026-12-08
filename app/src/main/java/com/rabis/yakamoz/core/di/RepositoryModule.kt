@@ -3,11 +3,13 @@ package com.rabis.yakamoz.core.di
 import com.rabis.yakamoz.data.repository.AuthRepositoryImpl
 import com.rabis.yakamoz.data.repository.ContainerRepositoryImpl
 import com.rabis.yakamoz.data.repository.FocusRepositoryImpl
+import com.rabis.yakamoz.data.repository.PointsRepositoryImpl
 import com.rabis.yakamoz.data.repository.ProfileRepositoryImpl
 import com.rabis.yakamoz.data.repository.SettingsRepositoryImpl
 import com.rabis.yakamoz.domain.repository.AuthRepository
 import com.rabis.yakamoz.domain.repository.ContainerRepository
 import com.rabis.yakamoz.domain.repository.FocusRepository
+import com.rabis.yakamoz.domain.repository.PointsRepository
 import com.rabis.yakamoz.domain.repository.ProfileRepository
 import com.rabis.yakamoz.domain.repository.SettingsRepository
 import dagger.Binds
@@ -67,4 +69,13 @@ abstract class RepositoryModule {
         // Hilt'in oluşturacağı gerçek sınıf
         impl: FocusRepositoryImpl
     ): FocusRepository
+
+    // PointsRepository istendiğinde PointsRepositoryImpl verilsin
+    @Binds
+    // Uygulama boyunca tek bir nesne kullanılsın
+    @Singleton
+    abstract fun bindPointsRepository(
+        // Hilt'in oluşturacağı gerçek sınıf
+        impl: PointsRepositoryImpl
+    ): PointsRepository
 }

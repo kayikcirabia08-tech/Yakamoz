@@ -13,6 +13,7 @@ import com.rabis.yakamoz.domain.repository.AuthRepository
 import com.rabis.yakamoz.domain.repository.ContainerRepository
 import com.rabis.yakamoz.domain.repository.ItemsState
 import com.rabis.yakamoz.domain.usecase.BuildTaskBoardUseCase
+import com.rabis.yakamoz.domain.usecase.CompleteTaskUseCase
 import com.rabis.yakamoz.domain.usecase.ItemDraftValidation
 import com.rabis.yakamoz.domain.usecase.ValidateItemDraftUseCase
 import dagger.hilt.android.lifecycle.HiltViewModel
@@ -53,7 +54,9 @@ class ContainerViewModel @Inject constructor(
     // Görevleri bölümlere ayıran kural
     private val buildTaskBoard: BuildTaskBoardUseCase,
     // Panelde girilen bilgileri kontrol eden kural
-    private val validateItemDraft: ValidateItemDraftUseCase
+    private val validateItemDraft: ValidateItemDraftUseCase,
+    // Görevi tamamlama (ilk tamamlamada 5 puan)
+    private val completeTask: CompleteTaskUseCase
 ) : ViewModel() {
 
     // Açılan konteynerin kimliği (rotadan okunur)
@@ -173,8 +176,16 @@ class ContainerViewModel @Inject constructor(
         if (done) eventChannel.trySend(ContainerEvent.TaskCompleted(itemId))
         // Sunucuya yaz
         viewModelScope.launch {
-            // Yazma sonucu
-            val result = containerRepository.setTaskDone(containerId, itemId, done)
+            // Yazma sonucu: tamamlanıyorsa puanlı tamamlama denenir, geri alınıyorsa normal yazma (puan geri alınmaz)
+            val result = if (done) {
+                // Oturumdaki kullanıcı
+                val uid = authRepository.currentUser.filterNotNull().first().uid
+                // Tamamla (puan alabiliyorsa puanla)
+                completeTask(uid, containerId, itemId)
+            } else {
+                // Geri al
+                containerRepository.setTaskDone(containerId, itemId, done = false)
+            }
             // Başarısızsa ekrandaki geçici durumu geri al ve haber ver
             if (result is ContainerResult.Failure) {
                 // Bekleyen işlemi unut

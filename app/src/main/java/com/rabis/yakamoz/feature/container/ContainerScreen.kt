@@ -75,7 +75,7 @@ fun ContainerScreen(
     // Odaya uzun basınca "Odamı düzenle" ekranını açar
     onEditRoom: (CustomizationSection) -> Unit,
     // Avatarın hali (odak sayacı çalışıyorsa çalışma veya dinlenme)
-    avatarMood: AvatarMood = AvatarMood.IDLE,
+    avatarMood: AvatarMood,
     // Geri butonuna basınca çağrılır
     onBack: () -> Unit,
     // "Arşiv" bağlantısına basınca çağrılır
@@ -238,7 +238,7 @@ private fun ContainerList(
     // Odaya uzun basınca düzenleyiciyi açar
     onEditRoom: (CustomizationSection) -> Unit,
     // Avatarın hali (odak sayacı çalışıyorsa çalışma veya dinlenme)
-    avatarMood: AvatarMood = AvatarMood.IDLE,
+    avatarMood: AvatarMood,
     // Geri
     onBack: () -> Unit,
     // Tekrar dene
@@ -381,7 +381,7 @@ private fun RoomArea(
     // Odaya uzun basınca düzenleyiciyi açar
     onEditRoom: (CustomizationSection) -> Unit,
     // Avatarın hali (odak sayacı çalışıyorsa çalışma veya dinlenme)
-    avatarMood: AvatarMood = AvatarMood.IDLE,
+    avatarMood: AvatarMood,
     // Geri
     onBack: () -> Unit
 ) {

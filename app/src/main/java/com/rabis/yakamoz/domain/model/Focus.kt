@@ -63,7 +63,7 @@ object FocusLimits {
     // Kaç odak seansından sonra uzun mola önerilir
     const val SESSIONS_PER_CYCLE = 4
 
-    // Telefonda bekletilen en fazla seans raporu (puan adımı gelene kadar)
+    // Telefonda tutulan en fazla seans raporu
     const val MAX_STORED_REPORTS = 50
 }
 
@@ -148,11 +148,17 @@ data class FocusTimer(
     val startedAtEpochMillis: Long? = null,
     // Cevap bekleyen "Çalıştın mı?" raporu (doğal biten odaktan sonra)
     val pendingReport: FocusSessionReport? = null,
-    // Cevaplanmış veya erken bitmiş, puan adımında gönderilecek raporlar
-    val storedReports: List<FocusSessionReport> = emptyList()
+    // Cevaplanmış veya erken bitmiş raporlar (telefonda, en fazla 50)
+    val storedReports: List<FocusSessionReport> = emptyList(),
+    // Bu odağın Firestore'daki seansının kimliği (açılamadıysa veya henüz açılmadıysa null)
+    val sessionId: String? = null,
+    // Seansın açıldığının sunucudan onaylandığı an (puanın geçen süreyi aşmaması için)
+    val sessionOpenedAt: ClockReading? = null,
+    // Seans açılamadı (internet yok): bu odak puan almayacak
+    val pointsBlocked: Boolean = false
 )
 
-// Bir odak seansının özeti. Şimdilik sadece telefonda tutulur; puan adımında Firestore'a yazılacak.
+// Bir odak seansının özeti. Telefonda tutulur; Firestore'daki seans (varsa) bu rapora göre kapatılır.
 @Serializable
 data class FocusSessionReport(
     // Odağın ilk başladığı an (duvar saati)
@@ -168,7 +174,11 @@ data class FocusSessionReport(
     // Süre doğal olarak bitti mi (Bitir ile erken bitirildiyse false)
     val completed: Boolean,
     // "Çalıştın mı?" cevabı (sorulmadıysa veya cevaplanmadıysa null)
-    val worked: Boolean?
+    val worked: Boolean?,
+    // Firestore'daki seansın kimliği (yoksa bu seans puan almaz)
+    val sessionId: String? = null,
+    // Seansın açıldığının onaylandığı an
+    val sessionOpenedAt: ClockReading? = null
 )
 
 // Sayacın durumuna göre avatarın hali: odak çalışıyorsa çalışma, mola çalışıyorsa dinlenme, diğer durumlarda boşta

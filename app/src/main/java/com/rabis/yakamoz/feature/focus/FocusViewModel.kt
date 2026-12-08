@@ -86,6 +86,9 @@ class FocusViewModel @Inject constructor(
             // Kayıt okundu
             loaded = true
         )
+    }.combine(focusRepository.pointsFeedback) { state, feedback ->
+        // Puan bilgisini ekle
+        state.copy(pointsFeedback = feedback)
     }.stateIn(
         // ViewModel kapanınca dinleme de durur
         scope = viewModelScope,
@@ -130,6 +133,9 @@ class FocusViewModel @Inject constructor(
 
     // Tam vaktinde alarm açıklaması kapatıldı (veya ayarlar açıldı)
     fun onExactAlarmNoticeDismissed() = launch { focusRepository.dismissExactAlarmNotice() }
+
+    // Puan rozeti gösterildi
+    fun onPointsFeedbackShown(id: Long) = focusRepository.consumePointsFeedback(id)
 
     // Ekran öne geldi: süre dolduysa tamamla, izin değiştiyse alarmı yeniden kur
     fun onScreenResumed() = launch { focusRepository.onAppForeground() }

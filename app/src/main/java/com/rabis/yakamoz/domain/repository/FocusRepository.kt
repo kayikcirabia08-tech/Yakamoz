@@ -5,10 +5,11 @@ import com.rabis.yakamoz.domain.model.FocusPhase
 import com.rabis.yakamoz.domain.model.FocusSettings
 import com.rabis.yakamoz.domain.model.FocusTask
 import com.rabis.yakamoz.domain.model.FocusTimer
+import com.rabis.yakamoz.domain.model.PointsFeedback
 import kotlinx.coroutines.flow.Flow
 
 // Odak sayacının tek sahibi. Ekranlar, bildirimdeki butonlar ve bitiş alarmı sayacı hep bunun üzerinden değiştirir.
-// Sayaç sadece bu telefonda tutulur, Firestore'a yazılmaz.
+// Sayaç bu telefonda tutulur. Odak seansları ayrıca Firestore'da açılıp kapatılır (puan için, PointsRepository üzerinden).
 interface FocusRepository {
 
     // Süre seçimi
@@ -22,6 +23,12 @@ interface FocusRepository {
 
     // Tam vaktinde alarm açıklaması kapatıldı mı
     val exactAlarmNoticeDismissed: Flow<Boolean>
+
+    // Son kapanan seansın puan bilgisi ("+25 puan"). Gösterildikten sonra consumePointsFeedback ile silinir.
+    val pointsFeedback: Flow<PointsFeedback?>
+
+    // Gösterilen puan bilgisini siler (aynı kimlikliyse)
+    fun consumePointsFeedback(id: Long)
 
     // Şu anın saat okuması (kalan süreyi hesaplamak için)
     fun now(): ClockReading

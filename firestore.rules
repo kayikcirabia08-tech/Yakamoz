@@ -132,6 +132,137 @@ service cloud.firestore {
         && (!('room' in changed) || isValidRoom(after.room, points));
     }
 
+    // ---------- Puan sistemi ----------
+    // Puanı sunucu hesaplayamaz (Cloud Functions yok). Puanı uygulama önerir, kurallar "bu puan mümkün mü" diye bakar.
+    // Tek güvenilir saat request.time'dır; telefonun saati hiçbir kontrolde kullanılmaz.
+    // Her puan iki dokümanı aynı işlemde değiştirir (seans veya görev + profil) ve iki taraf birbirini kontrol eder.
+
+    // Günlük odak puanı tavanı (10 saat)
+    function dailyFocusCap() {
+      // 600 puan
+      return 600;
+    }
+
+    // Günlük görev puanı tavanı
+    function dailyTaskCap() {
+      // 50 puan (10 görev)
+      return 50;
+    }
+
+    // Görev başına puan
+    function taskReward() {
+      // 5 puan
+      return 5;
+    }
+
+    // Bugünün gün numarası, Türkiye saatine göre (UTC+3, 2016'dan beri yaz saati yok).
+    // 1970-01-01'den beri geçen gün sayısıdır; kullanıcı telefon saatini veya saat dilimini değiştirerek etkileyemez.
+    function today() {
+      // Sunucu saatine 3 saat ekle ve güne böl
+      return math.floor((request.time.toMillis() + 10800000) / 86400000);
+    }
+
+    // Profilin adresi
+    function userPath(uid) {
+      // users/{uid}
+      return /databases/$(database)/documents/users/$(uid);
+    }
+
+    // Seansın adresi
+    function sessionPath(uid, sessionId) {
+      // users/{uid}/sessions/{sessionId}
+      return /databases/$(database)/documents/users/$(uid)/sessions/$(sessionId);
+    }
+
+    // Görevin adresi
+    function itemPath(containerId, itemId) {
+      // containers/{containerId}/items/{itemId}
+      return /databases/$(database)/documents/containers/$(containerId)/items/$(itemId);
+    }
+
+    // Puan yazmasında günlük sayaçlar doğru mu. gain: bu işlemde eklenen odak puanı veya görev puanı.
+    // Gün değiştiyse sayaçlar sıfırdan başlar. İki sayaçtan sadece biri artar, diğeri korunur (veya yeni günde 0 olur).
+    function validDayCounters(before, after, focusGain, taskGain) {
+      // Önceki yazma bugün müydü
+      let sameDay = before.get('pointsDay', -1) == today();
+      // Bugünkü önceki odak puanı
+      let focusBefore = sameDay ? before.get('dayFocusPoints', 0) : 0;
+      // Bugünkü önceki görev puanı
+      let taskBefore = sameDay ? before.get('dayTaskPoints', 0) : 0;
+      // Gün bugün olmalı
+      return after.pointsDay == today()
+        // Odak sayacı tam artış kadar ve tavanın altında
+        && after.dayFocusPoints == focusBefore + focusGain
+        && after.dayFocusPoints <= dailyFocusCap()
+        // Görev sayacı tam artış kadar ve tavanın altında
+        && after.dayTaskPoints == taskBefore + taskGain
+        && after.dayTaskPoints <= dailyTaskCap();
+    }
+
+    // Profil güncellemesi seans başlatma mı: sadece openSession değişir, önceden boştur
+    // ve aynı işlemde o kimlikle, bu istekle oluşturulmuş bir seans vardır.
+    function isSessionStart(uid, before, after) {
+      // Değişen alanlar
+      let changed = after.diff(before).affectedKeys();
+      // Sadece openSession
+      return changed.hasOnly(['openSession'])
+        // Önceden açık seans yok
+        && before.get('openSession', null) == null
+        // Yeni değer metin
+        && after.openSession is string
+        // Aynı işlemde bu seans şimdi oluşturuluyor
+        && getAfter(sessionPath(uid, after.openSession)).data.startedAt == request.time;
+    }
+
+    // Profil güncellemesi seans kapatma mı: açık seans kapanır, toplam puan tam seansın puanı kadar artar.
+    function isSessionClose(uid, before, after) {
+      // Değişen alanlar
+      let changed = after.diff(before).affectedKeys();
+      // Kapatılan seansın kimliği
+      let sessionId = before.get('openSession', null);
+      // Eklenen puan
+      let gain = after.totalPoints - before.get('totalPoints', 0);
+      // Sadece bu alanlar değişebilir
+      return changed.hasOnly(['openSession', 'totalPoints', 'pointsDay', 'dayFocusPoints', 'dayTaskPoints'])
+        // Açık bir seans vardı ve artık yok
+        && sessionId is string
+        && after.get('openSession', null) == null
+        // Puan tam sayı ve azalmıyor
+        && after.totalPoints is int
+        && gain >= 0
+        // Seans aynı işlemde şimdi kapanıyor ve puanı artışa eşit
+        && getAfter(sessionPath(uid, sessionId)).data.endedAt == request.time
+        && getAfter(sessionPath(uid, sessionId)).data.points == gain
+        // Günlük sayaçlar: odak puanı artar
+        && validDayCounters(before, after, gain, 0);
+    }
+
+    // Profil güncellemesi görev puanı mı: tam 5 puan, lastTaskReward ile gösterilen görev
+    // bu işlemde tamamlanıp ilk kez puan almış olmalı.
+    function isTaskReward(uid, before, after) {
+      // Değişen alanlar
+      let changed = after.diff(before).affectedKeys();
+      // Puan alan görevin yeri
+      let reward = after.lastTaskReward;
+      // Sadece bu alanlar değişebilir
+      return changed.hasOnly(['totalPoints', 'pointsDay', 'dayFocusPoints', 'dayTaskPoints', 'lastTaskReward'])
+        // Tam 5 puan
+        && after.totalPoints == before.get('totalPoints', 0) + taskReward()
+        // Görevin yeri iki metinlik bir harita
+        && reward is map
+        && reward.keys().hasOnly(['containerId', 'itemId'])
+        && reward.containerId is string
+        && reward.itemId is string
+        // Görev önceden puan almamıştı
+        && get(itemPath(reward.containerId, reward.itemId)).data.get('pointsAwarded', false) == false
+        // Bu işlemde puan aldı, kullanıcının kendi görevi ve şimdi tamamlandı
+        && getAfter(itemPath(reward.containerId, reward.itemId)).data.pointsAwarded == true
+        && getAfter(itemPath(reward.containerId, reward.itemId)).data.ownerId == uid
+        && getAfter(itemPath(reward.containerId, reward.itemId)).data.doneAt == request.time
+        // Günlük sayaçlar: görev puanı artar
+        && validDayCounters(before, after, 0, taskReward());
+    }
+
     // Kullanıcı profilleri
     match /users/{uid} {
 
@@ -169,15 +300,82 @@ service cloud.firestore {
         // Aynı işlemde bu kodun dokümanı da bu kullanıcı adına yazılıyor olmalı
         && getAfter(/databases/$(database)/documents/friendCodes/$(request.resource.data.friendCode)).data.uid == uid;
 
-      // Güncellemede sadece takma ad, avatar, masa ve oda değişebilir; kilitli eşyalar seçilemez
+      // Güncelleme dört yoldan birine uymalı: profil düzenleme (takma ad, avatar, masa, oda),
+      // seans başlatma, seans kapatma (odak puanı) veya görev puanı. Puan başka hiçbir yolla değişemez.
       allow update: if isSignedIn()
         // Sadece kendi profili
         && request.auth.uid == uid
-        // Değişen alanlar izinli ve geçerli
-        && isValidProfileUpdate(resource.data, request.resource.data);
+        // Dört yoldan biri
+        && (isValidProfileUpdate(resource.data, request.resource.data)
+            || isSessionStart(uid, resource.data, request.resource.data)
+            || isSessionClose(uid, resource.data, request.resource.data)
+            || isTaskReward(uid, resource.data, request.resource.data));
 
       // Profil silinemez
       allow delete: if false;
+
+      // Odak seansları. Başlarken açılır, bitince tek bir kez kapatılır; kapanınca bir daha değişmez.
+      match /sessions/{sessionId} {
+
+        // Sadece sahibi okuyabilir
+        allow read: if isSignedIn() && request.auth.uid == uid;
+
+        // Seans sadece sahibi tarafından, sunucu saatiyle ve profildeki openSession ile aynı işlemde açılır
+        allow create: if isSignedIn()
+          // Kendi seansı
+          && request.auth.uid == uid
+          // Tam olarak bu 6 alan
+          && request.resource.data.keys().hasOnly(['plannedMinutes', 'startedAt', 'endedAt', 'points', 'outcome', 'taskId'])
+          && request.resource.data.keys().hasAll(['plannedMinutes', 'startedAt', 'endedAt', 'points', 'outcome', 'taskId'])
+          // Planlanan süre 5-60 dakika
+          && request.resource.data.plannedMinutes is int
+          && request.resource.data.plannedMinutes >= 5
+          && request.resource.data.plannedMinutes <= 60
+          // Başlangıç sunucu saati
+          && request.resource.data.startedAt == request.time
+          // Henüz bitmedi, puan yok, sonuç yok
+          && request.resource.data.endedAt == null
+          && request.resource.data.points == 0
+          && request.resource.data.outcome == null
+          // Görev kimliği boş veya kısa bir metin
+          && (request.resource.data.taskId == null
+              || (request.resource.data.taskId is string && request.resource.data.taskId.size() <= 128))
+          // Önceden açık seans yoktu ve profil aynı işlemde bu seansı gösteriyor
+          && get(userPath(uid)).data.get('openSession', null) == null
+          && getAfter(userPath(uid)).data.openSession == sessionId;
+
+        // Seans bir kez kapatılır. Puan planlanan süreyi ve sunucu saatine göre gerçekten geçen süreyi aşamaz,
+        // aynı işlemde profilin toplam puanı tam bu puan kadar artmalı.
+        allow update: if isSignedIn()
+          // Kendi seansı
+          && request.auth.uid == uid
+          // Hâlâ açık (kapalı seans değiştirilemez)
+          && resource.data.endedAt == null
+          // Sadece bitiş, puan ve sonuç değişir
+          && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['endedAt', 'points', 'outcome'])
+          // Bitiş sunucu saati
+          && request.resource.data.endedAt == request.time
+          // Sonuç dört değerden biri
+          && request.resource.data.outcome in ['COMPLETED', 'EARLY', 'NOT_WORKED', 'ABANDONED']
+          // Puan sıfır veya pozitif tam sayı
+          && request.resource.data.points is int
+          && request.resource.data.points >= 0
+          // Planlanan süreyi aşamaz
+          && request.resource.data.points <= resource.data.plannedMinutes
+          // Başlangıçtan bu yana gerçekten geçen süreyi aşamaz (1 puan = 60 saniye)
+          && request.resource.data.points * 60 <= (request.time - resource.data.startedAt).seconds()
+          // Erken bitirmede en az 10 dakika gerekir, "çalışmadım" ve yarım kalan seans puan almaz
+          && (request.resource.data.outcome != 'EARLY' || request.resource.data.points == 0 || request.resource.data.points >= 10)
+          && (!(request.resource.data.outcome in ['NOT_WORKED', 'ABANDONED']) || request.resource.data.points == 0)
+          // Profilde açık seans buydu ve aynı işlemde kapandı
+          && get(userPath(uid)).data.get('openSession', null) == sessionId
+          && getAfter(userPath(uid)).data.get('openSession', null) == null
+          // Toplam puan tam bu seansın puanı kadar arttı
+          && getAfter(userPath(uid)).data.totalPoints == get(userPath(uid)).data.get('totalPoints', 0) + request.resource.data.points;
+
+        // Seanslar silinemez (silinip aynı kimlikle yeniden açılamasın)
+        allow delete: if false;
+      }
     }
 
     // Arkadaşlık kodu -> kullanıcı eşlemesi (kodun benzersizliğini sağlar)
@@ -236,9 +434,9 @@ service cloud.firestore {
 
     // Öge dokümanının alanları tam ve geçerli mi (oluşturma ve güncellemede ortak)
     function isValidItem(data) {
-      // Tam olarak bu 10 alan olmalı, fazlası da eksiği de reddedilir
+      // Bu 10 alan ve isteğe bağlı pointsAwarded olabilir, fazlası reddedilir
       return data.keys().hasOnly(['type', 'title', 'content', 'done', 'doneAt', 'dueDate',
-                                  'ownerId', 'visibility', 'createdAt', 'updatedAt'])
+                                  'ownerId', 'visibility', 'createdAt', 'updatedAt', 'pointsAwarded'])
         // Eksik alan kontrolü
         && data.keys().hasAll(['type', 'title', 'content', 'done', 'doneAt', 'dueDate',
                                'ownerId', 'visibility', 'createdAt', 'updatedAt'])
@@ -256,7 +454,31 @@ service cloud.firestore {
         // Son tarih geçerli
         && isValidDueDate(data.dueDate)
         // Görünürlük iki değerden biri
-        && data.visibility in ['PRIVATE', 'GROUP'];
+        && data.visibility in ['PRIVATE', 'GROUP']
+        // Puan alındı mı alanı varsa doğru/yanlış olmalı
+        && data.get('pointsAwarded', false) is bool;
+    }
+
+    // Görevin puan alanı bu yazmada nasıl değişiyor. Puan alanı sadece false'tan true'ya dönebilir (geri alınamaz).
+    // Değişiyorsa: görev bu yazmada tamamlanmalı ve aynı işlemde profil tam 5 puan artıp lastTaskReward bu görevi göstermeli.
+    function isValidRewardChange(containerId, itemId, before, after) {
+      // Önceki değer (alan yoksa false)
+      let was = before.get('pointsAwarded', false);
+      // Yeni değer
+      let now = after.get('pointsAwarded', false);
+      // Değişmediyse sorun yok
+      return was == now
+        // Değiştiyse sadece false'tan true'ya ve şartlarla
+        || (was == false && now == true
+            // Bir görev
+            && after.type == 'TASK'
+            // Bu yazmada tamamlandı
+            && before.done == false
+            && after.done == true
+            // Profil tam 5 puan arttı
+            && getAfter(userPath(request.auth.uid)).data.totalPoints == get(userPath(request.auth.uid)).data.get('totalPoints', 0) + taskReward()
+            // Profil bu görevi gösteriyor
+            && getAfter(userPath(request.auth.uid)).data.lastTaskReward == {'containerId': containerId, 'itemId': itemId});
     }
 
     // Konteynerlar
@@ -319,7 +541,9 @@ service cloud.firestore {
           // Oluşturma zamanı sunucu saati
           && request.resource.data.createdAt == request.time
           // Güncelleme zamanı sunucu saati
-          && request.resource.data.updatedAt == request.time;
+          && request.resource.data.updatedAt == request.time
+          // Yeni görev puan almış olarak oluşturulamaz
+          && request.resource.data.get('pointsAwarded', false) == false;
 
         // Sadece sahibi düzenleyebilir ve tamamlayabilir
         allow update: if isSignedIn()
@@ -329,7 +553,9 @@ service cloud.firestore {
           && resource.data.ownerId == request.auth.uid
           // Sahip, tür ve oluşturma zamanı değişemez
           && request.resource.data.diff(resource.data).affectedKeys()
-               .hasOnly(['title', 'content', 'done', 'doneAt', 'dueDate', 'visibility', 'updatedAt'])
+               .hasOnly(['title', 'content', 'done', 'doneAt', 'dueDate', 'visibility', 'updatedAt', 'pointsAwarded'])
+          // Puan alanı sadece kurala uygun şekilde değişir
+          && isValidRewardChange(containerId, itemId, resource.data, request.resource.data)
           // Alanlar tam ve geçerli
           && isValidItem(request.resource.data)
           // Güncelleme zamanı sunucu saati

@@ -483,4 +483,16 @@
     <!-- New item celebration -->
     <string name="unlock_celebration_title">New item unlocked!</string>
     <string name="unlock_celebration_close">Great</string>
+    <!-- Level up celebration -->
+    <string name="level_up_title">You leveled up!</string>
+    <!-- Points shown when a focus session ends -->
+    <plurals name="focus_points_awarded">
+        <item quantity="one">+%1$d point</item>
+        <item quantity="other">+%1$d points</item>
+    </plurals>
+    <string name="focus_points_capped">You reached today\'s focus point limit.</string>
+    <string name="focus_points_cap_full">Today\'s focus point limit is full, so this session earned no points.</string>
+    <string name="focus_points_too_short">Sessions shorter than 10 minutes earn no points.</string>
+    <string name="focus_points_offline_end">There was no internet connection, so this session could not earn points.</string>
+    <string name="focus_points_offline_start">No internet connection, so this session will not earn points. The timer still works.</string>
 </resources>

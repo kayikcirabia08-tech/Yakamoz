@@ -181,7 +181,9 @@ fun FocusScreen(
             // Açıklamayı kapat
             onDismissExactAlarmNotice = viewModel::onExactAlarmNoticeDismissed,
             // Odaya uzun basma
-            onEditRoom = onEditRoom
+            onEditRoom = onEditRoom,
+            // Puan rozeti gösterildi
+            onPointsFeedbackShown = viewModel::onPointsFeedbackShown
         ),
         // Görünüm ayarları
         modifier = modifier
@@ -240,7 +242,9 @@ class FocusActions(
     // Alarm açıklamasını kapat
     val onDismissExactAlarmNotice: () -> Unit,
     // Odaya uzun basma
-    val onEditRoom: (CustomizationSection) -> Unit
+    val onEditRoom: (CustomizationSection) -> Unit,
+    // Puan rozeti gösterildi
+    val onPointsFeedbackShown: (Long) -> Unit
 )
 
 // Ekranın içeriği (ViewModel'den bağımsız, önizlenebilir)
@@ -370,6 +374,18 @@ private fun FocusContent(
                     onClose = null
                 )
             }
+            // Seans açılamadıysa (internet yok) bu odak puan almayacak
+            if (timer.pointsBlocked && timer.phase == FocusPhase.FOCUS && timer.status != FocusStatus.READY) {
+                // Bilgi kartı (buton yok)
+                NoticeCard(
+                    // Metin
+                    text = stringResource(R.string.focus_points_offline_start),
+                    // Ayar yok
+                    onAction = null,
+                    // Kapatma yok (odak bitince kendiliğinden kaybolur)
+                    onClose = null
+                )
+            }
             // Tam vaktinde alarm açıklaması
             if (showExactAlarmNotice) {
                 // Not kartı
@@ -394,7 +410,12 @@ private fun FocusContent(
                     if (duration <= 0L) 1f else FocusTimerRules.remainingMillis(timer, state.settings, now()).toFloat() / duration
                 },
                 // Halkanın merkezi
-                onRingPositioned = { center -> ringCenter.value = center }
+                onRingPositioned = { center -> ringCenter.value = center },
+                // Halkanın üstünde beliren puan rozeti
+                pointsBadge = {
+                    // Rozet
+                    PointsBadge(feedback = state.pointsFeedback, onShown = actions.onPointsFeedbackShown)
+                }
             ) {
                 // Kayıt okunmadan butonlar gösterilmez (yanlış durum bir an görünmesin)
                 if (state.loaded) {
@@ -484,6 +505,8 @@ private fun TimerCard(
     remainingFraction: () -> Float,
     // Halkanın merkezi bildirilir (kutlama için)
     onRingPositioned: (Offset) -> Unit,
+    // Halkanın üst kısmında beliren puan rozeti
+    pointsBadge: @Composable () -> Unit,
     // Kartın altındaki butonlar
     controls: @Composable () -> Unit
 ) {
@@ -524,69 +547,74 @@ private fun TimerCard(
             )
             // Döngüdeki sıra
             CycleDots(completed = timer.completedInCycle)
-            // Halka ve ortasındaki yazılar
-            Box(
-                // Halkanın boyutu
-                modifier = Modifier
-                    // Kare
-                    .size(RING_SIZE)
-                    // Merkezini bildir
-                    .onGloballyPositioned { coordinates -> onRingPositioned(coordinates.boundsInRoot().center) }
-                    // Ekran okuyucu: içindeki yazılar yerine tek cümle "Odak, 18:42 kaldı"
-                    .clearAndSetSemantics { contentDescription = ringDescription },
-                // Ortala
-                contentAlignment = Alignment.Center
-            ) {
-                // Halka
-                FocusRing(
-                    // Dönem
-                    phase = timer.phase,
-                    // Kalan oran
-                    remainingFraction = remainingFraction,
-                    // Çalışıyor mu
-                    running = timer.status == FocusStatus.RUNNING,
-                    // Kalan saniye
-                    secondsLeft = remainingMillis / MILLIS_PER_SECOND,
-                    // Tüm alan
-                    modifier = Modifier.fillMaxSize()
-                )
-                // Ortadaki yazılar
-                Column(
-                    // Halkanın içinde kalsın
-                    modifier = Modifier.padding(horizontal = spacing.extraLarge),
+            // Halka ve üstünde beliren puan rozeti
+            Box(contentAlignment = Alignment.TopCenter) {
+                // Halka ve ortasındaki yazılar
+                Box(
+                    // Halkanın boyutu
+                    modifier = Modifier
+                        // Kare
+                        .size(RING_SIZE)
+                        // Merkezini bildir
+                        .onGloballyPositioned { coordinates -> onRingPositioned(coordinates.boundsInRoot().center) }
+                        // Ekran okuyucu: içindeki yazılar yerine tek cümle "Odak, 18:42 kaldı"
+                        .clearAndSetSemantics { contentDescription = ringDescription },
                     // Ortala
-                    horizontalAlignment = Alignment.CenterHorizontally
+                    contentAlignment = Alignment.Center
                 ) {
-                    // Kalan süre
-                    Text(
-                        // "18:42"
-                        text = clock,
-                        // Büyük rakamlar
-                        style = MaterialTheme.typography.displayLarge,
-                        // Kart üstü yazı rengi
-                        color = MaterialTheme.colorScheme.onSurface
+                    // Halka
+                    FocusRing(
+                        // Dönem
+                        phase = timer.phase,
+                        // Kalan oran
+                        remainingFraction = remainingFraction,
+                        // Çalışıyor mu
+                        running = timer.status == FocusStatus.RUNNING,
+                        // Kalan saniye
+                        secondsLeft = remainingMillis / MILLIS_PER_SECOND,
+                        // Tüm alan
+                        modifier = Modifier.fillMaxSize()
                     )
-                    // Odakta seçili görev
-                    val task = timer.task
-                    // Görev varsa ve odaktaysa
-                    if (task != null && timer.phase == FocusPhase.FOCUS) {
-                        // "Şu an: ..."
+                    // Ortadaki yazılar
+                    Column(
+                        // Halkanın içinde kalsın
+                        modifier = Modifier.padding(horizontal = spacing.extraLarge),
+                        // Ortala
+                        horizontalAlignment = Alignment.CenterHorizontally
+                    ) {
+                        // Kalan süre
                         Text(
-                            // Metin
-                            text = stringResource(R.string.focus_current_task, task.title),
-                            // Gövde stili
-                            style = MaterialTheme.typography.bodyMedium,
-                            // İkincil yazı rengi
-                            color = MaterialTheme.colorScheme.onSurfaceVariant,
-                            // Ortalı
-                            textAlign = TextAlign.Center,
-                            // En fazla iki satır
-                            maxLines = 2,
-                            // Taşarsa üç nokta
-                            overflow = TextOverflow.Ellipsis
+                            // "18:42"
+                            text = clock,
+                            // Büyük rakamlar
+                            style = MaterialTheme.typography.displayLarge,
+                            // Kart üstü yazı rengi
+                            color = MaterialTheme.colorScheme.onSurface
                         )
+                        // Odakta seçili görev
+                        val task = timer.task
+                        // Görev varsa ve odaktaysa
+                        if (task != null && timer.phase == FocusPhase.FOCUS) {
+                            // "Şu an: ..."
+                            Text(
+                                // Metin
+                                text = stringResource(R.string.focus_current_task, task.title),
+                                // Gövde stili
+                                style = MaterialTheme.typography.bodyMedium,
+                                // İkincil yazı rengi
+                                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                // Ortalı
+                                textAlign = TextAlign.Center,
+                                // En fazla iki satır
+                                maxLines = 2,
+                                // Taşarsa üç nokta
+                                overflow = TextOverflow.Ellipsis
+                            )
+                        }
                     }
                 }
+                // Puan rozeti halkanın üst kısmında
+                pointsBadge()
             }
             // Halka ile butonlar arası boşluk
             Spacer(modifier = Modifier.height(spacing.small))
@@ -911,8 +939,8 @@ private fun ReportCard(
 private fun NoticeCard(
     // Metin
     text: String,
-    // "Ayarları aç"
-    onAction: () -> Unit,
+    // "Ayarları aç" (null ise gösterilmez)
+    onAction: (() -> Unit)?,
     // "Kapat" (null ise gösterilmez)
     onClose: (() -> Unit)?
 ) {
@@ -951,9 +979,12 @@ private fun NoticeCard(
                     }
                 }
                 // "Ayarları aç"
-                TextButton(onClick = onAction) {
-                    // Yazı
-                    Text(text = stringResource(R.string.focus_open_settings))
+                if (onAction != null) {
+                    // Buton
+                    TextButton(onClick = onAction) {
+                        // Yazı
+                        Text(text = stringResource(R.string.focus_open_settings))
+                    }
                 }
             }
         }

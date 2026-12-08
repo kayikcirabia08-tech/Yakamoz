@@ -46,7 +46,7 @@ fun ContainersScreen(
     // Odaya uzun basınca "Odamı düzenle" ekranını açar (basılan yere göre bölümle)
     onEditRoom: (CustomizationSection) -> Unit,
     // Avatarın hali (odak sayacı çalışıyorsa çalışma veya dinlenme)
-    avatarMood: AvatarMood = AvatarMood.IDLE,
+    avatarMood: AvatarMood,
     // Kişisel alan kartına basılınca çağrılır
     onOpenPersonalContainer: () -> Unit,
     // Dışarıdan verilebilecek görünüm ayarları
@@ -96,7 +96,7 @@ private fun ContainersContent(
     // Odaya uzun basınca "Odamı düzenle" ekranını açar
     onEditRoom: (CustomizationSection) -> Unit,
     // Avatarın hali (odak sayacı çalışıyorsa çalışma veya dinlenme)
-    avatarMood: AvatarMood = AvatarMood.IDLE,
+    avatarMood: AvatarMood,
     // Kartın özeti (henüz hesaplanmadıysa null)
     summary: PersonalSpaceSummary?,
     // Kişisel alan kartına basılınca çağrılır
@@ -290,6 +290,8 @@ private fun ContainersScreenPreview() {
             ),
             // Uzun basma
             onEditRoom = {},
+            // Avatar boşta
+            avatarMood = AvatarMood.IDLE,
             // Örnek özet
             summary = PersonalSpaceSummary(progress = TodayProgress(done = 2, total = 5), nextTask = null),
             // Kart dokunuşu

@@ -65,7 +65,7 @@ fun PersonalSpaceCard(
     // Odaya uzun basınca "Odamı düzenle" ekranını açar
     onEditRoom: (CustomizationSection) -> Unit,
     // Avatarın hali (odak sayacı çalışıyorsa çalışma veya dinlenme)
-    avatarMood: AvatarMood = AvatarMood.IDLE,
+    avatarMood: AvatarMood,
     // Dışarıdan verilebilecek görünüm ayarları
     modifier: Modifier = Modifier
 ) {

@@ -45,6 +45,8 @@ import com.rabis.yakamoz.core.scene.ThemeScene
 import com.rabis.yakamoz.core.scene.rememberSceneTime
 import com.rabis.yakamoz.core.util.rememberAnimationsEnabled
 import com.rabis.yakamoz.domain.model.UserProfile
+import com.rabis.yakamoz.feature.profile.LevelUpCelebration
+import com.rabis.yakamoz.feature.room.UnlockCelebration
 
 // Oturum açıldıktan sonraki ana iskelet: üstte seçili sekmenin içeriği, altta navigasyon çubuğu.
 @Composable
@@ -62,6 +64,13 @@ fun MainScreen(
     val showProfileBadge by viewModel.showProfileBadge.collectAsStateWithLifecycle()
     // Avatarın hali (odak sayacına göre)
     val avatarMood by viewModel.avatarMood.collectAsStateWithLifecycle()
+    // Bekleyen kutlamalar
+    val celebrations by viewModel.celebrations.collectAsStateWithLifecycle()
+    // Toplam puan değişince (seans, görev) kutlama gerekip gerekmediğine bak; profil zaten canlı dinleniyor
+    LaunchedEffect(profile.uid, profile.totalPoints) {
+        // Puanı bildir
+        viewModel.onPointsObserved(profile.uid, profile.totalPoints)
+    }
     // Bildirimden gelindiyse Odak sekmesini aç
     LaunchedEffect(openFocusRequest) {
         // İstek varsa
@@ -114,6 +123,36 @@ fun MainScreen(
                         // Bu boşluklar kullanıldı, iç ekranlar aynı boşluğu ikinci kez eklemesin
                         .consumeWindowInsets(innerPadding)
                 )
+            }
+            // Sıradaki kutlama her şeyin üstünde (hangi sekmede olursa olsun)
+            when (val celebration = celebrations.firstOrNull()) {
+                // Seviye atlama
+                is PointsCelebration.LevelUp -> LevelUpCelebration(
+                    // Element
+                    element = profile.element,
+                    // Yeni seviye
+                    level = celebration.level,
+                    // Kapat
+                    onDismiss = viewModel::onCelebrationDismissed
+                )
+                // Yeni eşyalar
+                is PointsCelebration.Unlocks -> UnlockCelebration(
+                    // Element
+                    element = profile.element,
+                    // Açılan eşyalar
+                    unlocked = celebration.items,
+                    // "Odamı düzenle": kapat ve ilk eşyanın bölümüyle editörü aç
+                    onOpenEditor = {
+                        // Kutlamayı kapat
+                        viewModel.onCelebrationDismissed()
+                        // Editörü aç
+                        navController.navigate(RoomEditorRoute(section = celebration.items.first().first.section.name))
+                    },
+                    // Kapat
+                    onDismiss = viewModel::onCelebrationDismissed
+                )
+                // Kutlama yok
+                null -> Unit
             }
         }
     }

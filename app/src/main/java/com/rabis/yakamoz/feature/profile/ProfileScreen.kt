@@ -4,6 +4,9 @@ import android.content.ClipData
 import android.os.Build
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.Crossfade
+import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.animation.core.snap
+import androidx.compose.animation.core.tween
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -64,6 +67,7 @@ import com.rabis.yakamoz.domain.model.Avatar
 import com.rabis.yakamoz.domain.model.CustomizationSection
 import com.rabis.yakamoz.domain.model.DeskSetup
 import com.rabis.yakamoz.domain.model.LevelProgress
+import com.rabis.yakamoz.core.util.rememberAnimationsEnabled
 import com.rabis.yakamoz.domain.model.RoomSetup
 import com.rabis.yakamoz.core.avatar.ElementSpirit
 import com.rabis.yakamoz.core.avatar.SPIRIT_HEIGHT_RATIO
@@ -266,6 +270,17 @@ private fun AvatarLevelCard(
     val spacing = YakamozTheme.spacing
     // Seviye ilerlemesi (puandan hesaplanır, okuma yok)
     val progress = remember(profile.totalPoints) { LevelProgress.fromPoints(profile.totalPoints) }
+    // Telefonda animasyonlar açık mı
+    val animated = rememberAnimationsEnabled()
+    // Çubuğun doluluğu: puan değişince (profil canlı dinlendiği için anında) yeni değere yumuşakça kayar
+    val barFraction by animateFloatAsState(
+        // Hedef doluluk
+        targetValue = progress.fraction,
+        // Animasyonlar açıksa kısa kayma, kapalıysa anında
+        animationSpec = if (animated) tween(LEVEL_BAR_ANIMATION_MILLIS) else snap(),
+        // Android Studio animasyon aracında görünen ad
+        label = "levelBar"
+    )
     // Büyük bento kart
     Card(
         // Kart ekran genişliğini kaplasın
@@ -311,7 +326,7 @@ private fun AvatarLevelCard(
             // Seviye çubuğu
             LinearProgressIndicator(
                 // Bu seviyedeki ilerleme
-                progress = { progress.fraction },
+                progress = { barFraction },
                 // Tam genişlik
                 modifier = Modifier.fillMaxWidth(),
                 // Doluluk ana renkte
@@ -686,3 +701,6 @@ private fun ProfileContentPreview() {
         )
     }
 }
+
+// Seviye çubuğunun yeni değere kayma süresi (milisaniye)
+private const val LEVEL_BAR_ANIMATION_MILLIS = 800

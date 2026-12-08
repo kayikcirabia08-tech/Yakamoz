@@ -486,4 +486,16 @@
     <!-- Yeni eşya kutlaması -->
     <string name="unlock_celebration_title">Yeni eşya açıldı!</string>
     <string name="unlock_celebration_close">Harika</string>
+    <!-- Seviye atlama kutlaması -->
+    <string name="level_up_title">Seviye atladın!</string>
+    <!-- Odak bitince puan bilgisi -->
+    <plurals name="focus_points_awarded">
+        <item quantity="one">+%1$d puan</item>
+        <item quantity="other">+%1$d puan</item>
+    </plurals>
+    <string name="focus_points_capped">Bugünkü odak puanı sınırına ulaştın.</string>
+    <string name="focus_points_cap_full">Bugünkü odak puanı sınırı dolu, bu seans puan almadı.</string>
+    <string name="focus_points_too_short">10 dakikadan kısa seanslar puan almaz.</string>
+    <string name="focus_points_offline_end">İnternet bağlantısı olmadığı için bu seans puan alamadı.</string>
+    <string name="focus_points_offline_start">İnternet bağlantısı yok, bu seans puan almayacak. Sayaç yine de çalışır.</string>
 </resources>

@@ -112,7 +112,11 @@ object FocusTimerRules {
                 // Doğal olarak bitti
                 completed = true,
                 // Henüz cevaplanmadı
-                worked = null
+                worked = null,
+                // Firestore'daki seans
+                sessionId = timer.sessionId,
+                // Seansın açıldığı an
+                sessionOpenedAt = timer.sessionOpenedAt
             )
             // Önceki cevapsız rapor varsa cevapsız olarak sakla, yenisi beklesin
             val stored = timer.pendingReport?.let { timer.storedReports.plusCapped(it) } ?: timer.storedReports
@@ -158,7 +162,11 @@ object FocusTimerRules {
             // Tamamlanmadı
             completed = false,
             // Sorulmadı
-            worked = null
+            worked = null,
+            // Firestore'daki seans
+            sessionId = timer.sessionId,
+            // Seansın açıldığı an
+            sessionOpenedAt = timer.sessionOpenedAt
         )
         // Aynı odak tekrar hazır, döngü ilerlemez
         return readyFor(FocusPhase.FOCUS, timer).copy(storedReports = timer.storedReports.plusCapped(report))
@@ -181,6 +189,22 @@ object FocusTimerRules {
         // Cevaplı raporu sakla, bekleyeni temizle
         return timer.copy(pendingReport = null, storedReports = timer.storedReports.plusCapped(pending.copy(worked = worked)))
     }
+
+    // Firestore'da açılan seansı, hâlâ süren aynı odağa bağlar (başlangıç anı eşleşmeli).
+    // Odak bu arada bittiyse değişiklik olmaz; açık kalan seans sonraki başlatmada puansız kapatılır.
+    fun attachSession(timer: FocusTimer, startedAtEpochMillis: Long, sessionId: String, openedAt: ClockReading): FocusTimer =
+        // Aynı odak hâlâ sürüyorsa bağla
+        if (isSameFocus(timer, startedAtEpochMillis)) timer.copy(sessionId = sessionId, sessionOpenedAt = openedAt) else timer
+
+    // Seans açılamadıysa odağı "puan almayacak" diye işaretler
+    fun blockPoints(timer: FocusTimer, startedAtEpochMillis: Long): FocusTimer =
+        // Aynı odak hâlâ sürüyorsa işaretle
+        if (isSameFocus(timer, startedAtEpochMillis)) timer.copy(pointsBlocked = true) else timer
+
+    // Sayaç, verilen anda başlayan odağı mı gösteriyor (çalışıyor veya duraklatılmış)
+    private fun isSameFocus(timer: FocusTimer, startedAtEpochMillis: Long): Boolean =
+        // Odakta, hazır değil ve başlangıç anı aynı
+        timer.phase == FocusPhase.FOCUS && timer.status != FocusStatus.READY && timer.startedAtEpochMillis == startedAtEpochMillis
 
     // Görevi seçer veya seçimi kaldırır (sadece odak çalışmıyorken)
     fun selectTask(timer: FocusTimer, task: FocusTask?): FocusTimer =
@@ -208,7 +232,13 @@ object FocusTimerRules {
         // Kalan süre yok
         pausedRemainingMillis = 0L,
         // Başlangıç yok
-        startedAtEpochMillis = null
+        startedAtEpochMillis = null,
+        // Seans yok
+        sessionId = null,
+        // Seansın açılış anı yok
+        sessionOpenedAt = null,
+        // Puan engeli yok
+        pointsBlocked = false
     )
 
     // Rapor listesine ekler, en fazla MAX_STORED_REPORTS tane tutar (en eskiler düşer)
