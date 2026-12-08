@@ -17,10 +17,19 @@ data class UserProfile(
     val totalPoints: Long,
     // Son 30 günün aktif puanı
     val activePoints: Long,
-    // Avatar (element ruhu). Alanı olmayan eski profillerde varsayılan avatar.
+    // Avatar (element ruhu). Alanı olmayan eski profillerde varsayılan avatar, kilitli aksesuar aksesuarsız gösterilir.
     val avatar: Avatar,
+    // Masa eşyaları (puana göre çözülmüş: kayıt yoksa açık eşyalar kendiliğinden gelir)
+    val desk: DeskSetup,
+    // Oda eşyaları ve duvar rengi (puana göre çözülmüş)
+    val room: RoomSetup,
     // Profil fotoğrafı her değiştiğinde artan sayı (önbelleği yenilemek için)
     val avatarVersion: Long,
     // Profilin oluşturulma anı (milisaniye). Sunucu saati henüz gelmediyse null olabilir.
     val createdAtMillis: Long?
-)
+) {
+    // Avatar, masa ve oda seçimleri bir arada (odayı çizmek ve düzenlemek için)
+    val customization: Customization
+        // Üç alanı birleştir
+        get() = Customization(avatar = avatar, desk = desk, room = room)
+}

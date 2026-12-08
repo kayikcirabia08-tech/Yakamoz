@@ -36,6 +36,7 @@ import androidx.navigation.compose.currentBackStackEntryAsState
 import androidx.navigation.compose.rememberNavController
 import com.rabis.yakamoz.R
 import com.rabis.yakamoz.core.navigation.MainNavHost
+import com.rabis.yakamoz.core.navigation.RoomEditorRoute
 import com.rabis.yakamoz.core.navigation.TopLevelTab
 import com.rabis.yakamoz.core.navigation.navigateToTab
 import com.rabis.yakamoz.core.scene.LocalSceneTime
@@ -118,6 +119,8 @@ private fun YakamozBottomBar(
     val backStackEntry by navController.currentBackStackEntryAsState()
     // Açık ekranın tanımı
     val currentDestination = backStackEntry?.destination
+    // "Odamı düzenle" ekranı açıkken çubuk gizlenir (ekranın altında kendi kaydet butonu var)
+    if (currentDestination?.hasRoute(RoomEditorRoute::class) == true) return
     // Çubuğun kendisi
     NavigationBar(
         // Çubuğun zemini, temanın standart kart tonu

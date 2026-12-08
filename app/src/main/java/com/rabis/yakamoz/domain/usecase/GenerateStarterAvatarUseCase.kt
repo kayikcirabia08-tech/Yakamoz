@@ -9,8 +9,7 @@ import javax.inject.Inject
 import kotlin.random.Random
 
 // Yeni profiller için rastgele ama sevimli bir başlangıç avatarı seçer.
-// Tüm seçenekler birbiriyle uyumlu çizilir, bu yüzden her kombinasyon sevimli görünür.
-// İleride seviyeyle açılacak aksesuarlar eklendiğinde bu listeye girmez.
+// Ton, göz ve ifade rastgeledir; aksesuarlar puanla açıldığı için yeni profilde (0 puan) aksesuar yoktur.
 class GenerateStarterAvatarUseCase @Inject constructor() {
 
     // Sınıf bir fonksiyon gibi çağrılabilsin diye "invoke" kullanılır. Rastgelelik dışarıdan verilebilir (test için).
@@ -21,28 +20,7 @@ class GenerateStarterAvatarUseCase @Inject constructor() {
         eyes = AvatarEyes.entries.random(random),
         // Rastgele ifade
         expression = AvatarExpression.entries.random(random),
-        // Başlangıç aksesuarlarından biri
-        accessory = STARTER_ACCESSORIES.random(random)
+        // Aksesuarsız (kurallar da 0 puanda sadece bunu kabul eder)
+        accessory = AvatarAccessory.NONE
     )
-
-    // Sınıfa ait sabit değerler
-    private companion object {
-        // Yeni profilde çıkabilecek aksesuarlar (aksesuarsız gelme şansı daha yüksek olsun diye NONE iki kez var)
-        val STARTER_ACCESSORIES = listOf(
-            // Aksesuarsız
-            AvatarAccessory.NONE,
-            // Aksesuarsız
-            AvatarAccessory.NONE,
-            // Yaprak
-            AvatarAccessory.LEAF,
-            // Fiyonk
-            AvatarAccessory.BOW,
-            // Yıldız
-            AvatarAccessory.STAR,
-            // Gözlük
-            AvatarAccessory.GLASSES,
-            // Kulaklık
-            AvatarAccessory.HEADPHONES
-        )
-    }
 }

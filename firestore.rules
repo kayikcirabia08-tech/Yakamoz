@@ -37,9 +37,17 @@ service cloud.firestore {
         && code.matches('^[ABCDEFGHJKMNPQRSTUVWXYZ2-9]{6}$');
     }
 
+    // Seçenek açık mı: metin olmalı, eşik tablosunda bulunmalı ve eşiği kullanıcının puanını geçmemeli.
+    // Puan harcanmaz; eşik geçilince seçenek kalıcı olarak açılır.
+    function isUnlocked(costs, value, points) {
+      // Tablodaki seçenek ve eşiği puandan büyük değil
+      return value is string && value in costs && costs[value] <= points;
+    }
+
     // Avatar geçerli mi: tam olarak dört alanlı bir harita ve her alan kendi izinli seçenek listesinden.
-    // Listeler uygulamadaki Avatar.kt enum adlarıyla aynı olmalı. Yeni seçenek eklenince burası da güncellenir.
-    function isValidAvatar(avatar) {
+    // Ton, göz ve ifade baştan açıktır; aksesuar puanla açılır.
+    // Listeler ve eşikler uygulamadaki Avatar.kt ile aynı olmalı. Yeni seçenek eklenince burası da güncellenir.
+    function isValidAvatar(avatar, points) {
       // Harita olmalı
       return avatar is map
         // Fazla alan yok
@@ -52,8 +60,76 @@ service cloud.firestore {
         && avatar.eyes in ['ROUND', 'SPARKLE', 'HAPPY']
         // Yüz ifadesi
         && avatar.expression in ['SMILE', 'GRIN', 'CALM']
-        // Aksesuar
-        && avatar.accessory in ['NONE', 'LEAF', 'BOW', 'STAR', 'GLASSES', 'HEADPHONES'];
+        // Aksesuar açık olmalı
+        && isUnlocked({'NONE': 0, 'GLASSES': 40, 'HEADPHONES': 150, 'LEAF': 400, 'BOW': 1000, 'STAR': 2500},
+                      avatar.accessory, points);
+    }
+
+    // Masa geçerli mi: tam olarak altı yuvalı bir harita ve her yuvadaki eşya açık.
+    // Eşikler uygulamadaki DeskSetup.kt ile aynı olmalı.
+    function isValidDesk(desk, points) {
+      // Harita olmalı
+      return desk is map
+        // Fazla yuva yok
+        && desk.keys().hasOnly(['lamp', 'plant', 'books', 'mug', 'clock', 'deco'])
+        // Eksik yuva yok
+        && desk.keys().hasAll(['lamp', 'plant', 'books', 'mug', 'clock', 'deco'])
+        // Lamba
+        && isUnlocked({'NONE': 0, 'CLASSIC': 30, 'MOON': 1600}, desk.lamp, points)
+        // Bitki
+        && isUnlocked({'NONE': 0, 'POT': 60, 'CACTUS': 700}, desk.plant, points)
+        // Kitaplar
+        && isUnlocked({'NONE': 0, 'STACK': 100}, desk.books, points)
+        // Kupa
+        && isUnlocked({'NONE': 0, 'TEA': 200}, desk.mug, points)
+        // Saat
+        && isUnlocked({'NONE': 0, 'CLOCK': 450}, desk.clock, points)
+        // Süs
+        && isUnlocked({'NONE': 0, 'CANDLE': 1200, 'GLOBE': 2000, 'CRYSTAL': 4500}, desk.deco, points);
+    }
+
+    // Oda geçerli mi: tam olarak altı yuvalı bir harita ve her yuvadaki eşya açık.
+    // Eşikler uygulamadaki RoomSetup.kt ile aynı olmalı.
+    function isValidRoom(room, points) {
+      // Harita olmalı
+      return room is map
+        // Fazla yuva yok
+        && room.keys().hasOnly(['wall', 'rug', 'wallArt', 'shelf', 'cornerPlant', 'lights'])
+        // Eksik yuva yok
+        && room.keys().hasAll(['wall', 'rug', 'wallArt', 'shelf', 'cornerPlant', 'lights'])
+        // Duvar rengi
+        && isUnlocked({'THEME': 0, 'WARM': 250, 'COOL': 900, 'DEEP': 3000}, room.wall, points)
+        // Halı
+        && isUnlocked({'NONE': 0, 'ROUND': 80, 'STARRY': 1400}, room.rug, points)
+        // Duvar süsü
+        && isUnlocked({'NONE': 0, 'PAINTING': 160, 'POSTER': 600}, room.wallArt, points)
+        // Raf
+        && isUnlocked({'NONE': 0, 'WALL_SHELF': 350, 'BOOKCASE': 2400}, room.shelf, points)
+        // Köşe bitkisi
+        && isUnlocked({'NONE': 0, 'PLANT': 3500}, room.cornerPlant, points)
+        // Işıklar
+        && isUnlocked({'NONE': 0, 'STRING': 6000}, room.lights, points);
+    }
+
+    // Profil güncellemesi geçerli mi. Sadece nick, avatar, desk ve room değişebilir.
+    // Her alan sadece değişiyorsa doğrulanır: böylece avatar, desk veya room alanı olmayan eski profiller
+    // diğer alanlarını değiştirmeye devam edebilir. Kilitler dokümandaki mevcut toplam puana göre kontrol edilir;
+    // puan güncellemede değiştirilemediği için kullanıcı kendi puanını yükseltip kilit açamaz.
+    function isValidProfileUpdate(before, after) {
+      // Değişen alanlar
+      let changed = after.diff(before).affectedKeys();
+      // Kullanıcının mevcut toplam puanı (alan yoksa 0)
+      let points = before.get('totalPoints', 0);
+      // Değişen alanlar sadece bunlar olabilir (element, puanlar ve kod değiştirilemez)
+      return changed.hasOnly(['nick', 'avatar', 'desk', 'room'])
+        // Takma ad değiştiyse yeni takma ad kurallara uygun olmalı
+        && (!('nick' in changed) || isValidNick(after.nick))
+        // Avatar eklendi veya değiştiyse geçerli ve açık seçeneklerden oluşmalı (silinirse reddedilir)
+        && (!('avatar' in changed) || isValidAvatar(after.avatar, points))
+        // Masa eklendi veya değiştiyse her eşya açık olmalı
+        && (!('desk' in changed) || isValidDesk(after.desk, points))
+        // Oda eklendi veya değiştiyse her eşya açık olmalı
+        && (!('room' in changed) || isValidRoom(after.room, points));
     }
 
     // Kullanıcı profilleri
@@ -86,26 +162,19 @@ service cloud.firestore {
         && request.resource.data.activePoints == 0
         // Profil fotoğrafı yok
         && request.resource.data.avatarVersion == 0
-        // Başlangıç avatarı geçerli seçeneklerden oluşuyor
-        && isValidAvatar(request.resource.data.avatar)
+        // Başlangıç avatarı geçerli seçeneklerden oluşuyor (puan 0 olduğu için aksesuar sadece NONE olabilir)
+        && isValidAvatar(request.resource.data.avatar, 0)
         // Oluşturma zamanı sunucu saati olmalı (istemci saati kabul edilmez)
         && request.resource.data.createdAt == request.time
         // Aynı işlemde bu kodun dokümanı da bu kullanıcı adına yazılıyor olmalı
         && getAfter(/databases/$(database)/documents/friendCodes/$(request.resource.data.friendCode)).data.uid == uid;
 
-      // Güncellemede sadece takma ad ve avatar değişebilir. Her alan sadece değişiyorsa doğrulanır:
-      // böylece avatar alanı olmayan eski profiller takma adlarını değiştirmeye devam edebilir.
+      // Güncellemede sadece takma ad, avatar, masa ve oda değişebilir; kilitli eşyalar seçilemez
       allow update: if isSignedIn()
         // Sadece kendi profili
         && request.auth.uid == uid
-        // Değişen alanlar sadece nick ve avatar olabilir (element, puanlar ve kod değiştirilemez)
-        && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['nick', 'avatar'])
-        // Takma ad değiştiyse yeni takma ad kurallara uygun olmalı
-        && (!('nick' in request.resource.data.diff(resource.data).affectedKeys())
-            || isValidNick(request.resource.data.nick))
-        // Avatar eklendi veya değiştiyse geçerli seçeneklerden oluşmalı (avatar silinemez: silinirse isValidAvatar reddeder)
-        && (!('avatar' in request.resource.data.diff(resource.data).affectedKeys())
-            || isValidAvatar(request.resource.data.avatar));
+        // Değişen alanlar izinli ve geçerli
+        && isValidProfileUpdate(resource.data, request.resource.data);
 
       // Profil silinemez
       allow delete: if false;

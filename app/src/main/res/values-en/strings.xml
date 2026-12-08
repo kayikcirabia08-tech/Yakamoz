@@ -305,4 +305,125 @@
         <item quantity="one">%d day overdue</item>
         <item quantity="other">%d days overdue</item>
     </plurals>
+
+    <!-- Levels -->
+    <string name="level_fire_1">Spark</string>
+    <string name="level_fire_2">Ember</string>
+    <string name="level_fire_3">Flame</string>
+    <string name="level_fire_4">Hearth</string>
+    <string name="level_fire_5">Volcano</string>
+    <string name="level_water_1">Droplet</string>
+    <string name="level_water_2">Spring</string>
+    <string name="level_water_3">Brook</string>
+    <string name="level_water_4">River</string>
+    <string name="level_water_5">Sea</string>
+    <string name="level_earth_1">Seed</string>
+    <string name="level_earth_2">Sprout</string>
+    <string name="level_earth_3">Sapling</string>
+    <string name="level_earth_4">Tree</string>
+    <string name="level_earth_5">Plane Tree</string>
+    <string name="level_air_1">Whiff</string>
+    <string name="level_air_2">Breeze</string>
+    <string name="level_air_3">Wind</string>
+    <string name="level_air_4">Gale</string>
+    <string name="level_air_5">Storm</string>
+    <string name="profile_level_title">%1$s · Level %2$d</string>
+    <plurals name="profile_level_to_next">
+        <item quantity="one">%d point to the next level</item>
+        <item quantity="other">%d points to the next level</item>
+    </plurals>
+    <string name="profile_level_max">You\'re at the top level</string>
+
+    <!-- Edit my room -->
+    <string name="room_edit_action">Edit my room</string>
+    <string name="room_editor_title">Edit my room</string>
+    <string name="room_editor_section_avatar">Avatar</string>
+    <string name="room_editor_section_desk">Desk</string>
+    <string name="room_editor_section_room">Room</string>
+    <plurals name="room_editor_points_now">
+        <item quantity="one">You have %d point</item>
+        <item quantity="other">You have %d points</item>
+    </plurals>
+    <string name="room_editor_desk_hint">Your desk goes with you to every room.</string>
+    <string name="room_editor_room_hint">Room items only appear in your personal room.</string>
+    <plurals name="room_editor_cost">
+        <item quantity="one">%d point</item>
+        <item quantity="other">%d points</item>
+    </plurals>
+    <plurals name="room_editor_unlocks_at">
+        <item quantity="one">Unlocks at %d point</item>
+        <item quantity="other">Unlocks at %d points</item>
+    </plurals>
+    <string name="room_editor_selected">Selected</string>
+    <string name="room_editor_locked">Locked</string>
+    <string name="room_editor_save">Save</string>
+    <string name="room_editor_save_error">Couldn\'t save your changes. Check your internet connection and try again.</string>
+    <string name="room_editor_discard_title">Discard changes?</string>
+    <string name="room_editor_discard_body">Your choices will be lost.</string>
+    <string name="room_editor_discard_confirm">Leave without saving</string>
+    <string name="room_editor_discard_dismiss">Keep editing</string>
+    <string name="room_option_none">None</string>
+
+    <!-- Avatar options -->
+    <string name="avatar_slot_tone">Color tone</string>
+    <string name="avatar_slot_eyes">Eyes</string>
+    <string name="avatar_slot_expression">Expression</string>
+    <string name="avatar_slot_accessory">Accessory</string>
+    <string name="avatar_tone_soft">Soft</string>
+    <string name="avatar_tone_bright">Bright</string>
+    <string name="avatar_tone_deep">Deep</string>
+    <string name="avatar_tone_pastel">Pastel</string>
+    <string name="avatar_eyes_round">Round</string>
+    <string name="avatar_eyes_sparkle">Sparkly</string>
+    <string name="avatar_eyes_happy">Happy</string>
+    <string name="avatar_expression_smile">Smile</string>
+    <string name="avatar_expression_grin">Grin</string>
+    <string name="avatar_expression_calm">Calm</string>
+    <string name="avatar_accessory_leaf">Leaf</string>
+    <string name="avatar_accessory_bow">Bow</string>
+    <string name="avatar_accessory_star">Star</string>
+    <string name="avatar_accessory_glasses">Glasses</string>
+    <string name="avatar_accessory_headphones">Headphones</string>
+
+    <!-- Desk items -->
+    <string name="desk_slot_lamp">Lamp</string>
+    <string name="desk_slot_plant">Plant</string>
+    <string name="desk_slot_books">Books</string>
+    <string name="desk_slot_mug">Mug</string>
+    <string name="desk_slot_clock">Clock</string>
+    <string name="desk_slot_deco">Decoration</string>
+    <string name="desk_lamp_classic">Desk lamp</string>
+    <string name="desk_lamp_moon">Moon lamp</string>
+    <string name="desk_plant_pot">Potted plant</string>
+    <string name="desk_plant_cactus">Cactus</string>
+    <string name="desk_books_stack">Book stack</string>
+    <string name="desk_mug_tea">Tea mug</string>
+    <string name="desk_clock_clock">Desk clock</string>
+    <string name="desk_deco_candle">Candle</string>
+    <string name="desk_deco_globe">Globe</string>
+    <string name="desk_deco_crystal">Crystal</string>
+
+    <!-- Room items -->
+    <string name="room_slot_wall">Wall color</string>
+    <string name="room_slot_rug">Rug</string>
+    <string name="room_slot_wall_art">Wall art</string>
+    <string name="room_slot_shelf">Shelf</string>
+    <string name="room_slot_corner_plant">Corner plant</string>
+    <string name="room_slot_lights">Lights</string>
+    <string name="room_wall_theme">Theme color</string>
+    <string name="room_wall_warm">Warm</string>
+    <string name="room_wall_cool">Cool</string>
+    <string name="room_wall_deep">Deep</string>
+    <string name="room_rug_round">Round rug</string>
+    <string name="room_rug_starry">Starry rug</string>
+    <string name="room_wall_art_painting">Painting</string>
+    <string name="room_wall_art_poster">Poster</string>
+    <string name="room_shelf_wall">Wall shelf</string>
+    <string name="room_shelf_bookcase">Bookcase</string>
+    <string name="room_corner_plant">Corner plant</string>
+    <string name="room_lights_string">Yakamoz lights</string>
+
+    <!-- New item celebration -->
+    <string name="unlock_celebration_title">New item unlocked!</string>
+    <string name="unlock_celebration_close">Great</string>
 </resources>

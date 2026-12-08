@@ -7,8 +7,11 @@ import com.rabis.yakamoz.data.remote.RemoteProfileSnapshot
 import com.rabis.yakamoz.data.remote.TransactionOutcome
 import com.rabis.yakamoz.domain.model.Avatar
 import com.rabis.yakamoz.domain.model.CreateProfileAttempt
+import com.rabis.yakamoz.domain.model.DeskSetup
 import com.rabis.yakamoz.domain.model.Element
+import com.rabis.yakamoz.domain.model.ProfileResult
 import com.rabis.yakamoz.domain.model.ProfileState
+import com.rabis.yakamoz.domain.model.RoomSetup
 import com.rabis.yakamoz.domain.repository.ProfileRepository
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.flow.Flow
@@ -61,19 +64,8 @@ class ProfileRepositoryImpl @Inject constructor(
         // Başlangıç avatarı
         avatar: Avatar
     ): CreateProfileAttempt = try {
-        // Avatarı Firestore'da tutulacak biçime (alan adı -> seçenek adı) çevir
-        val avatarFields = mapOf(
-            // Ton
-            FirestoreProfileDataSource.AVATAR_TONE to avatar.tone.name,
-            // Göz
-            FirestoreProfileDataSource.AVATAR_EYES to avatar.eyes.name,
-            // İfade
-            FirestoreProfileDataSource.AVATAR_EXPRESSION to avatar.expression.name,
-            // Aksesuar
-            FirestoreProfileDataSource.AVATAR_ACCESSORY to avatar.accessory.name
-        )
-        // Transaction'ı çalıştır ve sonucu çevir
-        when (dataSource.tryCreateProfile(uid, nick, element.name, friendCode, avatarFields)) {
+        // Transaction'ı çalıştır (avatar alan adı -> seçenek adı biçiminde) ve sonucu çevir
+        when (dataSource.tryCreateProfile(uid, nick, element.name, friendCode, avatar.toFields())) {
             // İki doküman yazıldı
             TransactionOutcome.CREATED -> CreateProfileAttempt.Created
             // Kod dolu
@@ -88,4 +80,80 @@ class ProfileRepositoryImpl @Inject constructor(
         // Firestore hatasını uygulamanın hata türüne çevir
         CreateProfileAttempt.Failure(e.toProfileError())
     }
+
+    // Seçimleri tek bir yazmada kaydet
+    override suspend fun saveCustomization(
+        // Profil sahibinin kimliği
+        uid: String,
+        // Yeni avatar (değişmediyse null)
+        avatar: Avatar?,
+        // Yeni masa (değişmediyse null)
+        desk: DeskSetup?,
+        // Yeni oda (değişmediyse null)
+        room: RoomSetup?
+    ): ProfileResult = try {
+        // Yazılacak alanlar
+        val fields = buildMap<String, Any> {
+            // Avatar değiştiyse
+            avatar?.let { put(FirestoreProfileDataSource.FIELD_AVATAR, it.toFields()) }
+            // Masa değiştiyse
+            desk?.let { put(FirestoreProfileDataSource.FIELD_DESK, it.toFields()) }
+            // Oda değiştiyse
+            room?.let { put(FirestoreProfileDataSource.FIELD_ROOM, it.toFields()) }
+        }
+        // Değişen bir alan varsa yaz (yoksa yazma harcanmaz)
+        if (fields.isNotEmpty()) dataSource.updateProfileFields(uid, fields)
+        // Başarılı
+        ProfileResult.Success
+    } catch (e: CancellationException) {
+        // İşlem iptal edildiyse iptali yukarı ilet
+        throw e
+    } catch (e: Exception) {
+        // Firestore hatasını uygulamanın hata türüne çevir
+        ProfileResult.Failure(e.toProfileError())
+    }
 }
+
+// Avatarı Firestore'da tutulacak biçime (alan adı -> seçenek adı) çevirir
+private fun Avatar.toFields(): Map<String, String> = mapOf(
+    // Ton
+    FirestoreProfileDataSource.AVATAR_TONE to tone.name,
+    // Göz
+    FirestoreProfileDataSource.AVATAR_EYES to eyes.name,
+    // İfade
+    FirestoreProfileDataSource.AVATAR_EXPRESSION to expression.name,
+    // Aksesuar
+    FirestoreProfileDataSource.AVATAR_ACCESSORY to accessory.name
+)
+
+// Masayı Firestore'da tutulacak biçime çevirir
+private fun DeskSetup.toFields(): Map<String, String> = mapOf(
+    // Lamba
+    FirestoreProfileDataSource.DESK_LAMP to lamp.name,
+    // Bitki
+    FirestoreProfileDataSource.DESK_PLANT to plant.name,
+    // Kitaplar
+    FirestoreProfileDataSource.DESK_BOOKS to books.name,
+    // Kupa
+    FirestoreProfileDataSource.DESK_MUG to mug.name,
+    // Saat
+    FirestoreProfileDataSource.DESK_CLOCK to clock.name,
+    // Süs
+    FirestoreProfileDataSource.DESK_DECO to deco.name
+)
+
+// Odayı Firestore'da tutulacak biçime çevirir
+private fun RoomSetup.toFields(): Map<String, String> = mapOf(
+    // Duvar rengi
+    FirestoreProfileDataSource.ROOM_WALL to wall.name,
+    // Halı
+    FirestoreProfileDataSource.ROOM_RUG to rug.name,
+    // Duvar süsü
+    FirestoreProfileDataSource.ROOM_WALL_ART to wallArt.name,
+    // Raf
+    FirestoreProfileDataSource.ROOM_SHELF to shelf.name,
+    // Köşe bitkisi
+    FirestoreProfileDataSource.ROOM_CORNER_PLANT to cornerPlant.name,
+    // Işıklar
+    FirestoreProfileDataSource.ROOM_LIGHTS to lights.name
+)

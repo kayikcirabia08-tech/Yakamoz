@@ -308,4 +308,125 @@
         <item quantity="one">%d gün gecikti</item>
         <item quantity="other">%d gün gecikti</item>
     </plurals>
+
+    <!-- Seviyeler: her elementin kendi seviye adları -->
+    <string name="level_fire_1">Kıvılcım</string>
+    <string name="level_fire_2">Kor</string>
+    <string name="level_fire_3">Alev</string>
+    <string name="level_fire_4">Ocak</string>
+    <string name="level_fire_5">Yanardağ</string>
+    <string name="level_water_1">Damla</string>
+    <string name="level_water_2">Pınar</string>
+    <string name="level_water_3">Dere</string>
+    <string name="level_water_4">Irmak</string>
+    <string name="level_water_5">Derya</string>
+    <string name="level_earth_1">Tohum</string>
+    <string name="level_earth_2">Filiz</string>
+    <string name="level_earth_3">Fidan</string>
+    <string name="level_earth_4">Ağaç</string>
+    <string name="level_earth_5">Çınar</string>
+    <string name="level_air_1">Esinti</string>
+    <string name="level_air_2">Meltem</string>
+    <string name="level_air_3">Rüzgar</string>
+    <string name="level_air_4">Poyraz</string>
+    <string name="level_air_5">Fırtına</string>
+    <string name="profile_level_title">%1$s · %2$d. seviye</string>
+    <plurals name="profile_level_to_next">
+        <item quantity="one">Bir sonraki seviyeye %d puan</item>
+        <item quantity="other">Bir sonraki seviyeye %d puan</item>
+    </plurals>
+    <string name="profile_level_max">En yüksek seviyedesin</string>
+
+    <!-- Odamı düzenle -->
+    <string name="room_edit_action">Odamı düzenle</string>
+    <string name="room_editor_title">Odamı düzenle</string>
+    <string name="room_editor_section_avatar">Avatar</string>
+    <string name="room_editor_section_desk">Masa</string>
+    <string name="room_editor_section_room">Oda</string>
+    <plurals name="room_editor_points_now">
+        <item quantity="one">Şu an %d puanın var</item>
+        <item quantity="other">Şu an %d puanın var</item>
+    </plurals>
+    <string name="room_editor_desk_hint">Masan seninle her odaya gelir.</string>
+    <string name="room_editor_room_hint">Oda eşyaları sadece kişisel odanda görünür.</string>
+    <plurals name="room_editor_cost">
+        <item quantity="one">%d puan</item>
+        <item quantity="other">%d puan</item>
+    </plurals>
+    <plurals name="room_editor_unlocks_at">
+        <item quantity="one">%d puanda açılacak</item>
+        <item quantity="other">%d puanda açılacak</item>
+    </plurals>
+    <string name="room_editor_selected">Seçili</string>
+    <string name="room_editor_locked">Kilitli</string>
+    <string name="room_editor_save">Kaydet</string>
+    <string name="room_editor_save_error">Değişikliklerin kaydedilemedi. İnternet bağlantını kontrol edip tekrar dene.</string>
+    <string name="room_editor_discard_title">Değişiklikler kaydedilmesin mi?</string>
+    <string name="room_editor_discard_body">Yaptığın seçimler kaybolacak.</string>
+    <string name="room_editor_discard_confirm">Kaydetmeden çık</string>
+    <string name="room_editor_discard_dismiss">Düzenlemeye dön</string>
+    <string name="room_option_none">Yok</string>
+
+    <!-- Avatar seçenekleri -->
+    <string name="avatar_slot_tone">Renk tonu</string>
+    <string name="avatar_slot_eyes">Gözler</string>
+    <string name="avatar_slot_expression">İfade</string>
+    <string name="avatar_slot_accessory">Aksesuar</string>
+    <string name="avatar_tone_soft">Yumuşak</string>
+    <string name="avatar_tone_bright">Parlak</string>
+    <string name="avatar_tone_deep">Derin</string>
+    <string name="avatar_tone_pastel">Pastel</string>
+    <string name="avatar_eyes_round">Yuvarlak</string>
+    <string name="avatar_eyes_sparkle">Işıltılı</string>
+    <string name="avatar_eyes_happy">Mutlu</string>
+    <string name="avatar_expression_smile">Gülümseme</string>
+    <string name="avatar_expression_grin">Kahkaha</string>
+    <string name="avatar_expression_calm">Sakin</string>
+    <string name="avatar_accessory_leaf">Yaprak</string>
+    <string name="avatar_accessory_bow">Fiyonk</string>
+    <string name="avatar_accessory_star">Yıldız</string>
+    <string name="avatar_accessory_glasses">Gözlük</string>
+    <string name="avatar_accessory_headphones">Kulaklık</string>
+
+    <!-- Masa eşyaları -->
+    <string name="desk_slot_lamp">Lamba</string>
+    <string name="desk_slot_plant">Bitki</string>
+    <string name="desk_slot_books">Kitaplar</string>
+    <string name="desk_slot_mug">Kupa</string>
+    <string name="desk_slot_clock">Saat</string>
+    <string name="desk_slot_deco">Süs</string>
+    <string name="desk_lamp_classic">Masa lambası</string>
+    <string name="desk_lamp_moon">Ay lambası</string>
+    <string name="desk_plant_pot">Saksı çiçeği</string>
+    <string name="desk_plant_cactus">Kaktüs</string>
+    <string name="desk_books_stack">Kitap yığını</string>
+    <string name="desk_mug_tea">Çay kupası</string>
+    <string name="desk_clock_clock">Masa saati</string>
+    <string name="desk_deco_candle">Mum</string>
+    <string name="desk_deco_globe">Küre</string>
+    <string name="desk_deco_crystal">Kristal</string>
+
+    <!-- Oda eşyaları -->
+    <string name="room_slot_wall">Duvar rengi</string>
+    <string name="room_slot_rug">Halı</string>
+    <string name="room_slot_wall_art">Duvar süsü</string>
+    <string name="room_slot_shelf">Raf</string>
+    <string name="room_slot_corner_plant">Köşe bitkisi</string>
+    <string name="room_slot_lights">Işıklar</string>
+    <string name="room_wall_theme">Tema rengi</string>
+    <string name="room_wall_warm">Sıcak</string>
+    <string name="room_wall_cool">Serin</string>
+    <string name="room_wall_deep">Derin</string>
+    <string name="room_rug_round">Yuvarlak halı</string>
+    <string name="room_rug_starry">Yıldızlı halı</string>
+    <string name="room_wall_art_painting">Tablo</string>
+    <string name="room_wall_art_poster">Poster</string>
+    <string name="room_shelf_wall">Duvar rafı</string>
+    <string name="room_shelf_bookcase">Kitaplık</string>
+    <string name="room_corner_plant">Köşe bitkisi</string>
+    <string name="room_lights_string">Yakamoz ışıkları</string>
+
+    <!-- Yeni eşya kutlaması -->
+    <string name="unlock_celebration_title">Yeni eşya açıldı!</string>
+    <string name="unlock_celebration_close">Harika</string>
 </resources>

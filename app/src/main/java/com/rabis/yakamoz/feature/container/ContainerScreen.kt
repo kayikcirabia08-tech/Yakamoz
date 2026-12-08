@@ -54,7 +54,8 @@ import com.rabis.yakamoz.core.ui.celebration.CelebrationLayer
 import com.rabis.yakamoz.core.ui.celebration.rememberCelebrationState
 import com.rabis.yakamoz.domain.model.ContainerError
 import com.rabis.yakamoz.core.room.IsometricRoom
-import com.rabis.yakamoz.domain.model.Avatar
+import com.rabis.yakamoz.domain.model.Customization
+import com.rabis.yakamoz.domain.model.CustomizationSection
 import com.rabis.yakamoz.domain.model.ContainerItem
 import com.rabis.yakamoz.domain.model.Element
 import com.rabis.yakamoz.domain.model.ItemType
@@ -68,8 +69,10 @@ import java.time.LocalDate
 fun ContainerScreen(
     // Kullanıcının elementi (kutlama efekti ve avatarın şekli buna göre seçilir)
     element: Element,
-    // Kullanıcının avatarı (odada sandalyede oturur)
-    avatar: Avatar,
+    // Kullanıcının avatar, masa ve oda seçimleri (odada çizilir)
+    customization: Customization,
+    // Odaya uzun basınca "Odamı düzenle" ekranını açar
+    onEditRoom: (CustomizationSection) -> Unit,
     // Geri butonuna basınca çağrılır
     onBack: () -> Unit,
     // "Arşiv" bağlantısına basınca çağrılır
@@ -163,8 +166,10 @@ fun ContainerScreen(
                 innerPadding = innerPadding,
                 // Avatarın şekli
                 element = element,
-                // Avatar
-                avatar = avatar,
+                // Seçimler
+                customization = customization,
+                // Uzun basma
+                onEditRoom = onEditRoom,
                 // Geri
                 onBack = onBack,
                 // Tekrar dene
@@ -223,8 +228,10 @@ private fun ContainerList(
     innerPadding: PaddingValues,
     // Kullanıcının elementi
     element: Element,
-    // Kullanıcının avatarı
-    avatar: Avatar,
+    // Kullanıcının avatar, masa ve oda seçimleri
+    customization: Customization,
+    // Odaya uzun basınca düzenleyiciyi açar
+    onEditRoom: (CustomizationSection) -> Unit,
     // Geri
     onBack: () -> Unit,
     // Tekrar dene
@@ -265,7 +272,18 @@ private fun ContainerList(
         // Oda alanı: geri butonu, konteyner adı ve izometrik oda
         item(key = KEY_ROOM) {
             // Oda alanı
-            RoomArea(isPersonal = state.isPersonal, element = element, avatar = avatar, onBack = onBack)
+            RoomArea(
+                // Kişisel konteyner mi
+                isPersonal = state.isPersonal,
+                // Element
+                element = element,
+                // Seçimler
+                customization = customization,
+                // Uzun basma
+                onEditRoom = onEditRoom,
+                // Geri
+                onBack = onBack
+            )
         }
         // Liste durumuna göre
         when (val content = state.content) {
@@ -349,8 +367,10 @@ private fun RoomArea(
     isPersonal: Boolean,
     // Kullanıcının elementi
     element: Element,
-    // Kullanıcının avatarı
-    avatar: Avatar,
+    // Kullanıcının avatar, masa ve oda seçimleri
+    customization: Customization,
+    // Odaya uzun basınca düzenleyiciyi açar
+    onEditRoom: (CustomizationSection) -> Unit,
     // Geri
     onBack: () -> Unit
 ) {
@@ -396,12 +416,18 @@ private fun RoomArea(
         }
         // Kişisel konteynerde odanın büyük hali
         if (isPersonal) {
-            // İzometrik oda (avatara dokununca tepki verir)
+            // İzometrik oda (avatara dokununca tepki verir, uzun basınca düzenleyici açılır)
             IsometricRoom(
                 // Element
                 element = element,
                 // Avatar
-                avatar = avatar,
+                avatar = customization.avatar,
+                // Masa
+                desk = customization.desk,
+                // Oda
+                room = customization.room,
+                // Uzun basınca düzenleyici
+                onEdit = onEditRoom,
                 // Tam genişlik, sabit yükseklik
                 modifier = Modifier
                     // Tam genişlik

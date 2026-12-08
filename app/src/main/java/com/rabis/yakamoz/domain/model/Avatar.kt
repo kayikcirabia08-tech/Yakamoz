@@ -32,20 +32,20 @@ enum class AvatarExpression {
     CALM
 }
 
-// Avatarın aksesuarı
-enum class AvatarAccessory {
+// Avatarın aksesuarı. Aksesuarlar puanla açılır (ton, göz ve ifade baştan açıktır).
+enum class AvatarAccessory(override val cost: Long, override val isEmpty: Boolean = false) : Unlockable {
     // Aksesuar yok
-    NONE,
+    NONE(0L, isEmpty = true),
     // Başında küçük yaprak
-    LEAF,
+    LEAF(400L),
     // Fiyonk
-    BOW,
+    BOW(1_000L),
     // Başının yanında yıldız
-    STAR,
+    STAR(2_500L),
     // Gözlük
-    GLASSES,
+    GLASSES(40L),
     // Kulaklık
-    HEADPHONES
+    HEADPHONES(150L)
 }
 
 // Kullanıcının avatarı (elementinin küçük ruhu). Firestore'da sadece seçenek adlarıyla tutulur.
@@ -73,6 +73,11 @@ data class Avatar(
             accessory = AvatarAccessory.NONE
         )
     }
+
+    // Kilitli bir aksesuar kayıtlıysa (ör. puan düştüyse veya eski rastgele avatar) aksesuarsız gösterilir
+    fun resolve(points: Long): Avatar =
+        // Aksesuar açıksa aynen, değilse aksesuarsız
+        if (accessory.isUnlocked(points)) this else copy(accessory = AvatarAccessory.NONE)
 }
 
 // Avatarın o anki hali. Odada nasıl davranacağını belirler.

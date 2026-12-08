@@ -117,6 +117,13 @@ class FirestoreProfileDataSource @Inject constructor(
         }.await()
     }
 
+    // Profilde verilen alanları günceller (ör. avatar, desk, room haritaları). Yazma maliyeti: 1.
+    // Kurallar sadece izin verilen alanları ve açık seçenekleri kabul eder.
+    suspend fun updateProfileFields(uid: String, fields: Map<String, Any>) {
+        // Profil dokümanında sadece verilen alanları değiştir
+        firestore.collection(USERS).document(uid).update(fields).await()
+    }
+
     // Diğer sınıfların da görebileceği sabit değerler (koleksiyon ve alan adları)
     companion object {
         // Profil koleksiyonu
@@ -147,6 +154,34 @@ class FirestoreProfileDataSource @Inject constructor(
         const val AVATAR_EXPRESSION = "expression"
         // Avatar haritasındaki aksesuar
         const val AVATAR_ACCESSORY = "accessory"
+        // Masa alanı (harita)
+        const val FIELD_DESK = "desk"
+        // Masa haritasındaki lamba
+        const val DESK_LAMP = "lamp"
+        // Masa haritasındaki bitki
+        const val DESK_PLANT = "plant"
+        // Masa haritasındaki kitaplar
+        const val DESK_BOOKS = "books"
+        // Masa haritasındaki kupa
+        const val DESK_MUG = "mug"
+        // Masa haritasındaki saat
+        const val DESK_CLOCK = "clock"
+        // Masa haritasındaki süs
+        const val DESK_DECO = "deco"
+        // Oda alanı (harita)
+        const val FIELD_ROOM = "room"
+        // Oda haritasındaki duvar rengi
+        const val ROOM_WALL = "wall"
+        // Oda haritasındaki halı
+        const val ROOM_RUG = "rug"
+        // Oda haritasındaki duvar süsü
+        const val ROOM_WALL_ART = "wallArt"
+        // Oda haritasındaki raf
+        const val ROOM_SHELF = "shelf"
+        // Oda haritasındaki köşe bitkisi
+        const val ROOM_CORNER_PLANT = "cornerPlant"
+        // Oda haritasındaki ışıklar
+        const val ROOM_LIGHTS = "lights"
         // Oluşturma zamanı alanı
         const val FIELD_CREATED_AT = "createdAt"
         // Kod dokümanındaki sahip kimliği alanı

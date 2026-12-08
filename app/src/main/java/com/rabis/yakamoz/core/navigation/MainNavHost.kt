@@ -23,6 +23,7 @@ import com.rabis.yakamoz.feature.coach.CoachScreen
 import com.rabis.yakamoz.feature.container.ContainersScreen
 import com.rabis.yakamoz.feature.focus.FocusScreen
 import com.rabis.yakamoz.feature.profile.ProfileScreen
+import com.rabis.yakamoz.feature.room.RoomEditorScreen
 
 // Oturum açıldıktan sonraki dört sekmenin gezinme yapısı.
 // Başlangıç sekmesi Konteynerlar'dır. Geri tuşu diğer sekmelerden Konteynerlar'a döner,
@@ -65,8 +66,10 @@ fun MainNavHost(
                     nick = profile.nick,
                     // Avatarın şekli
                     element = profile.element,
-                    // Avatar (alanı olmayan eski profillerde varsayılan)
-                    avatar = profile.avatar,
+                    // Avatar, masa ve oda seçimleri
+                    customization = profile.customization,
+                    // Odaya uzun basınca "Odamı düzenle" ekranını aç
+                    onEditRoom = { section -> navController.navigate(RoomEditorRoute(section = section.name)) },
                     // Kişisel konteyner kartına basınca konteyner ekranını aç
                     onOpenPersonalContainer = {
                         // Kişisel konteynerin rotasına git
@@ -82,8 +85,10 @@ fun MainNavHost(
                 ContainerScreen(
                     // Kutlama efekti ve avatarın şekli kullanıcının elementine göre
                     element = profile.element,
-                    // Odadaki avatar
-                    avatar = profile.avatar,
+                    // Odadaki avatar, masa ve oda seçimleri
+                    customization = profile.customization,
+                    // Odaya uzun basınca "Odamı düzenle" ekranını aç
+                    onEditRoom = { section -> navController.navigate(RoomEditorRoute(section = section.name)) },
                     // Geri butonuna basınca listeye dön
                     onBack = { navController.popBackStack() },
                     // "Arşiv" bağlantısına basınca arşiv ekranını aç
@@ -112,7 +117,22 @@ fun MainNavHost(
         // Profil sekmesi
         composable<ProfileRoute> {
             // Profil ekranı, profil bilgisi parametreyle gelir
-            ProfileScreen(profile = profile)
+            ProfileScreen(
+                // Kullanıcının profili
+                profile = profile,
+                // "Odamı düzenle" butonu: avatar bölümüyle aç
+                onEditRoom = { section -> navController.navigate(RoomEditorRoute(section = section.name)) }
+            )
+        }
+        // "Odamı düzenle" ekranı (Konteynerlar ve Profil sekmelerinden açılır, açıkken alt çubuk gizlenir)
+        composable<RoomEditorRoute> {
+            // Düzenleme ekranı
+            RoomEditorScreen(
+                // Kullanıcının profili (seçimler ve puan)
+                profile = profile,
+                // Kapatınca geldiği ekrana dön
+                onBack = { navController.popBackStack() }
+            )
         }
     }
 }

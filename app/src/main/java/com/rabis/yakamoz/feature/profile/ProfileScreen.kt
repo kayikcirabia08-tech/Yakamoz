@@ -22,6 +22,8 @@ import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.FilledIconButton
+import androidx.compose.material3.FilledTonalButton
+import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
@@ -46,8 +48,10 @@ import androidx.compose.ui.layout.positionInRoot
 import androidx.compose.ui.platform.ClipEntry
 import androidx.compose.ui.platform.LocalClipboard
 import androidx.compose.ui.res.painterResource
+import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.tooling.preview.Preview
+import androidx.compose.ui.unit.dp
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.rabis.yakamoz.R
@@ -57,6 +61,12 @@ import com.rabis.yakamoz.core.ui.celebration.rememberCelebrationState
 import com.rabis.yakamoz.core.util.formatFriendCodeForDisplay
 import com.rabis.yakamoz.domain.model.AppTheme
 import com.rabis.yakamoz.domain.model.Avatar
+import com.rabis.yakamoz.domain.model.CustomizationSection
+import com.rabis.yakamoz.domain.model.DeskSetup
+import com.rabis.yakamoz.domain.model.LevelProgress
+import com.rabis.yakamoz.domain.model.RoomSetup
+import com.rabis.yakamoz.core.avatar.ElementSpirit
+import com.rabis.yakamoz.core.avatar.SPIRIT_HEIGHT_RATIO
 import com.rabis.yakamoz.domain.model.Element
 import com.rabis.yakamoz.domain.model.UserProfile
 import kotlinx.coroutines.delay
@@ -67,6 +77,8 @@ import kotlinx.coroutines.launch
 fun ProfileScreen(
     // Kullanıcının profili (zaten açık olan profil dinleyicisinden gelir, burada ayrıca Firestore okunmaz)
     profile: UserProfile,
+    // "Odamı düzenle" butonuna basılınca düzenleyiciyi verilen bölümle açar
+    onEditRoom: (CustomizationSection) -> Unit,
     // Hilt'in oluşturduğu ViewModel
     viewModel: ProfileViewModel = hiltViewModel()
 ) {
@@ -81,7 +93,9 @@ fun ProfileScreen(
         // Tema seçimi
         onThemeSelected = viewModel::onThemeSelected,
         // Çıkış onaylandı
-        onSignOutConfirmed = viewModel::onSignOutConfirmed
+        onSignOutConfirmed = viewModel::onSignOutConfirmed,
+        // "Odamı düzenle"
+        onEditRoom = { onEditRoom(CustomizationSection.AVATAR) }
     )
 }
 
@@ -96,6 +110,8 @@ private fun ProfileContent(
     onThemeSelected: (AppTheme) -> Unit,
     // Çıkış onay penceresinde "Çıkış yap"a basılınca çağrılır
     onSignOutConfirmed: () -> Unit,
+    // "Odamı düzenle" butonuna basılınca çağrılır
+    onEditRoom: () -> Unit,
     // Dışarıdan verilebilecek görünüm ayarları
     modifier: Modifier = Modifier
 ) {
@@ -148,6 +164,8 @@ private fun ProfileContent(
                 // Doğrulama kartı
                 VerifyEmailCard(email = state.email.orEmpty())
             }
+            // Büyük avatar, seviye adı, bir sonraki seviyeye kalan puan ve "Odamı düzenle"
+            AvatarLevelCard(profile = profile, onEditRoom = onEditRoom)
             // Nick, element rozeti ve e-posta
             ProfileHeaderCard(
                 // Kullanıcının profili
@@ -233,6 +251,103 @@ private fun ProfileContent(
             // Vazgeçildi: sadece pencereyi kapat
             onDismiss = { showSignOutDialog = false }
         )
+    }
+}
+
+// Avatar ve seviye kartı: büyük avatar, seviye adı, seviye çubuğu, bir sonraki seviyeye kalan puan ve "Odamı düzenle"
+@Composable
+private fun AvatarLevelCard(
+    // Kullanıcının profili
+    profile: UserProfile,
+    // "Odamı düzenle" butonuna basılınca
+    onEditRoom: () -> Unit
+) {
+    // Tema boşluk değerlerine kısa erişim
+    val spacing = YakamozTheme.spacing
+    // Seviye ilerlemesi (puandan hesaplanır, okuma yok)
+    val progress = remember(profile.totalPoints) { LevelProgress.fromPoints(profile.totalPoints) }
+    // Büyük bento kart
+    Card(
+        // Kart ekran genişliğini kaplasın
+        modifier = Modifier.fillMaxWidth(),
+        // Büyük bento kart şekli (20dp köşe)
+        shape = MaterialTheme.shapes.large,
+        // Kartın zemini, temanın standart kart tonu
+        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceContainer)
+    ) {
+        // Kartın içeriği, ortalı
+        Column(
+            // Kartın iç boşluğu
+            modifier = Modifier
+                // Tam genişlik
+                .fillMaxWidth()
+                // İç boşluk
+                .padding(spacing.large),
+            // Ortala
+            horizontalAlignment = Alignment.CenterHorizontally,
+            // Ögeler arasına küçük boşluk
+            verticalArrangement = Arrangement.spacedBy(spacing.small)
+        ) {
+            // Büyük avatar (dokununca zıplar, uzun basınca düzenleyici açılır)
+            ElementSpirit(
+                // Element
+                element = profile.element,
+                // Avatar
+                avatar = profile.avatar,
+                // Uzun basınca düzenleyici
+                onLongClick = onEditRoom,
+                // Ekran okuyucu için uzun basma eyleminin adı
+                onLongClickLabel = stringResource(R.string.room_edit_action),
+                // Boyut: genişlik ve üstte kalp için boşluk
+                modifier = Modifier.size(width = AVATAR_WIDTH, height = AVATAR_WIDTH * SPIRIT_HEIGHT_RATIO)
+            )
+            // "Kor · 2. seviye"
+            Text(
+                // Seviyenin elemente göre adı ve numarası
+                text = stringResource(R.string.profile_level_title, stringResource(progress.level.nameRes(profile.element)), progress.level.number),
+                // Başlık stili
+                style = MaterialTheme.typography.titleMedium
+            )
+            // Seviye çubuğu
+            LinearProgressIndicator(
+                // Bu seviyedeki ilerleme
+                progress = { progress.fraction },
+                // Tam genişlik
+                modifier = Modifier.fillMaxWidth(),
+                // Doluluk ana renkte
+                color = MaterialTheme.colorScheme.primary,
+                // Boş kısım yüksek kart tonunda
+                trackColor = MaterialTheme.colorScheme.surfaceContainerHighest
+            )
+            // Bir sonraki seviyeye kalan puan, en yüksek seviyede tebrik
+            Text(
+                // Kalan puana göre metin
+                text = progress.pointsToNext?.let { remaining ->
+                    // "Bir sonraki seviyeye 270 puan"
+                    pluralStringResource(R.plurals.profile_level_to_next, remaining.toInt(), remaining.toInt())
+                } ?: stringResource(R.string.profile_level_max),
+                // Gövde stili
+                style = MaterialTheme.typography.bodyMedium,
+                // İkincil yazı rengi (kart zemini üzerinde kontrast kontrol edildi)
+                color = MaterialTheme.colorScheme.onSurfaceVariant
+            )
+            // "Odamı düzenle" butonu
+            FilledTonalButton(onClick = onEditRoom) {
+                // Düzenle ikonu
+                Icon(
+                    // İkon dosyası
+                    painter = painterResource(R.drawable.ic_edit),
+                    // Butonun yazısı zaten okunuyor
+                    contentDescription = null,
+                    // Material'ın buton ikonu boyutu
+                    modifier = Modifier.size(ButtonDefaults.IconSize)
+                )
+                // İkon ile yazı arasındaki standart boşluk
+                Spacer(modifier = Modifier.width(ButtonDefaults.IconSpacing))
+                // "Odamı düzenle"
+                Text(text = stringResource(R.string.room_edit_action))
+            }
+        }
     }
 }
 
@@ -519,6 +634,9 @@ private fun SignOutDialog(
     )
 }
 
+// Profil kartındaki avatarın genişliği
+private val AVATAR_WIDTH = 132.dp
+
 // Kopyalandı onayının ekranda kalma süresi (milisaniye)
 private const val COPIED_FEEDBACK_MILLIS = 1_500L
 
@@ -548,6 +666,10 @@ private fun ProfileContentPreview() {
                 activePoints = 0L,
                 // Varsayılan avatar
                 avatar = Avatar.Default,
+                // Boş masa
+                desk = DeskSetup.resolve(points = 0L),
+                // Boş oda
+                room = RoomSetup.resolve(points = 0L),
                 // Fotoğraf yok
                 avatarVersion = 0L,
                 // Zaman önemsiz
@@ -558,7 +680,9 @@ private fun ProfileContentPreview() {
             // Önizlemede butonlar bir şey yapmaz
             onThemeSelected = {},
             // Önizlemede boş
-            onSignOutConfirmed = {}
+            onSignOutConfirmed = {},
+            // Önizlemede boş
+            onEditRoom = {}
         )
     }
 }

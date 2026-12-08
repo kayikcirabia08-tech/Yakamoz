@@ -23,5 +23,22 @@ enum class AppTheme {
     companion object {
         // Kullanıcı henüz tema seçmediyse kullanılacak varsayılan tema
         val DEFAULT = FIRE
+
+        // Bir elementin kendi temasını bulur. Hava için günün saatine bakılır: gündüz Gökyüzü, akşam ve gece Alacakaranlık.
+        fun forElement(element: Element, hour: Int): AppTheme = when (element) {
+            // Ateş elementi Ateş teması
+            Element.FIRE -> FIRE
+            // Su elementi Su teması
+            Element.WATER -> WATER
+            // Toprak elementi Toprak teması
+            Element.EARTH -> EARTH
+            // Hava elementi: saate göre iki temadan biri
+            Element.AIR -> when (DayPeriod.fromHour(hour)) {
+                // Sabah ve öğleden sonra gündüz göğü
+                DayPeriod.MORNING, DayPeriod.AFTERNOON -> AIR_SKY
+                // Akşam ve gece alacakaranlık
+                DayPeriod.EVENING, DayPeriod.NIGHT, DayPeriod.NIGHT_OWL -> AIR_DUSK
+            }
+        }
     }
 }

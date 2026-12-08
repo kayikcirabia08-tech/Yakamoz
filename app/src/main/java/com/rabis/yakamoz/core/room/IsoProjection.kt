@@ -48,6 +48,15 @@ internal class IsoProjection(
         close()
     }
 
+    // Dünyanın başlangıç noktası (dx, dy, 0) noktasına kaydırılmış aynı ölçekli bir dönüşüm döndürür.
+    // Ortak odada her masa istasyonu kendi köşesine göre çizilsin diye kullanılır.
+    fun offsetBy(dx: Float, dy: Float): IsoProjection {
+        // Yeni başlangıç noktasının ekrandaki yeri
+        val origin = point(dx, dy, 0f)
+        // Aynı ölçekle yeni dönüşüm
+        return IsoProjection(originX = origin.x, originY = origin.y, unit = unit)
+    }
+
     // Sınıfa ait yardımcılar
     companion object {
         // Odanın tamamını verilen alana ortalanmış ve sığdırılmış şekilde yerleştirir

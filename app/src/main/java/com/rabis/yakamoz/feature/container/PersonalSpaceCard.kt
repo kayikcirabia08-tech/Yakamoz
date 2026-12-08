@@ -37,7 +37,8 @@ import com.rabis.yakamoz.R
 import com.rabis.yakamoz.core.room.IsometricRoom
 import com.rabis.yakamoz.core.theme.YakamozTheme
 import com.rabis.yakamoz.core.ui.pressScale
-import com.rabis.yakamoz.domain.model.Avatar
+import com.rabis.yakamoz.domain.model.Customization
+import com.rabis.yakamoz.domain.model.CustomizationSection
 import com.rabis.yakamoz.domain.model.Element
 import com.rabis.yakamoz.domain.model.NextTask
 import com.rabis.yakamoz.domain.model.PersonalSpaceSummary
@@ -54,12 +55,14 @@ import com.rabis.yakamoz.feature.home.rememberLoopProgress
 fun PersonalSpaceCard(
     // Kullanıcının elementi (avatarın şekli)
     element: Element,
-    // Kullanıcının avatarı
-    avatar: Avatar,
+    // Kullanıcının avatar, masa ve oda seçimleri
+    customization: Customization,
     // Bugünkü ilerleme ve sıradaki görev (henüz hesaplanmadıysa null)
     summary: PersonalSpaceSummary?,
     // Karta dokununca çağrılır
     onClick: () -> Unit,
+    // Odaya uzun basınca "Odamı düzenle" ekranını açar
+    onEditRoom: (CustomizationSection) -> Unit,
     // Dışarıdan verilebilecek görünüm ayarları
     modifier: Modifier = Modifier
 ) {
@@ -108,8 +111,24 @@ fun PersonalSpaceCard(
             Text(text = stringResource(R.string.personal_container_name), style = MaterialTheme.typography.headlineSmall)
             // Solda oda, sağda bilgiler
             Row(horizontalArrangement = Arrangement.spacedBy(spacing.small)) {
-                // Odanın küçük hali (avatara dokununca avatar tepki verir, kart açılmaz)
-                IsometricRoom(element = element, avatar = avatar, modifier = Modifier.size(ROOM_SIZE))
+                // Odanın küçük hali: avatara dokununca avatar tepki verir; odaya dokununca kart açılır;
+                // uzun basınca basılan yere göre "Odamı düzenle" açılır
+                IsometricRoom(
+                    // Element
+                    element = element,
+                    // Avatar
+                    avatar = customization.avatar,
+                    // Masa
+                    desk = customization.desk,
+                    // Oda
+                    room = customization.room,
+                    // Boyut
+                    modifier = Modifier.size(ROOM_SIZE),
+                    // Odaya dokununca kartın işi
+                    onClick = onClick,
+                    // Uzun basınca düzenleyici
+                    onEdit = onEditRoom
+                )
                 // Sıradaki görev ve ilerleme
                 Column(
                     // Kalan genişlik, odayla aynı yükseklik

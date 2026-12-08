@@ -2,11 +2,13 @@ package com.rabis.yakamoz.feature.profile
 
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
+import com.rabis.yakamoz.domain.model.AppTheme
 import com.rabis.yakamoz.domain.model.Element
 import com.rabis.yakamoz.domain.model.NickValidationResult
 import com.rabis.yakamoz.domain.model.ProfileError
 import com.rabis.yakamoz.domain.model.ProfileResult
 import com.rabis.yakamoz.domain.repository.AuthRepository
+import com.rabis.yakamoz.domain.repository.SettingsRepository
 import com.rabis.yakamoz.domain.usecase.CreateProfileUseCase
 import com.rabis.yakamoz.domain.usecase.ValidateNickUseCase
 import dagger.hilt.android.lifecycle.HiltViewModel
@@ -16,6 +18,7 @@ import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
+import java.time.LocalTime
 import javax.inject.Inject
 
 // Profil oluşturma ekranının mantığını yöneten ViewModel.
@@ -27,7 +30,9 @@ class CreateProfileViewModel @Inject constructor(
     // Takma ad düzenleme ve kontrolü
     private val validateNick: ValidateNickUseCase,
     // Arkadaşlık koduyla birlikte profil oluşturma
-    private val createProfile: CreateProfileUseCase
+    private val createProfile: CreateProfileUseCase,
+    // Telefonda saklanan tema seçimi
+    private val settingsRepository: SettingsRepository
 ) : ViewModel() {
 
     // Ekran durumunun değiştirilebilen iç kopyası
@@ -46,6 +51,17 @@ class CreateProfileViewModel @Inject constructor(
     fun onElementSelected(element: Element) {
         // Seçimi kaydet, "element seç" uyarısını ve eski hatayı temizle
         _uiState.update { it.copy(selectedElement = element, showElementRequired = false, error = null) }
+        // Ekran hemen o elementin temasına geçsin, kullanıcı seçiminin nasıl görüneceğini görsün
+        applyElementTheme(element)
+    }
+
+    // Elementin temasını (Hava için saate göre) telefona kaydeder. Bütün uygulama anında bu temaya geçer.
+    private fun applyElementTheme(element: Element) {
+        // Kaydetme işini arka planda yürüt
+        viewModelScope.launch {
+            // Şu anki saate göre elementin temasını kaydet
+            settingsRepository.setTheme(AppTheme.forElement(element, LocalTime.now().hour))
+        }
     }
 
     // "Profili oluştur" butonuna basılınca çağrılır
@@ -86,8 +102,12 @@ class CreateProfileViewModel @Inject constructor(
             if (result is ProfileResult.Failure) {
                 // Kaydetmeyi bitir ve hatayı göster
                 _uiState.update { it.copy(isSaving = false, error = result.error) }
+                // Fonksiyondan çık
+                return@launch
             }
-            // Başarılıysa bir şey yapma: profil dinleyicisi ana ekranı açar
+            // Başarılıysa tema profil oluşturulduğu andaki saate göre bir kez daha kaydedilir (Hava için önemli).
+            // Ekran geçişini profil dinleyicisi yapar.
+            settingsRepository.setTheme(AppTheme.forElement(element, LocalTime.now().hour))
         }
     }
 

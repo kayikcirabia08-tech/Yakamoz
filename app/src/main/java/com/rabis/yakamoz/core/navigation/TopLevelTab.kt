@@ -39,6 +39,13 @@ data class ArchiveRoute(
     val containerId: String
 )
 
+// "Odamı düzenle" ekranı. Konteynerlar ve Profil sekmelerinden açılır, açıkken alt çubuk gizlenir.
+@Serializable
+data class RoomEditorRoute(
+    // Ekranın hangi bölümle açılacağı (CustomizationSection adı, ör. "DESK")
+    val section: String
+)
+
 // Alt navigasyon çubuğundaki dört sekme. Sıralama, çubuktaki soldan sağa sıralamadır.
 enum class TopLevelTab(
     // Sekmenin rotası (NavHost'ta hangi ekranın açılacağını belirler)

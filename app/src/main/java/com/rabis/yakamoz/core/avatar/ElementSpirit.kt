@@ -1,7 +1,7 @@
 package com.rabis.yakamoz.core.avatar
 
 import androidx.annotation.StringRes
-import androidx.compose.foundation.clickable
+import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.remember
@@ -55,7 +55,11 @@ fun ElementSpirit(
     // Dışarıdan verilebilecek görünüm ayarları (boyut dışarıdan verilir, yükseklik genişliğin SPIRIT_HEIGHT_RATIO katı olmalı)
     modifier: Modifier = Modifier,
     // Avatarın hali (boşta veya çalışıyor)
-    mood: AvatarMood = AvatarMood.IDLE
+    mood: AvatarMood = AvatarMood.IDLE,
+    // Uzun basınca yapılacak iş (ör. "Odamı düzenle" ekranını aç). Null ise uzun basma tepkisi yok.
+    onLongClick: (() -> Unit)? = null,
+    // Uzun basma eyleminin ekran okuyucudaki adı
+    onLongClickLabel: String? = null
 ) {
     // Telefonda animasyonlar açık mı
     val animated = rememberAnimationsEnabled()
@@ -79,8 +83,27 @@ fun ElementSpirit(
         modifier = modifier
             // Ekran okuyucu için ad
             .semantics { contentDescription = description }
-            // Dokununca tepki ver (basılma gölgesi yok, avatarın kendi tepkisi var)
-            .clickable(interactionSource = null, indication = null, onClickLabel = tapLabel) {
+            // Dokununca tepki ver, uzun basınca verilen işi yap (basılma gölgesi yok, avatarın kendi tepkisi var)
+            .combinedClickable(
+                // Basılma durumu izlenmiyor
+                interactionSource = null,
+                // Basılma gölgesi yok
+                indication = null,
+                // Ekran okuyucu için dokunma eylemi
+                onClickLabel = tapLabel,
+                // Ekran okuyucu için uzun basma eylemi
+                onLongClickLabel = onLongClickLabel,
+                // Uzun basma (verilmediyse yok)
+                onLongClick = onLongClick?.let { action ->
+                    // Titreşim ve iş
+                    {
+                        // Uzun basma titreşimi
+                        haptic.performHapticFeedback(HapticFeedbackType.LongPress)
+                        // Verilen iş
+                        action()
+                    }
+                }
+            ) {
                 // Hafif titreşim
                 haptic.performHapticFeedback(HapticFeedbackType.ContextClick)
                 // Zıpla ve kalp çıkar

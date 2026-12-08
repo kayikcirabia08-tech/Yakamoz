@@ -9,6 +9,10 @@ import androidx.compose.runtime.getValue
 import androidx.lifecycle.compose.LifecycleResumeEffect
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.rabis.yakamoz.domain.model.Avatar
+import com.rabis.yakamoz.domain.model.Customization
+import com.rabis.yakamoz.domain.model.CustomizationSection
+import com.rabis.yakamoz.domain.model.DeskSetup
+import com.rabis.yakamoz.domain.model.RoomSetup
 import com.rabis.yakamoz.domain.model.Element
 import com.rabis.yakamoz.domain.model.PersonalSpaceSummary
 import com.rabis.yakamoz.domain.model.TodayProgress
@@ -36,8 +40,10 @@ fun ContainersScreen(
     nick: String,
     // Kullanıcının elementi (avatarın şekli)
     element: Element,
-    // Kullanıcının avatarı
-    avatar: Avatar,
+    // Kullanıcının avatar, masa ve oda seçimleri
+    customization: Customization,
+    // Odaya uzun basınca "Odamı düzenle" ekranını açar (basılan yere göre bölümle)
+    onEditRoom: (CustomizationSection) -> Unit,
     // Kişisel alan kartına basılınca çağrılır
     onOpenPersonalContainer: () -> Unit,
     // Dışarıdan verilebilecek görünüm ayarları
@@ -60,8 +66,10 @@ fun ContainersScreen(
         nick = nick,
         // Element
         element = element,
-        // Avatar
-        avatar = avatar,
+        // Seçimler
+        customization = customization,
+        // Uzun basma
+        onEditRoom = onEditRoom,
         // Kartın özeti
         summary = summary,
         // Kart dokunuşu
@@ -78,8 +86,10 @@ private fun ContainersContent(
     nick: String,
     // Kullanıcının elementi
     element: Element,
-    // Kullanıcının avatarı
-    avatar: Avatar,
+    // Kullanıcının avatar, masa ve oda seçimleri
+    customization: Customization,
+    // Odaya uzun basınca "Odamı düzenle" ekranını açar
+    onEditRoom: (CustomizationSection) -> Unit,
     // Kartın özeti (henüz hesaplanmadıysa null)
     summary: PersonalSpaceSummary?,
     // Kişisel alan kartına basılınca çağrılır
@@ -106,7 +116,18 @@ private fun ContainersContent(
                 // Günün saatine göre selamlama ve günün cümlesi
                 GreetingHeader(nick = nick)
                 // Büyük, süzülen Kişisel Alanım kartı: oda, avatar ve sıradaki görev
-                PersonalSpaceCard(element = element, avatar = avatar, summary = summary, onClick = onOpenPersonalContainer)
+                PersonalSpaceCard(
+                    // Element
+                    element = element,
+                    // Seçimler
+                    customization = customization,
+                    // Kartın özeti
+                    summary = summary,
+                    // Karta dokununca konteyneri aç
+                    onClick = onOpenPersonalContainer,
+                    // Odaya uzun basınca düzenleyiciyi aç
+                    onEditRoom = onEditRoom
+                )
             }
         }
     )
@@ -249,8 +270,17 @@ private fun ContainersScreenPreview() {
             nick = "Yakamoz",
             // Örnek element
             element = Element.FIRE,
-            // Varsayılan avatar
-            avatar = Avatar.Default,
+            // Başlangıç seçimleri (0 puan)
+            customization = Customization(
+                // Varsayılan avatar
+                avatar = Avatar.Default,
+                // Boş masa
+                desk = DeskSetup.resolve(points = 0L),
+                // Boş oda
+                room = RoomSetup.resolve(points = 0L)
+            ),
+            // Uzun basma
+            onEditRoom = {},
             // Örnek özet
             summary = PersonalSpaceSummary(progress = TodayProgress(done = 2, total = 5), nextTask = null),
             // Kart dokunuşu

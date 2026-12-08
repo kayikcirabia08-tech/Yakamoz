@@ -2,8 +2,11 @@ package com.rabis.yakamoz.domain.repository
 
 import com.rabis.yakamoz.domain.model.Avatar
 import com.rabis.yakamoz.domain.model.CreateProfileAttempt
+import com.rabis.yakamoz.domain.model.DeskSetup
 import com.rabis.yakamoz.domain.model.Element
+import com.rabis.yakamoz.domain.model.ProfileResult
 import com.rabis.yakamoz.domain.model.ProfileState
+import com.rabis.yakamoz.domain.model.RoomSetup
 import kotlinx.coroutines.flow.Flow
 
 // Kullanıcı profili işlemlerinin arayüzü. Firestore'u bilmez.
@@ -26,4 +29,16 @@ interface ProfileRepository {
         // Başlangıç avatarı
         avatar: Avatar
     ): CreateProfileAttempt
+
+    // Odamı düzenle ekranındaki seçimleri kaydeder. Sadece null olmayan (değişen) alanlar tek bir yazmada güncellenir.
+    suspend fun saveCustomization(
+        // Profil sahibinin kimliği
+        uid: String,
+        // Yeni avatar (değişmediyse null)
+        avatar: Avatar?,
+        // Yeni masa (değişmediyse null)
+        desk: DeskSetup?,
+        // Yeni oda (değişmediyse null)
+        room: RoomSetup?
+    ): ProfileResult
 }

@@ -8,6 +8,7 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.lerp
 import com.rabis.yakamoz.core.theme.YakamozTheme
 import com.rabis.yakamoz.core.theme.roomLights
+import com.rabis.yakamoz.domain.model.RoomWall
 
 // Odanın renkleri. Hepsi seçili temadan türetilir, böylece oda temayla birlikte değişir.
 // Odanın üstünde yazı durmadığı için bu renkler kontrastı etkilemez.
@@ -60,10 +61,58 @@ internal data class RoomPalette(
     // Pencereden giren gün ışığı
     val daylight: Color,
     // Gölgeler için karıştırılan koyu renk
-    val shadow: Color
+    val shadow: Color,
+    // Vurgu rengi (kupa, poster güneşi, ışık zinciri)
+    val accent: Color,
+    // Ana renk (poster dağları, yıldızlı halı)
+    val primary: Color,
+    // Kağıt rengi (poster zemini, saat kadranı, ay lambası sönükken)
+    val paper: Color,
+    // Mürekkep rengi (saat akrep ve yelkovanı, ışık zinciri teli)
+    val ink: Color,
+    // Yıldızlı halının zemini
+    val starRug: Color,
+    // Posterin gökyüzü
+    val posterSky: Color,
+    // Küre (deniz)
+    val globe: Color,
+    // Kristal
+    val crystal: Color,
+    // Mum
+    val wax: Color,
+    // Sıcak duvar renginin karıştırılacağı ton
+    val wallWarm: Color,
+    // Serin duvar renginin karıştırılacağı ton
+    val wallCool: Color,
+    // Derin duvar renginin karıştırılacağı ton
+    val wallDeep: Color
 ) {
     // Rengi gölge rengine doğru koyulaştırır (kutuların yan yüzleri için)
     fun darken(color: Color, amount: Float): Color = lerp(color, shadow, amount)
+
+    // Seçilen duvar rengine göre duvarları boyanmış bir palet döndürür (tema rengiyse aynısı)
+    fun withWall(wall: RoomWall): RoomPalette {
+        // Karıştırılacak ton, tema rengiyse değişiklik yok
+        val tint = when (wall) {
+            // Temanın kendi rengi
+            RoomWall.THEME -> return this
+            // Sıcak
+            RoomWall.WARM -> wallWarm
+            // Serin
+            RoomWall.COOL -> wallCool
+            // Derin
+            RoomWall.DEEP -> wallDeep
+        }
+        // İki duvarı ve kesitini bu tona doğru karıştır
+        return copy(
+            // Sol duvar
+            wallLeft = lerp(wallLeft, tint, WALL_TINT_MIX),
+            // Sağ duvar biraz daha açık kalsın diye daha az karışır
+            wallRight = lerp(wallRight, tint, WALL_TINT_MIX * RIGHT_WALL_TINT_RATIO),
+            // Duvar kesiti
+            wallEdge = lerp(wallEdge, darken(tint, PALETTE_EDGE_DARKEN), WALL_TINT_MIX)
+        )
+    }
 }
 
 // Seçili temanın oda renklerini oluşturur (tema değişmedikçe aynı nesneyi kullanır)
@@ -82,7 +131,7 @@ internal fun rememberRoomPalette(): RoomPalette {
             // Zemin: düşük kart tonu
             floor = cs.surfaceContainerLow,
             // Zemin kenarı: biraz koyu
-            floorEdge = lerp(cs.surfaceContainerLow, cs.scrim, EDGE_DARKEN),
+            floorEdge = lerp(cs.surfaceContainerLow, cs.scrim, PALETTE_EDGE_DARKEN),
             // Tahta çizgileri: silik çerçeve rengi
             floorLine = cs.outlineVariant,
             // Halı: ikincil kutu tonu
@@ -96,7 +145,7 @@ internal fun rememberRoomPalette(): RoomPalette {
             // Duvar üst kenarı: açık bir şerit
             wallCap = lerp(cs.surfaceContainerHighest, cs.onSurface, CAP_LIGHTEN),
             // Duvar kesiti: koyu
-            wallEdge = lerp(cs.surfaceContainerHigh, cs.scrim, EDGE_DARKEN),
+            wallEdge = lerp(cs.surfaceContainerHigh, cs.scrim, PALETTE_EDGE_DARKEN),
             // Tablo çerçevesi: ana rengin kutu tonu
             posterFrame = cs.primaryContainer,
             // Tablo resmi: vurgu rengi
@@ -126,13 +175,52 @@ internal fun rememberRoomPalette(): RoomPalette {
             // Gün ışığı
             daylight = lights.daylight,
             // Gölge: temanın karartma rengi
-            shadow = cs.scrim
+            shadow = cs.scrim,
+            // Vurgu rengi
+            accent = ex.accent,
+            // Ana renk
+            primary = cs.primary,
+            // Kağıt: en yüksek kart tonunun yazı rengine kaydırılmış açık hali
+            paper = lerp(cs.surfaceContainerHighest, cs.onSurface, PAPER_MIX),
+            // Mürekkep: ikincil yazı rengi
+            ink = cs.onSurfaceVariant,
+            // Yıldızlı halı: ana rengin kutu tonu
+            starRug = cs.primaryContainer,
+            // Poster göğü: ikincil kutu tonu
+            posterSky = cs.secondaryContainer,
+            // Küre: ikincil renk
+            globe = cs.secondary,
+            // Kristal: üçüncül renk, biraz açık
+            crystal = lerp(cs.tertiary, cs.onSurface, CRYSTAL_MIX),
+            // Mum: kağıt rengine yakın
+            wax = lerp(cs.surfaceContainerHighest, cs.onSurface, WAX_MIX),
+            // Sıcak duvar: vurgu kutu tonu
+            wallWarm = ex.accentContainer,
+            // Serin duvar: ikincil kutu tonu
+            wallCool = cs.secondaryContainer,
+            // Derin duvar: ana rengin kutu tonu
+            wallDeep = cs.primaryContainer
         )
     }
 }
 
+// Duvar renginin seçilen tona karışma oranı
+private const val WALL_TINT_MIX = 0.6f
+
+// Sağ duvarın sol duvara göre daha az karışma oranı (iki duvar farklı ışık alsın)
+private const val RIGHT_WALL_TINT_RATIO = 0.8f
+
+// Kağıt renginin açılma oranı
+private const val PAPER_MIX = 0.55f
+
+// Kristalin açılma oranı
+private const val CRYSTAL_MIX = 0.25f
+
+// Mumun açılma oranı
+private const val WAX_MIX = 0.7f
+
 // Kenarların koyulaşma oranı
-private const val EDGE_DARKEN = 0.25f
+private const val PALETTE_EDGE_DARKEN = 0.25f
 
 // Halı iç halkasının renk karışımı
 private const val RUG_INNER_MIX = 0.14f
