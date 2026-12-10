@@ -1,8 +1,6 @@
 package com.rabis.yakamoz.core.ui.celebration
 
 import androidx.compose.foundation.background
-import androidx.compose.foundation.clickable
-import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
@@ -16,7 +14,6 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
-import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Offset
@@ -29,7 +26,8 @@ import com.rabis.yakamoz.core.theme.YakamozTheme
 import com.rabis.yakamoz.domain.model.Element
 
 // Ekranın ortasında açılan kutlama kartı: arkada hafif karartma, ortada başlıklı opak kart ve elementin kutlama efekti.
-// Seviye atlama ve yeni eşya kutlamaları bunu kullanır. Karartmaya dokunmak arkadaki ekrana geçmez.
+// Seviye atlama ve yeni eşya kutlamaları bunu kullanır. Karartma ve efekt sadece çizer, dokunuşları yutmaz:
+// kartın dışına dokunmak arkadaki ekrana geçer. Sadece kartın kendisi (butonlarıyla) dokunuş alır.
 @Composable
 fun CelebrationCard(
     // Kullanıcının elementi (kutlama efekti)
@@ -52,9 +50,7 @@ fun CelebrationCard(
             // Tüm alanı kapla
             .fillMaxSize()
             // Temanın karartma rengiyle hafifçe karart
-            .background(MaterialTheme.colorScheme.scrim.copy(alpha = SCRIM_ALPHA))
-            // Dokunmaları yut (arkadaki ekrana geçmesin), dalga efekti olmasın
-            .clickable(interactionSource = remember { MutableInteractionSource() }, indication = null, onClick = {}),
+            .background(MaterialTheme.colorScheme.scrim.copy(alpha = SCRIM_ALPHA)),
         // Ortala
         contentAlignment = Alignment.Center
     ) {
