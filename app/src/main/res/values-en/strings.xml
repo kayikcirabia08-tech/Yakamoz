@@ -390,6 +390,26 @@
         <item quantity="other">%d points to the next level</item>
     </plurals>
     <string name="profile_level_max">You\'re at the top level</string>
+    <!-- Streak pill: consecutive days studied -->
+    <plurals name="streak_days">
+        <item quantity="one">%d day</item>
+        <item quantity="other">%d days</item>
+    </plurals>
+    <!-- Screen reader description of the streak pill -->
+    <plurals name="streak_days_description">
+        <item quantity="one">%d-day study streak</item>
+        <item quantity="other">%d-day study streak</item>
+    </plurals>
+    <!-- Short pill text on the My Space card when the streak has paused -->
+    <string name="streak_paused_short">Start again</string>
+    <!-- Profile: studied today as well -->
+    <string name="streak_message_done_today">You studied today too, your streak is going.</string>
+    <!-- Profile: studied yesterday, not yet today -->
+    <string name="streak_message_continue">One focus session today keeps your streak going.</string>
+    <!-- Profile: streak paused (kind, encouraging tone) -->
+    <string name="streak_message_paused">Your streak took a little rest. One focus session today starts a new one.</string>
+    <!-- Profile: no streak yet -->
+    <string name="streak_message_none">Start your streak with your first focus session.</string>
 
     <!-- Edit my room -->
     <string name="room_edit_action">Edit my room</string>

@@ -142,6 +142,10 @@ class FirestoreProfileDataSource @Inject constructor(
         const val FIELD_TOTAL_POINTS = "totalPoints"
         // Aktif puan alanı
         const val FIELD_ACTIVE_POINTS = "activePoints"
+        // Çalışma serisinin uzunluğu (gün)
+        const val FIELD_STREAK_DAYS = "streakDays"
+        // Serinin son sayılan günü (Türkiye saatine göre gün numarası)
+        const val FIELD_STREAK_LAST_DAY = "streakLastDay"
         // Profil fotoğrafı sürüm alanı
         const val FIELD_AVATAR_VERSION = "avatarVersion"
         // Avatar alanı (harita)

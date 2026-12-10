@@ -71,6 +71,8 @@ fun MainNavHost(
                     element = profile.element,
                     // Avatar, masa ve oda seçimleri
                     customization = profile.customization,
+                    // Çalışma serisi
+                    streak = profile.streak,
                     // Odaya uzun basınca "Odamı düzenle" ekranını aç
                     onEditRoom = { section -> navController.navigate(RoomEditorRoute(section = section.name)) },
                     // Avatarın hali

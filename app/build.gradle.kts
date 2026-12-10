@@ -52,6 +52,8 @@ dependencies {
     implementation(libs.androidx.compose.ui.graphics)
     implementation(libs.androidx.compose.ui.tooling.preview)
     implementation(libs.androidx.core.ktx)
+    // Açılış ekranı (Android 8 ve üstünde aynı görünüm)
+    implementation(libs.androidx.core.splashscreen)
     implementation(libs.androidx.lifecycle.runtime.ktx)
     // Compose ekranlarında ViewModel kullanımı
     implementation(libs.androidx.lifecycle.viewmodel.compose)

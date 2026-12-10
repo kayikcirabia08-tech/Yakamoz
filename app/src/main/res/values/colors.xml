@@ -7,4 +7,24 @@
     <color name="teal_700">#FF018786</color>
     <color name="black">#FF000000</color>
     <color name="white">#FFFFFFFF</color>
+
+    <!-- Açılış ekranının ve pencerenin nötr koyu zemini (koyu mürekkep moru).
+         Ateş (#1A1110), Su (#0B0F1E) ve Alacakaranlık (#1D1A2B) zeminlerinin ortasında bir tondur,
+         böylece koyu temalara geçişte parlama olmaz. Uygulama kodundan önce çizildiği için temaya göre seçilemez. -->
+    <color name="splash_neutral">#FF15131C</color>
+
+    <!-- Logo: gece denizinin üst (açık) tonu -->
+    <color name="logo_sea_top">#FF23204A</color>
+    <!-- Logo: gece denizinin derin (koyu) tonu, açılış ekranında logonun arkasındaki daire de bu renktir -->
+    <color name="logo_sea_deep">#FF080C1C</color>
+    <!-- Logo: yakamoz ışığının turkuaz parıltısı -->
+    <color name="logo_glow">#FF8CF5E6</color>
+    <!-- Logo: ışıltının etrafındaki halenin iç tonu (yarı saydam turkuaz) -->
+    <color name="logo_glow_halo">#668CF5E6</color>
+    <!-- Logo: halenin dış tonu (tamamen saydam turkuaz) -->
+    <color name="logo_glow_fade">#008CF5E6</color>
+    <!-- Logo: ikinci dalganın lavanta tonu -->
+    <color name="logo_lavender">#FFB9A8F5</color>
+    <!-- Logo: ışıltının en parlak, neredeyse beyaz merkezi -->
+    <color name="logo_sparkle">#FFF2FFFD</color>
 </resources>

@@ -26,7 +26,9 @@ data class UserProfile(
     // Profil fotoğrafı her değiştiğinde artan sayı (önbelleği yenilemek için)
     val avatarVersion: Long,
     // Profilin oluşturulma anı (milisaniye). Sunucu saati henüz gelmediyse null olabilir.
-    val createdAtMillis: Long?
+    val createdAtMillis: Long?,
+    // Çalışma serisi (alanları olmayan eski profillerde seri yok)
+    val streak: Streak = Streak.None
 ) {
     // Avatar, masa ve oda seçimleri bir arada (odayı çizmek ve düzenlemek için)
     val customization: Customization

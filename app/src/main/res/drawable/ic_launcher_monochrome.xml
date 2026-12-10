@@ -1,0 +1,35 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Yakamoz logosunun tek renkli hali: Android 13 ve üstünde "temalı ikonlar" açıkken kullanılır.
+     Sistem bu şekli kendi rengiyle boyar, bu yüzden hale ve renk geçişi yoktur, sadece ışıltılar ve dalgalar vardır. -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="108dp"
+    android:height="108dp"
+    android:viewportWidth="108"
+    android:viewportHeight="108">
+
+    <!-- Ana ışıltı -->
+    <path
+        android:fillColor="#FFFFFFFF"
+        android:pathData="M54,29Q55.6,42.4 67,44Q55.6,45.6 54,59Q52.4,45.6 41,44Q52.4,42.4 54,29Z" />
+
+    <!-- Küçük ışıltı -->
+    <path
+        android:fillColor="#FFFFFFFF"
+        android:pathData="M68,28Q68.5,31.5 72,32Q68.5,32.5 68,36Q67.5,32.5 64,32Q67.5,31.5 68,28Z" />
+
+    <!-- Üstteki dalga -->
+    <path
+        android:fillColor="#00000000"
+        android:pathData="M33,66q5.25,-4 10.5,0t10.5,0t10.5,0t10.5,0"
+        android:strokeWidth="3"
+        android:strokeColor="#FFFFFFFF"
+        android:strokeLineCap="round" />
+
+    <!-- Alttaki dalga -->
+    <path
+        android:fillColor="#00000000"
+        android:pathData="M39,73q3.75,-3 7.5,0t7.5,0t7.5,0t7.5,0"
+        android:strokeWidth="2.5"
+        android:strokeColor="#FFFFFFFF"
+        android:strokeLineCap="round" />
+</vector>

@@ -1,5 +1,23 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
 
-    <style name="Theme.Yakamoz" parent="android:Theme.Material.Light.NoActionBar" />
+    <!-- Uygulamanın pencere teması. Ekranlar Compose ile çizildiği için sadece pencerenin zemini önemlidir:
+         açılış ekranından sonra ilk kare çizilene kadar görünen bu zemin, beyaz parlama olmasın diye nötr koyu renktir. -->
+    <style name="Theme.Yakamoz" parent="android:Theme.Material.NoActionBar">
+        <!-- Pencerenin zemini: açılış ekranıyla aynı nötr koyu renk -->
+        <item name="android:windowBackground">@color/splash_neutral</item>
+    </style>
+
+    <!-- Açılış ekranı teması (core-splashscreen kütüphanesi). MainActivity bununla açılır,
+         installSplashScreen() çağrılınca pencere Theme.Yakamoz'a geçer. -->
+    <style name="Theme.Yakamoz.Starting" parent="Theme.SplashScreen">
+        <!-- Açılış ekranının zemini: nötr koyu renk (Android 13 ve üstünde son seçilen temanın rengi kullanılır, bkz. values-v33) -->
+        <item name="windowSplashScreenBackground">@color/splash_neutral</item>
+        <!-- Ortadaki logo: uygulama ikonunun ön plan katmanı -->
+        <item name="windowSplashScreenAnimatedIcon">@drawable/ic_launcher_foreground</item>
+        <!-- Logonun arkasındaki daire (Android 12 ve üstü): gece denizi rengi -->
+        <item name="windowSplashScreenIconBackgroundColor">@color/logo_sea_deep</item>
+        <!-- Açılış ekranından sonra geçilecek tema -->
+        <item name="postSplashScreenTheme">@style/Theme.Yakamoz</item>
+    </style>
 </resources>

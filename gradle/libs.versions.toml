@@ -32,8 +32,12 @@ kotlinxSerialization = "1.13.0"
 credentials = "1.6.0"
 # Google kimlik jetonu (Google ile giriş) kütüphanesinin sürümü
 googleId = "1.2.1"
+# Açılış ekranı (SplashScreen) kütüphanesinin sürümü: Android 12 açılış ekranını Android 8-11'e de getirir
+coreSplashscreen = "1.2.0"
 
 [libraries]
+# Açılış ekranı: installSplashScreen() ve açılış ekranını yükleme bitene kadar tutma
+androidx-core-splashscreen = { group = "androidx.core", name = "core-splashscreen", version.ref = "coreSplashscreen" }
 androidx-core-ktx = { group = "androidx.core", name = "core-ktx", version.ref = "coreKtx" }
 junit = { group = "junit", name = "junit", version.ref = "junit" }
 androidx-junit = { group = "androidx.test.ext", name = "junit", version.ref = "junitVersion" }

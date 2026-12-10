@@ -199,6 +199,23 @@ service cloud.firestore {
         && after.dayTaskPoints <= dailyTaskCap();
     }
 
+    // Seans kapatmada seri doğru mu (uygulamadaki StreakRules ile birebir aynı).
+    // Bir gün sayılması için o gün puan kazandıran bir odak seansı kapanmalıdır. Gün, today() ile sunucu saatinden hesaplanır.
+    // gain: bu seansın puanı. changed: profilde değişen alanlar.
+    function validStreak(before, after, changed, gain) {
+      // Serinin son sayılan günü (hiç seri yoksa -1)
+      let last = before.get('streakLastDay', -1);
+      // Serinin uzunluğu (yoksa 0)
+      let days = before.get('streakDays', 0);
+      // Puansız seans seriye dokunamaz
+      return gain == 0
+        ? !changed.hasAny(['streakDays', 'streakLastDay'])
+        // Puanlı seans: son gün bugün olur
+        : (after.get('streakLastDay', -1) == today()
+          // Bugün zaten sayıldıysa aynı kalır, dün sayıldıysa bir uzar, değilse 1'den başlar
+          && after.get('streakDays', 0) == (last == today() ? days : (last == today() - 1 ? days + 1 : 1)));
+    }
+
     // Profil güncellemesi seans başlatma mı: sadece openSession değişir, önceden boştur
     // ve aynı işlemde o kimlikle, bu istekle oluşturulmuş bir seans vardır.
     function isSessionStart(uid, before, after) {
@@ -223,7 +240,8 @@ service cloud.firestore {
       // Eklenen puan
       let gain = after.totalPoints - before.get('totalPoints', 0);
       // Sadece bu alanlar değişebilir
-      return changed.hasOnly(['openSession', 'totalPoints', 'pointsDay', 'dayFocusPoints', 'dayTaskPoints'])
+      return changed.hasOnly(['openSession', 'totalPoints', 'pointsDay', 'dayFocusPoints', 'dayTaskPoints',
+                              'streakDays', 'streakLastDay'])
         // Açık bir seans vardı ve artık yok
         && sessionId is string
         && after.get('openSession', null) == null
@@ -234,7 +252,9 @@ service cloud.firestore {
         && getAfter(sessionPath(uid, sessionId)).data.endedAt == request.time
         && getAfter(sessionPath(uid, sessionId)).data.points == gain
         // Günlük sayaçlar: odak puanı artar
-        && validDayCounters(before, after, gain, 0);
+        && validDayCounters(before, after, gain, 0)
+        // Seri: puanlı seans bugünü sayar, puansız seans dokunamaz
+        && validStreak(before, after, changed, gain);
     }
 
     // Profil güncellemesi görev puanı mı: tam 5 puan, lastTaskReward ile gösterilen görev

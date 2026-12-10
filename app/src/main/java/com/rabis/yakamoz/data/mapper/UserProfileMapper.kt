@@ -8,6 +8,7 @@ import com.rabis.yakamoz.domain.model.Avatar
 import com.rabis.yakamoz.domain.model.DeskSetup
 import com.rabis.yakamoz.domain.model.Element
 import com.rabis.yakamoz.domain.model.RoomSetup
+import com.rabis.yakamoz.domain.model.Streak
 import com.rabis.yakamoz.domain.model.UserProfile
 import java.util.Locale
 
@@ -80,8 +81,20 @@ fun DocumentSnapshot.toUserProfile(): UserProfile? {
         // Profil fotoğrafı sürümü (yoksa veya sayı değilse 0)
         avatarVersion = readPoints(FirestoreProfileDataSource.FIELD_AVATAR_VERSION),
         // Oluşturma zamanını milisaniyeye çevir (sunucu saati henüz gelmediyse veya tür yanlışsa null)
-        createdAtMillis = readTimestamp(FirestoreProfileDataSource.FIELD_CREATED_AT)?.toDate()?.time
+        createdAtMillis = readTimestamp(FirestoreProfileDataSource.FIELD_CREATED_AT)?.toDate()?.time,
+        // Çalışma serisi (alanlar yoksa veya bozuksa seri yok)
+        streak = readStreak()
     )
+}
+
+// Çalışma serisini okur. Gün alanı yoksa veya sayı değilse seri yok sayılır.
+fun DocumentSnapshot.readStreak(): Streak {
+    // Son sayılan gün, yoksa veya sayı değilse seri yok
+    val lastDay = (get(FirestoreProfileDataSource.FIELD_STREAK_LAST_DAY) as? Number)?.toLong() ?: return Streak.None
+    // Serinin uzunluğu (yoksa veya bozuksa 0, eksi değer anlamsız)
+    val days = readPoints(FirestoreProfileDataSource.FIELD_STREAK_DAYS).coerceAtMost(Int.MAX_VALUE.toLong()).toInt()
+    // Modeli oluştur
+    return Streak(days = days, lastDay = lastDay)
 }
 
 // Metin alanını okur ve kenar boşluklarını siler. Alan yoksa null, metin değilse uyarı yazıp null döner.

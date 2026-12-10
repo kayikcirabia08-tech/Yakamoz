@@ -32,6 +32,8 @@ import com.rabis.yakamoz.feature.home.TabEmptyState
 import com.rabis.yakamoz.feature.home.UpcomingFeature
 import com.rabis.yakamoz.feature.home.loopWave
 import com.rabis.yakamoz.feature.home.rememberLoopProgress
+import com.rabis.yakamoz.domain.model.Streak
+import com.rabis.yakamoz.domain.model.PointLimits
 
 // Konteynerlar sekmesi. Üstte selamlama ve kişisel alan kartı, altında ortak konteynerlar gibi
 // ileride gelecek özellikleri anlatan bölüm.
@@ -43,6 +45,8 @@ fun ContainersScreen(
     element: Element,
     // Kullanıcının avatar, masa ve oda seçimleri
     customization: Customization,
+    // Çalışma serisi
+    streak: Streak,
     // Odaya uzun basınca "Odamı düzenle" ekranını açar (basılan yere göre bölümle)
     onEditRoom: (CustomizationSection) -> Unit,
     // Avatarın hali (odak sayacı çalışıyorsa çalışma veya dinlenme)
@@ -71,6 +75,8 @@ fun ContainersScreen(
         element = element,
         // Seçimler
         customization = customization,
+        // Seri
+        streak = streak,
         // Uzun basma
         onEditRoom = onEditRoom,
         // Avatarın hali
@@ -93,6 +99,8 @@ private fun ContainersContent(
     element: Element,
     // Kullanıcının avatar, masa ve oda seçimleri
     customization: Customization,
+    // Çalışma serisi
+    streak: Streak,
     // Odaya uzun basınca "Odamı düzenle" ekranını açar
     onEditRoom: (CustomizationSection) -> Unit,
     // Avatarın hali (odak sayacı çalışıyorsa çalışma veya dinlenme)
@@ -128,6 +136,8 @@ private fun ContainersContent(
                     element = element,
                     // Seçimler
                     customization = customization,
+                    // Seri
+                    streak = streak,
                     // Kartın özeti
                     summary = summary,
                     // Karta dokununca konteyneri aç
@@ -288,6 +298,8 @@ private fun ContainersScreenPreview() {
                 // Boş oda
                 room = RoomSetup.resolve(points = 0L)
             ),
+            // Örnek seri: dün sayılmış 3 gün
+            streak = Streak(days = 3, lastDay = PointLimits.dayIndex(System.currentTimeMillis()) - 1),
             // Uzun basma
             onEditRoom = {},
             // Avatar boşta

@@ -393,6 +393,26 @@
         <item quantity="other">Bir sonraki seviyeye %d puan</item>
     </plurals>
     <string name="profile_level_max">En yüksek seviyedesin</string>
+    <!-- Seri kapsülü: üst üste çalışılan gün sayısı -->
+    <plurals name="streak_days">
+        <item quantity="one">%d gün</item>
+        <item quantity="other">%d gün</item>
+    </plurals>
+    <!-- Seri kapsülünün ekran okuyucu açıklaması -->
+    <plurals name="streak_days_description">
+        <item quantity="one">%d günlük çalışma serisi</item>
+        <item quantity="other">%d günlük çalışma serisi</item>
+    </plurals>
+    <!-- Seri ara verdiğinde Kişisel Alanım kartındaki kısa kapsül yazısı -->
+    <string name="streak_paused_short">Yeniden başla</string>
+    <!-- Profil: bugün de çalışıldı -->
+    <string name="streak_message_done_today">Bugün de çalıştın, serin sürüyor.</string>
+    <!-- Profil: dün çalışıldı, bugün henüz değil -->
+    <string name="streak_message_continue">Bugün bir odakla serini sürdürebilirsin.</string>
+    <!-- Profil: seri ara verdi (suçlamayan, teşvik eden bir dil) -->
+    <string name="streak_message_paused">Serin biraz dinlendi. Bugün tek bir odakla yeniden başlayabilirsin.</string>
+    <!-- Profil: henüz hiç seri yok -->
+    <string name="streak_message_none">İlk odak seansınla serini başlat.</string>
 
     <!-- Odamı düzenle -->
     <string name="room_edit_action">Odamı düzenle</string>

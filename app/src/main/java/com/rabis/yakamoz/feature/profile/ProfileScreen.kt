@@ -55,6 +55,7 @@ import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.text.style.TextAlign
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.rabis.yakamoz.R
@@ -71,6 +72,9 @@ import com.rabis.yakamoz.core.util.rememberAnimationsEnabled
 import com.rabis.yakamoz.domain.model.RoomSetup
 import com.rabis.yakamoz.core.avatar.ElementSpirit
 import com.rabis.yakamoz.core.avatar.SPIRIT_HEIGHT_RATIO
+import com.rabis.yakamoz.core.ui.StreakBadge
+import com.rabis.yakamoz.core.ui.currentStreakStatus
+import com.rabis.yakamoz.core.ui.streakMessage
 import com.rabis.yakamoz.domain.model.Element
 import com.rabis.yakamoz.domain.model.UserProfile
 import kotlinx.coroutines.delay
@@ -345,6 +349,21 @@ private fun AvatarLevelCard(
                 style = MaterialTheme.typography.bodyMedium,
                 // İkincil yazı rengi (kart zemini üzerinde kontrast kontrol edildi)
                 color = MaterialTheme.colorScheme.onSurfaceVariant
+            )
+            // Serinin bugünkü hali (profil canlı dinlendiği için seans kapanınca kendiliğinden güncellenir)
+            val streakStatus = currentStreakStatus(profile.streak)
+            // Çalışma serisi kapsülü: element simgesi ve gün sayısı
+            StreakBadge(element = profile.element, status = streakStatus)
+            // Serinin mesajı (sürdürmeye veya yeniden başlamaya teşvik eder)
+            Text(
+                // Duruma göre metin
+                text = streakMessage(streakStatus),
+                // Gövde stili
+                style = MaterialTheme.typography.bodyMedium,
+                // İkincil yazı rengi (kart zemini üzerinde kontrast kontrol edildi)
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                // Ortalı
+                textAlign = TextAlign.Center
             )
             // "Odamı düzenle" butonu
             FilledTonalButton(onClick = onEditRoom) {

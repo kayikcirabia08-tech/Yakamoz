@@ -46,6 +46,10 @@ import com.rabis.yakamoz.domain.model.PersonalSpaceSummary
 import com.rabis.yakamoz.domain.model.TodayProgress
 import com.rabis.yakamoz.feature.home.loopWave
 import com.rabis.yakamoz.feature.home.rememberLoopProgress
+import com.rabis.yakamoz.core.ui.StreakBadge
+import com.rabis.yakamoz.core.ui.currentStreakStatus
+import com.rabis.yakamoz.domain.model.Streak
+import com.rabis.yakamoz.domain.model.StreakStatus
 
 // Konteynerlar sekmesindeki büyük "Kişisel Alanım" kartı. Çok hafifçe süzülür.
 // Üstte başlık; altta solda odanın küçük hali (avatar sandalyede), sağda sıradaki görev.
@@ -58,6 +62,8 @@ fun PersonalSpaceCard(
     element: Element,
     // Kullanıcının avatar, masa ve oda seçimleri
     customization: Customization,
+    // Çalışma serisi (başlığın yanındaki kapsülde gösterilir)
+    streak: Streak,
     // Bugünkü ilerleme ve sıradaki görev (henüz hesaplanmadıysa null)
     summary: PersonalSpaceSummary?,
     // Karta dokununca çağrılır
@@ -110,8 +116,25 @@ fun PersonalSpaceCard(
             // Başlık ile oda arasına boşluk
             verticalArrangement = Arrangement.spacedBy(spacing.small)
         ) {
-            // "Kişisel Alanım"
-            Text(text = stringResource(R.string.personal_container_name), style = MaterialTheme.typography.headlineSmall)
+            // Başlık solda, seri kapsülü sağda
+            Row(
+                // Tam genişlik
+                modifier = Modifier.fillMaxWidth(),
+                // Dikeyde ortala
+                verticalAlignment = Alignment.CenterVertically,
+                // Aralarına boşluk
+                horizontalArrangement = Arrangement.spacedBy(spacing.small)
+            ) {
+                // "Kişisel Alanım" (kalan genişliği alır)
+                Text(text = stringResource(R.string.personal_container_name), style = MaterialTheme.typography.headlineSmall, modifier = Modifier.weight(1f))
+                // Serinin bugünkü hali
+                val streakStatus = currentStreakStatus(streak)
+                // Hiç seri başlamadıysa kapsül gösterilmez; ara verdiyse "Yeniden başla" yazar
+                if (streakStatus != StreakStatus.None) {
+                    // Element simgesi ve gün sayısı
+                    StreakBadge(element = element, status = streakStatus, pausedText = stringResource(R.string.streak_paused_short))
+                }
+            }
             // Solda oda, sağda bilgiler
             Row(horizontalArrangement = Arrangement.spacedBy(spacing.small)) {
                 // Odanın küçük hali: avatara dokununca avatar tepki verir; odaya dokununca kart açılır;

@@ -5,8 +5,10 @@ import com.google.firebase.firestore.FieldValue
 import com.google.firebase.firestore.FirebaseFirestore
 import com.rabis.yakamoz.domain.model.DayCounters
 import com.rabis.yakamoz.domain.model.PointLimits
+import com.rabis.yakamoz.data.mapper.readStreak
 import com.rabis.yakamoz.domain.model.SessionOutcome
 import com.rabis.yakamoz.domain.usecase.SessionPointsRules
+import com.rabis.yakamoz.domain.usecase.StreakRules
 import kotlinx.coroutines.tasks.await
 import javax.inject.Inject
 import javax.inject.Singleton
@@ -110,24 +112,30 @@ class FirestorePointsDataSource @Inject constructor(
                     FIELD_OUTCOME to outcome.name
                 )
             )
-            // Profili güncelle (üç sayaç da her zaman yazılır, kural hepsini bekler)
-            transaction.update(
-                // Profil adresi
-                userReference,
-                // Alanlar
-                mapOf(
-                    // Açık seans kalmadı
-                    FIELD_OPEN_SESSION to null,
-                    // Toplam puan tam bu seansın puanı kadar artar
-                    FIELD_TOTAL_POINTS to profile.number(FIELD_TOTAL_POINTS, 0L) + points,
-                    // Gün
-                    FIELD_POINTS_DAY to day,
-                    // Günün odak puanı
-                    FIELD_DAY_FOCUS_POINTS to (counters.focusPoints + points).toLong(),
-                    // Günün görev puanı (değişmez, yeni günse 0)
-                    FIELD_DAY_TASK_POINTS to counters.taskPoints.toLong()
-                )
+            // Profilde yazılacak alanlar (üç sayaç da her zaman yazılır, kural hepsini bekler)
+            val profileUpdate = mutableMapOf<String, Any?>(
+                // Açık seans kalmadı
+                FIELD_OPEN_SESSION to null,
+                // Toplam puan tam bu seansın puanı kadar artar
+                FIELD_TOTAL_POINTS to profile.number(FIELD_TOTAL_POINTS, 0L) + points,
+                // Gün
+                FIELD_POINTS_DAY to day,
+                // Günün odak puanı
+                FIELD_DAY_FOCUS_POINTS to (counters.focusPoints + points).toLong(),
+                // Günün görev puanı (değişmez, yeni günse 0)
+                FIELD_DAY_TASK_POINTS to counters.taskPoints.toLong()
             )
+            // Seans puan kazandırdıysa bugün seride sayılır (puansız seans seriye dokunmaz, kural da buna izin vermez)
+            if (points > 0) {
+                // Serinin yeni hali (aynı gün değişmez, dün sayıldıysa uzar, değilse 1'den başlar)
+                val streak = StreakRules.afterScoringFocus(current = profile.readStreak(), today = day)
+                // Serinin uzunluğu
+                profileUpdate[FirestoreProfileDataSource.FIELD_STREAK_DAYS] = streak.days.toLong()
+                // Serinin son sayılan günü (bugün)
+                profileUpdate[FirestoreProfileDataSource.FIELD_STREAK_LAST_DAY] = day
+            }
+            // Profili güncelle
+            transaction.update(userReference, profileUpdate)
             // Kapandı
             CloseOutcome.Closed(points = points, cappedByDay = points < beforeCap)
         }.await()

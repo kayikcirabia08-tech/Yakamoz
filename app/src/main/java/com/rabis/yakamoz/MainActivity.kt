@@ -3,15 +3,22 @@ package com.rabis.yakamoz
 import android.content.Intent
 import android.graphics.Color
 import android.os.Bundle
+import android.os.SystemClock
 import androidx.activity.ComponentActivity
 import androidx.activity.SystemBarStyle
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
 import androidx.activity.viewModels
+import androidx.compose.foundation.background
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.Modifier
+import androidx.core.splashscreen.SplashScreen.Companion.installSplashScreen
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.lifecycleScope
@@ -19,6 +26,7 @@ import androidx.lifecycle.repeatOnLifecycle
 import com.rabis.yakamoz.core.navigation.AuthNavHost
 import com.rabis.yakamoz.core.theme.YakamozTheme
 import com.rabis.yakamoz.core.theme.isDark
+import com.rabis.yakamoz.core.theme.rememberSplashTheme
 import com.rabis.yakamoz.feature.home.MainScreen
 import com.rabis.yakamoz.feature.profile.CreateProfileScreen
 import com.rabis.yakamoz.feature.profile.ProfileUnavailableScreen
@@ -37,6 +45,21 @@ class MainActivity : ComponentActivity() {
 
     // Aktivite oluşturulduğunda çalışır
     override fun onCreate(savedInstanceState: Bundle?) {
+        // Açılış ekranını kur (super.onCreate'ten önce çağrılmalı); pencere açılış temasından normal temaya geçer
+        val splashScreen = installSplashScreen()
+        // Açılış ekranının gösterilmeye başladığı an
+        val splashStartedAt = SystemClock.uptimeMillis()
+        // Açılış ekranı, ilk anlamlı kare hazır olana kadar ekranda kalsın (aradaki boş kare beyaz parlama yapıyordu)
+        splashScreen.setKeepOnScreenCondition {
+            // Tema henüz diskten okunmadıysa ekranda hiçbir şey çizilemez, her durumda bekle
+            val themeMissing = viewModel.appTheme.value == null
+            // Oturum ve profil hâlâ yükleniyor mu
+            val sessionLoading = viewModel.sessionState.value == SessionState.Loading
+            // Profil için en fazla belirli bir süre bekle (ağ yavaşsa açılış ekranı takılı kalmasın)
+            val withinLimit = SystemClock.uptimeMillis() - splashStartedAt < SPLASH_MAX_WAIT_MILLIS
+            // Tema yoksa veya profil süre sınırı içinde hâlâ yükleniyorsa açılış ekranı kalsın
+            themeMissing || (sessionLoading && withinLimit)
+        }
         // Android'in kendi hazırlık işlerini yapmasına izin ver
         super.onCreate(savedInstanceState)
         // İçeriğin durum çubuğunun ve gezinme çubuğunun arkasına kadar uzanmasını sağla
@@ -71,6 +94,8 @@ class MainActivity : ComponentActivity() {
                     }
                     // Seçilen çubuk stilini durum ve gezinme çubuklarına uygula
                     enableEdgeToEdge(statusBarStyle = barStyle, navigationBarStyle = barStyle)
+                    // Bir sonraki açılış ekranı bu temanın zemin rengiyle çizilsin (Android 13 ve üstü)
+                    rememberSplashTheme(theme)
                     // Bu etkinin temizlenmesi gereken bir şey yok
                     onDispose { }
                 }
@@ -78,8 +103,9 @@ class MainActivity : ComponentActivity() {
                 YakamozTheme(appTheme = theme) {
                     // Oturum ve profil durumuna göre hangi ekranın gösterileceğini seç
                     when (val state = sessionState) {
-                        // Oturum veya profil bilgisi henüz gelmedi, kısa bir an hiçbir şey çizme
-                        SessionState.Loading -> Unit
+                        // Oturum veya profil bilgisi henüz gelmedi (ağ yavaş): temanın düz zeminini göster,
+                        // böylece açılış ekranı kalktıktan sonra da ekran temanın renginde kalır
+                        SessionState.Loading -> Box(modifier = Modifier.fillMaxSize().background(MaterialTheme.colorScheme.background))
                         // Oturum yok: giriş ve kayıt ekranları
                         SessionState.SignedOut -> AuthNavHost()
                         // Oturum var, profil yok: profil oluşturma ekranı
@@ -121,6 +147,9 @@ class MainActivity : ComponentActivity() {
 
     // Sınıfa ait sabit değerler
     companion object {
+        // Açılış ekranının profil yüklenmesini en fazla kaç milisaniye bekleyeceği
+        private const val SPLASH_MAX_WAIT_MILLIS = 2_000L
+
         // Bildirimden gelen "Odak sekmesini aç" işaretinin adı
         const val EXTRA_OPEN_FOCUS = "com.rabis.yakamoz.extra.OPEN_FOCUS"
     }

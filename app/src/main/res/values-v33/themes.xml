@@ -1,0 +1,45 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+
+    <!-- Android 13 ve üstü için temaya göre açılış ekranları. Uygulama, tema her seçildiğinde
+         SplashScreen.setSplashScreenTheme ile bunlardan birini sisteme bildirir (core/theme/SplashTheme.kt).
+         Sistem bunu hatırlar ve bir sonraki açılışta açılış ekranını son seçilen temanın zemin rengiyle çizer. -->
+
+    <!-- Ortak açılış stili: logo ve logonun arkasındaki daire -->
+    <style name="Theme.Yakamoz.Splash" parent="android:Theme.Material.NoActionBar">
+        <!-- Ortadaki logo -->
+        <item name="android:windowSplashScreenAnimatedIcon">@drawable/ic_launcher_foreground</item>
+        <!-- Logonun arkasındaki daire: gece denizi rengi (açık temalarda da logo okunur kalır) -->
+        <item name="android:windowSplashScreenIconBackgroundColor">@color/logo_sea_deep</item>
+    </style>
+
+    <!-- Ateş teması: koyu kömür zemin (core/theme/Color.kt içindeki Ateş background ile aynı olmalı) -->
+    <style name="Theme.Yakamoz.Splash.Fire">
+        <!-- Zemin rengi -->
+        <item name="android:windowSplashScreenBackground">#FF1A1110</item>
+    </style>
+
+    <!-- Toprak teması: kraft kağıdı zemin (Color.kt içindeki Toprak background ile aynı olmalı) -->
+    <style name="Theme.Yakamoz.Splash.Earth">
+        <!-- Zemin rengi -->
+        <item name="android:windowSplashScreenBackground">#FFEADCC8</item>
+    </style>
+
+    <!-- Su teması: gece laciverti zemin (Color.kt içindeki Su background ile aynı olmalı) -->
+    <style name="Theme.Yakamoz.Splash.Water">
+        <!-- Zemin rengi -->
+        <item name="android:windowSplashScreenBackground">#FF0B0F1E</item>
+    </style>
+
+    <!-- Hava Alacakaranlık teması: koyu mor zemin (Color.kt içindeki Alacakaranlık background ile aynı olmalı) -->
+    <style name="Theme.Yakamoz.Splash.Dusk">
+        <!-- Zemin rengi -->
+        <item name="android:windowSplashScreenBackground">#FF1D1A2B</item>
+    </style>
+
+    <!-- Hava Gökyüzü teması: soluk gök mavisi zemin (Color.kt içindeki Gökyüzü background ile aynı olmalı) -->
+    <style name="Theme.Yakamoz.Splash.Sky">
+        <!-- Zemin rengi -->
+        <item name="android:windowSplashScreenBackground">#FFD7E8F4</item>
+    </style>
+</resources>

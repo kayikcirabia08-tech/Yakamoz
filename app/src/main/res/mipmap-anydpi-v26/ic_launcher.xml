@@ -1,6 +1,10 @@
 <?xml version="1.0" encoding="utf-8"?>
+<!-- Uygulama ikonu (adaptive icon): gece denizi zemini, yakamoz logosu ve temalı ikonlar için tek renkli hali -->
 <adaptive-icon xmlns:android="http://schemas.android.com/apk/res/android">
+    <!-- Zemin katmanı -->
     <background android:drawable="@drawable/ic_launcher_background" />
+    <!-- Ön plan katmanı -->
     <foreground android:drawable="@drawable/ic_launcher_foreground" />
-    <monochrome android:drawable="@drawable/ic_launcher_foreground" />
+    <!-- Temalı ikon katmanı (Android 13 ve üstü) -->
+    <monochrome android:drawable="@drawable/ic_launcher_monochrome" />
 </adaptive-icon>
