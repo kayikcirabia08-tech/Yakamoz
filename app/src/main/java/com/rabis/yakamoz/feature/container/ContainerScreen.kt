@@ -29,7 +29,6 @@ import androidx.compose.material3.SnackbarResult
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.key
@@ -48,12 +47,6 @@ import androidx.compose.ui.unit.dp
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.lifecycle.compose.LifecycleResumeEffect
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
-import android.widget.Toast
-import androidx.compose.runtime.CompositionLocalProvider
-import androidx.compose.ui.platform.LocalContext
-import com.rabis.yakamoz.core.util.rememberCurrentTimeMillis
-import com.rabis.yakamoz.feature.social.NudgeSheet
-import com.rabis.yakamoz.feature.social.messageRes
 import com.rabis.yakamoz.R
 import com.rabis.yakamoz.core.theme.YakamozTheme
 import com.rabis.yakamoz.core.ui.SceneTextScrim
@@ -84,8 +77,6 @@ fun ContainerScreen(
     onEditRoom: (CustomizationSection) -> Unit,
     // Avatarın hali (odak sayacı çalışıyorsa çalışma veya dinlenme)
     avatarMood: AvatarMood,
-    // Kullanıcının nick'i (ortak odada dürtmede gönderilir)
-    myNick: String,
     // Geri butonuna basınca çağrılır
     onBack: () -> Unit,
     // "Arşiv" bağlantısına basınca çağrılır
@@ -93,73 +84,12 @@ fun ContainerScreen(
     // Dışarıdan verilebilecek görünüm ayarları
     modifier: Modifier = Modifier,
     // Ekranın ViewModel'i (Hilt verir)
-    viewModel: ContainerViewModel = hiltViewModel(),
-    // Ortak odanın oda tarafı (kişisel konteynerde hiçbir şey dinlemez)
-    roomViewModel: SharedRoomViewModel = hiltViewModel()
+    viewModel: ContainerViewModel = hiltViewModel()
 ) {
     // Ekran durumunu dinle (ekran görünmüyorken dinleme durur)
     val state by viewModel.uiState.collectAsStateWithLifecycle()
     // Alt bilgi mesajlarının durumu
     val snackbarHostState = remember { SnackbarHostState() }
-    // Ortak odanın durumu
-    val roomState by roomViewModel.uiState.collectAsStateWithLifecycle()
-    // Şu an (çalışıyor bilgisi 30 saniyede bir tazelenir, okuma harcamaz)
-    val nowMillis = rememberCurrentTimeMillis()
-    // Bildirim göstermek için bağlam
-    val context = LocalContext.current
-    // "Odadan çıkarıldın"
-    val removedMessage = stringResource(R.string.shared_room_closed_removed)
-    // "Oda silindi"
-    val deletedMessage = stringResource(R.string.shared_room_closed_deleted)
-    // Ortak oda olayları
-    LaunchedEffect(roomViewModel, snackbarHostState) {
-        // Her olay için
-        roomViewModel.events.collect { event ->
-            // Olayın türüne göre
-            when (event) {
-                // İşlem sonucu: başarısızsa mesaj
-                is SharedRoomEvent.Result -> event.result.messageRes()?.let { res -> launch { snackbarHostState.showSnackbar(context.getString(res)) } }
-                // Dürtme sonucu
-                is SharedRoomEvent.Nudged -> launch { snackbarHostState.showSnackbar(context.getString(event.result.messageRes())) }
-                // Oda kapandı: gerekiyorsa kısa bir bilgi ve geri dön
-                is SharedRoomEvent.Closed -> {
-                    // Sebebe göre mesaj (kendi isteğiyle ayrıldıysa mesaj yok)
-                    val message = when (event.reason) {
-                        // Çıkarıldı
-                        CloseReason.REMOVED -> removedMessage
-                        // Silindi veya okunamıyor
-                        CloseReason.DELETED, CloseReason.UNAVAILABLE -> deletedMessage
-                        // Kendisi
-                        CloseReason.LEFT, CloseReason.DELETED_BY_ME -> null
-                    }
-                    // Ekran kapanacağı için kısa bir bildirim
-                    if (message != null) Toast.makeText(context, message, Toast.LENGTH_SHORT).show()
-                    // Geri dön
-                    onBack()
-                }
-            }
-        }
-    }
-    // Ortak odada satırların paylaşım bilgisi
-    val rowSharing: (ContainerItem) -> RowSharing? = if (state.isPersonal) {
-        // Kişiselde yok
-        { null }
-    } else {
-        // Her satır için
-        { item ->
-            // Paylaşım bilgisi
-            RowSharing(
-                // Benim mi
-                mine = item.ownerId == state.myUid,
-                // Görünürlük
-                visibility = item.visibility,
-                // Ekleyen
-                owner = roomState.members[item.ownerId],
-                // Görünürlüğü değiştir
-                onToggleVisibility = { viewModel.onToggleVisibility(item) }
-            )
-        }
-    }
     // Kutlama efektinin kumandası
     val celebration = rememberCelebrationState()
     // Ekranın sol üst köşesinin telefon ekranındaki konumu (kutlama katmanı buradan başlar)
@@ -234,30 +164,6 @@ fun ContainerScreen(
         ) { innerPadding ->
             // Kaydırılabilir liste
             ContainerList(
-                // Ortak odada üst kısım (kişiselde null)
-                sharedHeader = if (state.isPersonal) null else {
-                    {
-                        // Ortak odanın başlığı ve odası
-                        SharedRoomHeader(
-                            // Oda durumu
-                            state = roomState,
-                            // Şu an
-                            nowMillis = nowMillis,
-                            // Geri
-                            onBack = onBack,
-                            // Avatar
-                            onMemberClick = roomViewModel::onMemberClick,
-                            // Davet
-                            onInvite = roomViewModel::onInviteOpen,
-                            // Ayrıl
-                            onLeave = roomViewModel::onLeaveRequest,
-                            // Sil
-                            onDelete = roomViewModel::onDeleteRequest
-                        )
-                    }
-                },
-                // Satırların paylaşım bilgisi
-                rowSharing = rowSharing,
                 // Ekran durumu
                 state = state,
                 // İskeletin bıraktığı boşluk
@@ -309,54 +215,9 @@ fun ContainerScreen(
             // Kaydet
             onSubmit = viewModel::onEditorSubmit,
             // Kapat
-            onDismiss = viewModel::onEditorDismiss,
-            // Görünürlük
-            onVisibilityChange = viewModel::onEditorVisibilityChanged
+            onDismiss = viewModel::onEditorDismiss
         )
     }
-    // Üyenin profil kartı
-    roomState.selectedMember?.let { memberUid -> roomState.members[memberUid] }?.let { member ->
-        // Dürtme paneli açıksa onu, değilse kartı göster
-        if (roomState.nudgeOpen) {
-            // Dürtme paneli
-            NudgeSheet(
-                // Ad
-                nick = member.nick,
-                // Element
-                element = member.element,
-                // Avatar
-                avatar = member.customization.avatar,
-                // Gönder
-                onSend = { message, onResult -> roomViewModel.onNudge(myNick, message, onResult) },
-                // Kapat
-                onDismiss = roomViewModel::onNudgeDismiss
-            )
-        } else {
-            // Profil kartı
-            MemberSheet(
-                // Profil
-                profile = member,
-                // Kendisi mi
-                isMe = member.uid == roomState.myUid,
-                // Arkadaş mı
-                isFriend = roomState.selectedIsFriend,
-                // Kurucu üye çıkarabilir
-                canRemove = roomState.isOwner,
-                // Şu an
-                nowMillis = nowMillis,
-                // Dürt
-                onNudge = roomViewModel::onNudgeOpen,
-                // Çıkar
-                onRemove = { roomViewModel.onRemoveRequest(member.uid, member.nick) },
-                // Kapat
-                onDismiss = roomViewModel::onMemberDismiss
-            )
-        }
-    }
-    // Davet paneli
-    if (roomState.inviteOpen) InviteSheet(state = roomState, onInvite = roomViewModel::onInvite, onRevoke = roomViewModel::onRevokeInvite, onDismiss = roomViewModel::onInviteDismiss)
-    // Onay penceresi
-    roomState.dialog?.let { dialog -> RoomConfirmDialog(dialog = dialog, onConfirm = roomViewModel::onDialogConfirm, onDismiss = roomViewModel::onDialogDismiss) }
     // Silme onayı bekleyen öge varsa pencereyi göster
     state.pendingDelete?.let { item ->
         // Silme onay penceresi
@@ -367,10 +228,6 @@ fun ContainerScreen(
 // Ekranın kaydırılabilir listesi: oda alanı ve bölüm kartları
 @Composable
 private fun ContainerList(
-    // Ortak odada üst kısım (kişiselde null)
-    sharedHeader: (@Composable () -> Unit)?,
-    // Satırların paylaşım bilgisi
-    rowSharing: (ContainerItem) -> RowSharing?,
     // Ekran durumu
     state: ContainerUiState,
     // İskeletin bıraktığı boşluk
@@ -402,8 +259,6 @@ private fun ContainerList(
 ) {
     // Tema boşluk değerlerine kısa erişim
     val spacing = YakamozTheme.spacing
-    // Satırlar paylaşım bilgisini buradan alır
-    CompositionLocalProvider(LocalRowSharing provides rowSharing) {
     // Sadece ekranda görünen satırları çizen liste
     LazyColumn(
         // Tüm alanı kapla
@@ -424,13 +279,6 @@ private fun ContainerList(
     ) {
         // Oda alanı: geri butonu, konteyner adı ve izometrik oda
         item(key = KEY_ROOM) {
-            // Ortak odada kendi başlığı
-            if (sharedHeader != null) {
-                // Ortak oda
-                sharedHeader()
-                // Bitti
-                return@item
-            }
             // Oda alanı
             RoomArea(
                 // Kişisel konteyner mi
@@ -519,11 +367,10 @@ private fun ContainerList(
             }
         }
     }
-    }
 }
 
 // Oda alanı: geri butonu, koruyucu zemin üzerinde konteyner adı ve altında odanın büyük hali.
-// Kişisel konteynerde kullanıcının pencere kenarındaki odası görünür. Ortak odaların başlığı ve çok koltuklu odası SharedRoomHeader içindedir.
+// Kişisel konteynerde kullanıcının pencere kenarındaki odası görünür. Ortak odaların kendi ekranı vardır (SharedRoomScreen).
 @Composable
 private fun RoomArea(
     // Kişisel konteyner mi
@@ -706,9 +553,7 @@ private fun DoneCard(
                     // Düzenle
                     onEdit = { onEdit(item) },
                     // Sil
-                    onDelete = { onDelete(item) },
-                    // Ortak odada paylaşım bilgisi
-                    sharing = LocalRowSharing.current(item)
+                    onDelete = { onDelete(item) }
                 )
             }
         }
@@ -760,7 +605,7 @@ private fun NotesCard(
             // Kimliğe bağla
             key(note.id) {
                 // Not satırı
-                NoteRow(item = note, onEdit = { onEdit(note) }, onDelete = { onDelete(note) }, sharing = LocalRowSharing.current(note))
+                NoteRow(item = note, onEdit = { onEdit(note) }, onDelete = { onDelete(note) })
             }
         }
     }
@@ -812,9 +657,7 @@ private fun TaskGroup(
                     // Düzenle
                     onEdit = { onEdit(item) },
                     // Sil
-                    onDelete = { onDelete(item) },
-                    // Ortak odada paylaşım bilgisi
-                    sharing = LocalRowSharing.current(item)
+                    onDelete = { onDelete(item) }
                 )
             }
         }
@@ -943,7 +786,3 @@ private const val KEY_NOTES = "notes"
 
 // Oda sahnesine ayrılan alanın yüksekliği
 private val ROOM_HEIGHT = 300.dp
-
-// Ortak odada her satırın paylaşım bilgisini veren fonksiyon (kişisel konteynerde hep null).
-// Kartlardan satırlara tek tek parametre taşımamak için liste boyunca paylaşılır.
-internal val LocalRowSharing = staticCompositionLocalOf<(ContainerItem) -> RowSharing?> { { null } }

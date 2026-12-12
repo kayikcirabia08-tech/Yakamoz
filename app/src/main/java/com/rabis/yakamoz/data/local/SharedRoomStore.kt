@@ -3,8 +3,8 @@ package com.rabis.yakamoz.data.local
 import com.rabis.yakamoz.domain.model.ContainerIds
 import androidx.datastore.core.DataStore
 import androidx.datastore.preferences.core.Preferences
+import androidx.datastore.preferences.core.booleanPreferencesKey
 import androidx.datastore.preferences.core.edit
-import androidx.datastore.preferences.core.stringPreferencesKey
 import androidx.datastore.preferences.core.stringSetPreferencesKey
 import kotlinx.coroutines.flow.first
 import javax.inject.Inject
@@ -34,18 +34,18 @@ class SharedRoomStore @Inject constructor(
         dataStore.edit { preferences -> preferences[knownKey(uid)] = preferences[knownKey(uid)].orEmpty() - roomId }
     }
 
-    // Bu odada en son seçilen görünürlüğün adı (hiç seçilmediyse null)
-    suspend fun lastVisibility(roomId: String): String? = dataStore.data.first()[visibilityKey(roomId)]
+    // Bu odada eski (pano öncesi) kendi ögelerinin bir kez silinip silinmediği
+    suspend fun legacyCleaned(uid: String, roomId: String): Boolean = dataStore.data.first()[legacyKey(uid, roomId)] == true
 
-    // Bu odada seçilen görünürlüğü kaydeder
-    suspend fun setLastVisibility(roomId: String, visibility: String) {
+    // Bu odada eski ögelerin silindiğini kaydeder
+    suspend fun markLegacyCleaned(uid: String, roomId: String) {
         // Değeri yaz
-        dataStore.edit { preferences -> preferences[visibilityKey(roomId)] = visibility }
+        dataStore.edit { preferences -> preferences[legacyKey(uid, roomId)] = true }
     }
 
     // Kullanıcının bilinen odalarının anahtarı
     private fun knownKey(uid: String) = stringSetPreferencesKey("shared_rooms_$uid")
 
-    // Odanın son görünürlüğünün anahtarı
-    private fun visibilityKey(roomId: String) = stringPreferencesKey("room_visibility_$roomId")
+    // Eski öge temizliğinin anahtarı (kullanıcı ve oda başına)
+    private fun legacyKey(uid: String, roomId: String) = booleanPreferencesKey("room_legacy_cleaned_${uid}_$roomId")
 }

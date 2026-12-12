@@ -53,17 +53,13 @@ class ContainerRepositoryImpl @Inject constructor(
         containerId: String,
         // Oturumdaki kullanıcı
         uid: String,
-        // Başkalarının gruba açık ögeleri de okunsun mu
-        includeOthersShared: Boolean,
         // Bu zamandan önce tamamlananlar okunmaz
         doneSinceMillis: Long
     ): Flow<ItemsState> {
         // Tamamlanma sınırını Firestore'un anladığı tarihe çevir
         val doneSince = Date(doneSinceMillis)
-        // Önce "benim ögelerim" sorguları
-        val queries = dataSource.ownItemQueries(containerId, uid, doneSince) +
-            // Gerekirse "başkalarının gruba açık ögeleri" sorguları
-            if (includeOthersShared) dataSource.othersSharedItemQueries(containerId, uid, doneSince) else emptyList()
+        // "Benim ögelerim" sorguları
+        val queries = dataSource.ownItemQueries(containerId, uid, doneSince)
         // Her sorguyu dinle ve sonuçları birleştir (combine her sorgudan en az bir sonuç gelince yayar)
         return combine(queries.map(dataSource::listen)) { results ->
             // Hata veren ilk sorgu
@@ -160,8 +156,8 @@ class ContainerRepositoryImpl @Inject constructor(
             content = draft.content,
             // Son tarih "2026-12-07" biçiminde
             dueDate = draft.dueDate?.toString(),
-            // Kişisel konteynerde her öge bana özeldir
-            visibility = if (ContainerIds.isPersonal(containerId)) ItemVisibility.PRIVATE.name else draft.visibility.name
+            // Ögeler sadece kişisel alanda bulunur ve her zaman bana özeldir
+            visibility = ItemVisibility.PRIVATE.name
         )
     }
 
@@ -181,12 +177,6 @@ class ContainerRepositoryImpl @Inject constructor(
     override suspend fun deleteItem(containerId: String, itemId: String): ContainerResult = runWrite {
         // Dokümanı sil
         dataSource.deleteItem(containerId, itemId)
-    }
-
-    // Görünürlüğü yazar
-    override suspend fun setVisibility(containerId: String, itemId: String, visibility: ItemVisibility): ContainerResult = runWrite {
-        // Görünürlük adı
-        dataSource.setVisibility(containerId, itemId, visibility.name)
     }
 
     // Bir yazma işlemini çalıştırır ve sonucunu ContainerResult'a çevirir

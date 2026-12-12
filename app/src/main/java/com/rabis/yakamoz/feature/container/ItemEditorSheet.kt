@@ -40,13 +40,9 @@ import androidx.compose.ui.text.TextRange
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.input.KeyboardCapitalization
 import androidx.compose.ui.text.input.TextFieldValue
-import androidx.compose.material3.SegmentedButton
-import androidx.compose.material3.SegmentedButtonDefaults
-import androidx.compose.material3.SingleChoiceSegmentedButtonRow
 import androidx.compose.material3.Icon
 import androidx.compose.ui.res.painterResource
 import androidx.compose.foundation.layout.size
-import com.rabis.yakamoz.domain.model.ItemVisibility
 import com.rabis.yakamoz.R
 import com.rabis.yakamoz.core.theme.YakamozTheme
 import com.rabis.yakamoz.domain.model.ItemType
@@ -69,9 +65,7 @@ fun ItemEditorSheet(
     // "Ekle" veya "Kaydet"e basılınca çağrılır
     onSubmit: (title: String, content: String, dueDate: LocalDate?) -> Unit,
     // Panel kapatılınca çağrılır
-    onDismiss: () -> Unit,
-    // Ortak odada yeni ögenin görünürlüğü seçilince çağrılır
-    onVisibilityChange: (ItemVisibility) -> Unit = {}
+    onDismiss: () -> Unit
 ) {
     // Panelin açılma durumu. Yarı açık aşama atlanır, panel doğrudan tam açılır (klavyeyle birlikte rahat görünsün).
     val sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)
@@ -93,9 +87,7 @@ fun ItemEditorSheet(
                 // Yazı değişti
                 onTextChanged = onTextChanged,
                 // Kaydet
-                onSubmit = onSubmit,
-                // Görünürlük
-                onVisibilityChange = onVisibilityChange
+                onSubmit = onSubmit
             )
         }
     }
@@ -112,9 +104,7 @@ private fun EditorContent(
     // Yazı değişince çağrılır
     onTextChanged: () -> Unit,
     // Kaydedilince çağrılır
-    onSubmit: (title: String, content: String, dueDate: LocalDate?) -> Unit,
-    // Görünürlük seçilince çağrılır
-    onVisibilityChange: (ItemVisibility) -> Unit
+    onSubmit: (title: String, content: String, dueDate: LocalDate?) -> Unit
 ) {
     // Tema boşluk değerlerine kısa erişim
     val spacing = YakamozTheme.spacing
@@ -270,8 +260,6 @@ private fun EditorContent(
                 onPickDate = { showDatePicker = true }
             )
         }
-        // Ortak odada yeni ögenin görünürlüğü (seçili mod kilit veya grup simgesiyle açıkça görünür)
-        state.visibility?.let { visibility -> VisibilityPicker(selected = visibility, onSelect = onVisibilityChange) }
         // Kaydet butonu
         Button(
             // Basınca kaydet
@@ -302,69 +290,6 @@ private fun EditorContent(
             },
             // Vazgeçilince
             onDismiss = { showDatePicker = false }
-        )
-    }
-}
-
-// Görünürlük seçicisi: "Bana özel" (kilit) veya "Gruba açık" (grup) ve seçilenin ne anlama geldiği
-@Composable
-private fun VisibilityPicker(
-    // Seçili görünürlük
-    selected: ItemVisibility,
-    // Seçilince
-    onSelect: (ItemVisibility) -> Unit
-) {
-    // Alt alta
-    Column(verticalArrangement = Arrangement.spacedBy(YakamozTheme.spacing.small)) {
-        // "Kimler görsün?"
-        Text(
-            // Metin
-            text = stringResource(R.string.editor_visibility_label),
-            // Küçük başlık stili
-            style = MaterialTheme.typography.titleSmall,
-            // İkincil yazı rengi (panel zemini üzerinde kontrast kontrol edildi)
-            color = MaterialTheme.colorScheme.onSurfaceVariant
-        )
-        // İki seçenekli parçalı seçici
-        SingleChoiceSegmentedButtonRow(modifier = Modifier.fillMaxWidth()) {
-            // Seçenekler
-            val options = listOf(ItemVisibility.PRIVATE, ItemVisibility.GROUP)
-            // Her seçenek
-            options.forEachIndexed { index, option ->
-                // Parça
-                SegmentedButton(
-                    // Seçili mi
-                    selected = selected == option,
-                    // Seç
-                    onClick = { onSelect(option) },
-                    // Şekil
-                    shape = SegmentedButtonDefaults.itemShape(index = index, count = options.size),
-                    // Simge her zaman görünür: kilit veya grup
-                    icon = {
-                        // Simge
-                        Icon(
-                            // Kilit veya grup
-                            painter = painterResource(if (option == ItemVisibility.PRIVATE) R.drawable.ic_lock else R.drawable.ic_group),
-                            // Yazı zaten var
-                            contentDescription = null,
-                            // Küçük
-                            modifier = Modifier.size(SegmentedButtonDefaults.IconSize)
-                        )
-                    }
-                ) {
-                    // "Bana özel" veya "Gruba açık"
-                    Text(stringResource(if (option == ItemVisibility.PRIVATE) R.string.visibility_private else R.string.visibility_group))
-                }
-            }
-        }
-        // Seçilenin anlamı
-        Text(
-            // "Sadece sen görürsün" veya "Odadaki herkes görür"
-            text = stringResource(if (selected == ItemVisibility.PRIVATE) R.string.visibility_private_hint else R.string.visibility_group_hint),
-            // Küçük yazı
-            style = MaterialTheme.typography.bodySmall,
-            // İkincil yazı rengi
-            color = MaterialTheme.colorScheme.onSurfaceVariant
         )
     }
 }
@@ -433,7 +358,7 @@ private fun DueDateChips(
 // Takvim penceresi. Bugünden önceki günler seçilemez.
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-private fun DueDatePickerDialog(
+internal fun DueDatePickerDialog(
     // Başlangıçta seçili gün
     initialDate: LocalDate,
     // Bugün

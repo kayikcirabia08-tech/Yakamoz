@@ -7,9 +7,9 @@ import com.google.firebase.firestore.FirebaseFirestoreException
 import com.rabis.yakamoz.data.local.SharedRoomStore
 import com.rabis.yakamoz.data.mapper.toSharedRoom
 import com.rabis.yakamoz.data.remote.FirestoreContainerDataSource
+import com.rabis.yakamoz.data.remote.FirestoreBoardDataSource
 import com.rabis.yakamoz.data.remote.FirestoreSharedRoomDataSource
 import com.rabis.yakamoz.data.remote.InviteOutcome
-import com.rabis.yakamoz.domain.model.ItemVisibility
 import com.rabis.yakamoz.domain.model.RoomActionResult
 import com.rabis.yakamoz.domain.model.RoomWall
 import com.rabis.yakamoz.domain.model.RoomsState
@@ -34,6 +34,8 @@ class SharedRoomRepositoryImpl @Inject constructor(
     private val dataSource: FirestoreSharedRoomDataSource,
     // Öge silme (temizlik)
     private val containerDataSource: FirestoreContainerDataSource,
+    // Pano silme (oda tamamen silinirken)
+    private val boardDataSource: FirestoreBoardDataSource,
     // Telefondaki kayıtlar
     private val store: SharedRoomStore
 ) : SharedRoomRepository {
@@ -81,6 +83,22 @@ class SharedRoomRepositoryImpl @Inject constructor(
     override suspend fun roomsFromCache(uid: String): List<SharedRoom> =
         // Silinmemiş ortak odalar
         dataSource.memberRoomsFromCache(uid).mapNotNull { it.toSharedRoom() }.filter { !it.deleted }
+
+    // Sunucudaki odalar
+    override suspend fun roomsFromServer(uid: String): List<SharedRoom>? = try {
+        // Süre sınırıyla oku, silinmemiş ortak odalar
+        withTimeout(TIMEOUT_MILLIS) { dataSource.memberRoomsFromServer(uid) }.mapNotNull { it.toSharedRoom() }.filter { !it.deleted }
+    } catch (e: CancellationException) {
+        // Zaman aşımı dışındaki iptaller yukarı iletilir
+        if (e !is TimeoutCancellationException) throw e
+        // Zaman aşımı
+        null
+    } catch (e: Exception) {
+        // Okunamadı
+        Log.w(TAG, "Rooms fetch failed", e)
+        // Yok
+        null
+    }
 
     // Oda kurma
     override suspend fun createRoom(uid: String, name: String, capacity: Int, wall: RoomWall): String? = try {
@@ -150,7 +168,12 @@ class SharedRoomRepositoryImpl @Inject constructor(
         // Önce kurucunun kendi ögeleri
         containerDataSource.deleteOwnItems(room.id, uid)
         // Tek başınaysa doküman doğrudan silinir, değilse silindi olarak işaretlenir
-        if (room.memberIds == listOf(uid)) dataSource.deleteRoomDocument(room.id) else dataSource.markDeleted(room.id, uid)
+        if (room.memberIds == listOf(uid)) {
+            // Önce pano (kurucu her pano dokümanını silebilir), sonra oda
+            boardDataSource.deleteBoard(room.id)
+            // Oda dokümanı
+            dataSource.deleteRoomDocument(room.id)
+        } else dataSource.markDeleted(room.id, uid)
         // Bilinen odalardan çıkar
         store.forgetRoom(uid, room.id)
         // Başarılı
@@ -178,7 +201,12 @@ class SharedRoomRepositoryImpl @Inject constructor(
                 // Kendi ögeleri
                 containerDataSource.deleteOwnItems(room.id, uid)
                 // Son üye mi
-                if (room.memberIds == listOf(uid)) dataSource.deleteRoomDocument(room.id) else dataSource.removeMember(room.id, uid)
+                if (room.memberIds == listOf(uid)) {
+                    // Son üye: önce pano (silinmiş odada üyeler pano dokümanlarını silebilir), sonra oda
+                    boardDataSource.deleteBoard(room.id)
+                    // Oda dokümanı
+                    dataSource.deleteRoomDocument(room.id)
+                } else dataSource.removeMember(room.id, uid)
             }
             // Bitmediyse hatırla
             if (!done) unfinished += room.id
@@ -190,21 +218,15 @@ class SharedRoomRepositoryImpl @Inject constructor(
             // Bitmediyse hatırla
             if (!done) unfinished += roomId
         }
+        // Ortak odalarda artık kişisel öge yok: pano öncesinden kalan kendi ögelerini her odada bir kez sil
+        sharedOnly.filter { !it.deleted && !store.legacyCleaned(uid, it.id) }.forEach { room ->
+            // Dene, başarılıysa bir daha deneme
+            if (attempt { containerDataSource.deleteOwnItems(room.id, uid) }) store.markLegacyCleaned(uid, room.id)
+        }
         // Yeni bilinen odalar: silinmemiş odalar ve temizliği bitmeyenler
         val nextKnown = sharedOnly.filter { !it.deleted }.map { it.id }.toSet() + unfinished
         // Değiştiyse kaydet
         if (nextKnown != known) store.setKnownRooms(uid, nextKnown)
-    }
-
-    // Son seçilen görünürlük (ilk seferde gruba açık)
-    override suspend fun lastVisibility(roomId: String): ItemVisibility =
-        // Kayıtlı adı çöz, yoksa gruba açık
-        ItemVisibility.entries.firstOrNull { it.name == store.lastVisibility(roomId) } ?: ItemVisibility.GROUP
-
-    // Görünürlüğü hatırla
-    override suspend fun rememberVisibility(roomId: String, visibility: ItemVisibility) {
-        // Adı yaz
-        store.setLastVisibility(roomId, visibility.name)
     }
 
     // Temizlik adımını dener, başarılıysa true

@@ -59,6 +59,8 @@ internal fun SharedRoomHeader(
     onBack: () -> Unit,
     // Bir avatara dokunuldu
     onMemberClick: (String) -> Unit,
+    // Duvardaki panoya dokunuldu
+    onBoardClick: () -> Unit,
     // "Arkadaş davet et"
     onInvite: () -> Unit,
     // "Odadan ayrıl"
@@ -182,8 +184,12 @@ internal fun SharedRoomHeader(
             capacity = room.capacity,
             // Üyeler
             seats = room.seats(state.members, nowMillis),
-            // Avatara dokunma
+            // Avatara veya masaya dokunma
             onSeatClick = onMemberClick,
+            // Profil kartı açıkken kamera o üyenin masasına yaklaşır
+            focusedSeat = state.selectedMember,
+            // Sol duvardaki panoya dokunma
+            onBoardClick = onBoardClick,
             // Tam genişlik, sabit yükseklik
             modifier = Modifier.fillMaxWidth().height(SHARED_ROOM_HEIGHT)
         )
@@ -435,7 +441,7 @@ internal fun RoomConfirmDialog(
 }
 
 // Ortak odanın yüksekliği
-private val SHARED_ROOM_HEIGHT = 300.dp
+private val SHARED_ROOM_HEIGHT = 380.dp
 
 // Profil kartındaki avatarın genişliği
 private val SHEET_AVATAR_WIDTH = 88.dp

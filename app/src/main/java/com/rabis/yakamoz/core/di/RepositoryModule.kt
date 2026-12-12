@@ -21,6 +21,8 @@ import com.rabis.yakamoz.domain.repository.SettingsRepository
 import dagger.Binds
 import dagger.Module
 import com.rabis.yakamoz.data.repository.SharedRoomRepositoryImpl
+import com.rabis.yakamoz.data.repository.BoardRepositoryImpl
+import com.rabis.yakamoz.domain.repository.BoardRepository
 import com.rabis.yakamoz.domain.repository.SharedRoomRepository
 import dagger.hilt.InstallIn
 import dagger.hilt.components.SingletonComponent
@@ -122,4 +124,13 @@ abstract class RepositoryModule {
         // Hilt'in oluşturacağı gerçek sınıf
         impl: SharedRoomRepositoryImpl
     ): SharedRoomRepository
+
+    // BoardRepository istendiğinde BoardRepositoryImpl verilsin
+    @Binds
+    // Uygulama boyunca tek bir nesne
+    @Singleton
+    abstract fun bindBoardRepository(
+        // Hilt'in oluşturacağı gerçek sınıf
+        impl: BoardRepositoryImpl
+    ): BoardRepository
 }

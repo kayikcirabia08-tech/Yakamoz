@@ -12,6 +12,8 @@
     <uses-permission android:name="android.permission.VIBRATE" />
     <!-- Süre bitince tam vaktinde alarm (Android 14+ kullanıcı ayarlardan açarsa; yoksa sıradan alarm kullanılır) -->
     <uses-permission android:name="android.permission.SCHEDULE_EXACT_ALARM" />
+    <!-- Ortak pano: telefon yeniden başlayınca etkinlik ve hatırlatma alarmlarını tekrar kurmak için -->
+    <uses-permission android:name="android.permission.RECEIVE_BOOT_COMPLETED" />
 
     <!-- android:name ile uygulama açılırken Hilt'i başlatan YakamozApplication sınıfı kullanılır -->
     <application
@@ -52,6 +54,21 @@
         <receiver
             android:name=".core.focus.FocusAlarmReceiver"
             android:exported="false" />
+
+        <!-- Ortak panonun etkinlik ve hatırlatma alarmlarını yakalayan alıcı. Dışarıya kapalı. -->
+        <receiver
+            android:name=".core.board.BoardAlarmReceiver"
+            android:exported="false" />
+
+        <!-- Telefon açılınca ve uygulama güncellenince pano alarmlarını yeniden kuran alıcı. Sistem haberlerini alır. -->
+        <receiver
+            android:name=".core.board.BoardBootReceiver"
+            android:exported="false">
+            <intent-filter>
+                <action android:name="android.intent.action.BOOT_COMPLETED" />
+                <action android:name="android.intent.action.MY_PACKAGE_REPLACED" />
+            </intent-filter>
+        </receiver>
     </application>
 
 </manifest>

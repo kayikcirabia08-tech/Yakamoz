@@ -8,6 +8,9 @@ import com.google.firebase.firestore.Source
 import com.rabis.yakamoz.data.mapper.readCurrentFocus
 import com.rabis.yakamoz.data.mapper.readLastFocus
 import com.rabis.yakamoz.domain.model.FocusSpan
+import com.rabis.yakamoz.domain.model.ContainerIds
+import com.rabis.yakamoz.data.mapper.toBoardTodo
+import com.rabis.yakamoz.domain.usecase.BoardTodoRules
 import com.rabis.yakamoz.domain.usecase.FireflyRules
 import kotlinx.coroutines.CancellationException
 import com.rabis.yakamoz.domain.model.DayCounters
@@ -310,44 +313,130 @@ class FirestorePointsDataSource @Inject constructor(
                     FIELD_POINTS_AWARDED to true
                 )
             )
-            // Aktif gün sayacı
-            val titleCounters = TitleRules.afterGain(profile.readTitleCounters(), PointLimits.TASK_REWARD, day)
-            // Toplam puan
-            val totalBefore = profile.number(FIELD_TOTAL_POINTS, 0L)
-            // Yeni kazanılan unvanlar (Pi ve sayaçlara bağlı olanlar)
-            val newTitles = TitleRules.pointsEventTitles(totalBefore, totalBefore + PointLimits.TASK_REWARD) +
-                // Sayaçlar
-                TitleRules.counterTitles(titleCounters, profile.readStreak().days, profile.createdAtMillis(), System.currentTimeMillis()) +
-                // Başlangıç unvanları (bu işlemle puanlı görev kaydı da oluşuyor)
-                TitleRules.starterTitles(titleCounters.copy(hasTaskReward = true), profile.readStreak(), totalBefore + PointLimits.TASK_REWARD)
-            // Profile 5 puan ekle
+            // Profile 5 puan ekle; puan veren görev de yazılır (kural bu görevi bulup kontrol eder)
             transaction.update(
                 // Profil adresi
                 userReference,
-                // Alanlar
-                listOfNotNull(
-                    // Aktif günler
-                    FirestoreProfileDataSource.FIELD_ACTIVE_DAYS to titleCounters.activeDays.toLong(),
-                    // Son aktif gün
-                    FirestoreProfileDataSource.FIELD_ACTIVE_LAST_DAY to titleCounters.activeLastDay,
-                    // Yeni unvanlar varsa
-                    profile.titleUpdate(newTitles, clockTitles)?.let { FirestoreProfileDataSource.FIELD_TITLES to it }
-                ).toMap() + mapOf(
-                    // Toplam puan
-                    FIELD_TOTAL_POINTS to profile.number(FIELD_TOTAL_POINTS, 0L) + PointLimits.TASK_REWARD,
-                    // Gün
-                    FIELD_POINTS_DAY to day,
-                    // Günün odak puanı (değişmez, yeni günse 0)
-                    FIELD_DAY_FOCUS_POINTS to counters.focusPoints.toLong(),
-                    // Günün görev puanı
-                    FIELD_DAY_TASK_POINTS to (counters.taskPoints + PointLimits.TASK_REWARD).toLong(),
-                    // Puan veren görev (kural bu görevi bulup kontrol eder)
-                    FIELD_LAST_TASK_REWARD to mapOf(REWARD_CONTAINER_ID to containerId, REWARD_ITEM_ID to itemId)
-                )
+                // Ortak puan alanları ve puan veren görev
+                taskRewardProfileFields(profile, counters, day, clockTitles, starterHasTaskReward = true) +
+                    // Görevin yeri
+                    (FIELD_LAST_TASK_REWARD to mapOf(REWARD_CONTAINER_ID to containerId, REWARD_ITEM_ID to itemId))
             )
             // Verildi
             true
         }.await()
+    }
+
+    // Ortak pano görevini puanla tamamlamayı dener. Tek transaction'da görevi tamamlar ve profile 5 puan ekler.
+    // Şartlar (kurallarla aynı): ilk tamamlama, başkasının eklediği görev, en az 30 dakika önce eklenmiş, günlük görev
+    // tavanı dolmamış. Şart tutmazsa hiçbir şey yazmaz ve false döner (görev sonra puansız tamamlanır).
+    suspend fun completeBoardTodoWithReward(uid: String, roomId: String, todoId: String, day: Long, clockTitles: Boolean = true): Boolean {
+        // Kişisel konteyner bu işleme giremez
+        require(!ContainerIds.isPersonal(roomId)) { "Personal container has no board" }
+        // Profilin adresi
+        val userReference = user(uid)
+        // Görevin adresi
+        val todoReference = firestore.collection(FirestoreContainerDataSource.CONTAINERS).document(roomId)
+            // Pano görevleri
+            .collection(FirestoreBoardDataSource.TODOS).document(todoId)
+        // Transaction
+        return firestore.runTransaction { transaction ->
+            // Görevi sunucudan oku
+            val todo = transaction.get(todoReference)
+            // Profili sunucudan oku
+            val profile = transaction.get(userReference)
+            // Bugünün sayaçları
+            val counters = profile.dayCounters().on(day)
+            // Model (bozuksa puan yok)
+            val model = todo.toBoardTodo() ?: return@runTransaction false
+            // Puan alabilir mi (eklenme anı sunucudan; telefon saatine 1 dakika pay bırakılır)
+            val eligible = todo.exists()
+                // Görev şartları
+                && BoardTodoRules.canEarnPoints(model, uid, System.currentTimeMillis())
+                // Günlük görev tavanı dolmamış
+                && counters.taskPoints + PointLimits.TASK_REWARD <= PointLimits.DAILY_TASK_CAP
+            // Alamıyorsa hiçbir şey yazma
+            if (!eligible) return@runTransaction false
+            // Görevi tamamla ve puan verdi diye işaretle
+            transaction.update(
+                // Görev adresi
+                todoReference,
+                // Alanlar
+                mapOf(
+                    // Tamamlandı
+                    FirestoreBoardDataSource.FIELD_DONE to true,
+                    // Tamamlayan
+                    FirestoreBoardDataSource.FIELD_DONE_BY to uid,
+                    // Tamamlanma sunucu saatiyle
+                    FirestoreBoardDataSource.FIELD_DONE_AT to FieldValue.serverTimestamp(),
+                    // Güncelleme sunucu saatiyle
+                    FirestoreBoardDataSource.FIELD_UPDATED_AT to FieldValue.serverTimestamp(),
+                    // Bir daha puan vermez
+                    FirestoreBoardDataSource.FIELD_POINTS_AWARDED to true
+                )
+            )
+            // Profile 5 puan ekle; puan veren pano görevi de yazılır
+            transaction.update(
+                // Profil adresi
+                userReference,
+                // Ortak puan alanları (İlk Adım unvanı sadece kişisel görevle alınır)
+                taskRewardProfileFields(profile, counters, day, clockTitles, starterHasTaskReward = false) +
+                    // Görevin yeri
+                    (FIELD_LAST_BOARD_REWARD to mapOf(REWARD_ROOM_ID to roomId, REWARD_TODO_ID to todoId))
+            )
+            // Verildi
+            true
+        }.await()
+    }
+
+    // Görev puanında profile yazılan ortak alanlar: toplam puan, günlük sayaçlar, aktif gün ve yeni unvanlar
+    private fun taskRewardProfileFields(
+        // İşlemden önceki profil
+        profile: DocumentSnapshot,
+        // Bugünün sayaçları
+        counters: DayCounters,
+        // Gün
+        day: Long,
+        // Saate bağlı unvanlar denensin mi
+        clockTitles: Boolean,
+        // Başlangıç unvanlarında "puanlı görev var" sayılsın mı (İlk Adım)
+        starterHasTaskReward: Boolean
+    ): Map<String, Any?> {
+        // Aktif gün sayacı
+        val titleCounters = TitleRules.afterGain(profile.readTitleCounters(), PointLimits.TASK_REWARD, day)
+        // Toplam puan
+        val totalBefore = profile.number(FIELD_TOTAL_POINTS, 0L)
+        // Yeni kazanılan unvanlar (Pi ve sayaçlara bağlı olanlar)
+        val newTitles = TitleRules.pointsEventTitles(totalBefore, totalBefore + PointLimits.TASK_REWARD) +
+            // Sayaçlar
+            TitleRules.counterTitles(titleCounters, profile.readStreak().days, profile.createdAtMillis(), System.currentTimeMillis()) +
+            // Başlangıç unvanları
+            TitleRules.starterTitles(
+                // Sayaçlar (kişisel görevde bu işlemle puanlı görev kaydı da oluşuyor)
+                if (starterHasTaskReward) titleCounters.copy(hasTaskReward = true) else titleCounters,
+                // Seri
+                profile.readStreak(),
+                // Yeni toplam
+                totalBefore + PointLimits.TASK_REWARD
+            )
+        // Alanlar
+        return listOfNotNull(
+            // Yeni unvanlar varsa
+            profile.titleUpdate(newTitles, clockTitles)?.let { FirestoreProfileDataSource.FIELD_TITLES to it }
+        ).toMap() + mapOf(
+            // Aktif günler
+            FirestoreProfileDataSource.FIELD_ACTIVE_DAYS to titleCounters.activeDays.toLong(),
+            // Son aktif gün
+            FirestoreProfileDataSource.FIELD_ACTIVE_LAST_DAY to titleCounters.activeLastDay,
+            // Toplam puan
+            FIELD_TOTAL_POINTS to totalBefore + PointLimits.TASK_REWARD,
+            // Gün
+            FIELD_POINTS_DAY to day,
+            // Günün odak puanı (değişmez, yeni günse 0)
+            FIELD_DAY_FOCUS_POINTS to counters.focusPoints.toLong(),
+            // Günün görev puanı
+            FIELD_DAY_TASK_POINTS to (counters.taskPoints + PointLimits.TASK_REWARD).toLong()
+        )
     }
 
     // Unvan sayaçlarını Firestore alanlarına çevirir. chainEndedNow: zincir uzadıysa bitiş sunucu saatiyle yazılır.
@@ -477,6 +566,12 @@ class FirestorePointsDataSource @Inject constructor(
         const val FIELD_DAY_TASK_POINTS = "dayTaskPoints"
         // Profildeki son puan veren görev
         const val FIELD_LAST_TASK_REWARD = "lastTaskReward"
+        // Puan veren son pano görevi (kural bu görevi bulup kontrol eder)
+        const val FIELD_LAST_BOARD_REWARD = "lastBoardReward"
+        // Pano ödülündeki oda alanı
+        const val REWARD_ROOM_ID = "roomId"
+        // Pano ödülündeki görev alanı
+        const val REWARD_TODO_ID = "todoId"
         // Son puan veren görevin konteyneri
         const val REWARD_CONTAINER_ID = "containerId"
         // Son puan veren görevin kimliği

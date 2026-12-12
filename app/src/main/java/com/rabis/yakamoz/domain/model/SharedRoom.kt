@@ -17,7 +17,9 @@ data class SharedRoom(
     // Odanın duvar rengi
     val wall: RoomWall,
     // Kurucu odayı sildi mi (silinmiş oda üyelere gösterilmez, her üye kendi ögelerini silip çıkar)
-    val deleted: Boolean
+    val deleted: Boolean,
+    // Panodaki etkinlik ve hatırlatmaların son değiştiği an (hiç değişmediyse null). Telefon alarmları bu değişince yeniden okur.
+    val alarmsChangedAtMillis: Long? = null
 ) {
     // Boş koltuk sayısı (davet edilenler de koltuk ayırır)
     val freeSeats: Int

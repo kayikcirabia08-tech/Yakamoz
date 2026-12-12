@@ -79,6 +79,11 @@ class FirestoreSharedRoomDataSource @Inject constructor(
         emptyList()
     }
 
+    // Kullanıcının üye olduğu odaları sunucudan bir kez okur (arka plandaki alarm senkronu için; okuma: oda sayısı kadar)
+    suspend fun memberRoomsFromServer(uid: String): List<DocumentSnapshot> =
+        // Sunucudan oku
+        rooms().whereArrayContains(Containers.FIELD_MEMBER_IDS, uid).get(Source.SERVER).await().documents
+
     // Yeni oda kurar ve kimliğini döndürür. Kurucu tek üyedir, davet listesi boştur (davetler ayrı ayrı gönderilir).
     suspend fun createRoom(uid: String, name: String, capacity: Int, wall: String): String {
         // Yeni bir doküman adresi (kimliği Firestore üretir)

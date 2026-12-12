@@ -1,6 +1,5 @@
 package com.rabis.yakamoz.domain.repository
 
-import com.rabis.yakamoz.domain.model.ItemVisibility
 import com.rabis.yakamoz.domain.model.RoomActionResult
 import com.rabis.yakamoz.domain.model.RoomWall
 import com.rabis.yakamoz.domain.model.RoomsState
@@ -21,6 +20,9 @@ interface SharedRoomRepository {
 
     // Kullanıcının üye olduğu ortak odaları sadece telefondaki önbellekten okur (okuma maliyeti yok)
     suspend fun roomsFromCache(uid: String): List<SharedRoom>
+
+    // Üye olunan silinmemiş ortak odaları sunucudan bir kez okur (arka plan senkronu için; okunamazsa null)
+    suspend fun roomsFromServer(uid: String): List<SharedRoom>?
 
     // Yeni oda kurar, başarılıysa odanın kimliğini döndürür
     suspend fun createRoom(uid: String, name: String, capacity: Int, wall: RoomWall): String?
@@ -46,10 +48,4 @@ interface SharedRoomRepository {
     // Oda listesi her geldiğinde çağrılır: silinmiş odalardan ve çıkarıldığı odalardan kendi ögelerini siler,
     // silinmiş odalardan ayrılır (son üyeyse dokümanı siler). Yapılacak bir şey yoksa yazma da okuma da yapmaz.
     suspend fun cleanUp(uid: String, rooms: List<SharedRoom>)
-
-    // Bu odada yeni öge eklerken en son seçilen görünürlük (hiç seçilmediyse gruba açık)
-    suspend fun lastVisibility(roomId: String): ItemVisibility
-
-    // Bu odada seçilen görünürlüğü hatırlar
-    suspend fun rememberVisibility(roomId: String, visibility: ItemVisibility)
 }

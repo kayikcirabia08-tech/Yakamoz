@@ -20,6 +20,8 @@ import com.rabis.yakamoz.feature.container.ArchiveScreen
 import com.rabis.yakamoz.domain.model.AvatarMood
 import com.rabis.yakamoz.domain.model.ContainerIds
 import com.rabis.yakamoz.feature.container.ContainerScreen
+import com.rabis.yakamoz.feature.container.RoomBoardScreen
+import com.rabis.yakamoz.feature.container.SharedRoomScreen
 import com.rabis.yakamoz.core.util.rememberAnimationsEnabled
 import com.rabis.yakamoz.domain.model.UserProfile
 import com.rabis.yakamoz.feature.coach.CoachScreen
@@ -120,7 +122,21 @@ fun MainNavHost(
             composable<ContainerRoute> { backStackEntry ->
                 // Rotadaki konteyner kimliği
                 val containerId = backStackEntry.toRoute<ContainerRoute>().containerId
-                // Konteyner ekranı
+                // Ortak odanın kendi ekranı vardır (kişisel görev listesi yok, içerik ortak panoda)
+                if (!ContainerIds.isPersonal(containerId)) {
+                    // Ortak oda ekranı
+                    SharedRoomScreen(
+                        // Dürtmede gönderilecek nick
+                        myNick = profile.nick,
+                        // Geri
+                        onBack = { navController.popBackStack() },
+                        // Ortak panoyu aç
+                        onOpenBoard = { roomId -> navController.navigate(RoomBoardRoute(roomId = roomId)) }
+                    )
+                    // Kişisel ekran çizilmez
+                    return@composable
+                }
+                // Kişisel konteyner ekranı
                 ContainerScreen(
                     // Kutlama efekti ve avatarın şekli kullanıcının elementine göre
                     element = profile.element,
@@ -130,12 +146,18 @@ fun MainNavHost(
                     onEditRoom = { section -> navController.navigate(RoomEditorRoute(section = section.name)) },
                     // Avatarın hali
                     avatarMood = avatarMood,
-                    // Dürtmede gönderilecek nick
-                    myNick = profile.nick,
                     // Geri butonuna basınca listeye dön
                     onBack = { navController.popBackStack() },
                     // "Arşiv" bağlantısına basınca arşiv ekranını aç
                     onOpenArchive = { navController.navigate(ArchiveRoute(containerId = containerId)) }
+                )
+            }
+            // Ortak pano ekranı (oda kimliği rotadan okunur)
+            composable<RoomBoardRoute> {
+                // Pano
+                RoomBoardScreen(
+                    // Geri
+                    onBack = { navController.popBackStack() }
                 )
             }
             // Arşiv ekranı (kimlik rotadan okunur)

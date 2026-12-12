@@ -141,7 +141,7 @@ fun TaskPickerSheet(
             // "Görevsiz odaklan"
             item {
                 // Satır
-                TaskOption(title = stringResource(R.string.focus_task_none), roomName = null, selected = selected == null, onClick = { onSelect(null) })
+                TaskOption(title = stringResource(R.string.focus_task_none), selected = selected == null, onClick = { onSelect(null) })
             }
             // Görev yoksa açıklama
             if (tasks.isEmpty()) {
@@ -163,7 +163,7 @@ fun TaskPickerSheet(
             // Görevler
             items(tasks, key = { it.id }) { task ->
                 // Satır
-                TaskOption(title = task.title, roomName = task.roomName, selected = selected?.id == task.id, onClick = { onSelect(task) })
+                TaskOption(title = task.title, selected = selected?.id == task.id, onClick = { onSelect(task) })
             }
         }
     }
@@ -174,8 +174,6 @@ fun TaskPickerSheet(
 private fun TaskOption(
     // Yazı
     title: String,
-    // Ortak odadaysa odanın adı
-    roomName: String?,
     // Seçili mi
     selected: Boolean,
     // Basınca
@@ -185,8 +183,6 @@ private fun TaskOption(
     ListItem(
         // Yazı
         headlineContent = { Text(text = title, maxLines = 2, overflow = TextOverflow.Ellipsis) },
-        // Ortak odadaysa altında oda adı
-        supportingContent = roomName?.let { name -> { Text(text = name, maxLines = 1, overflow = TextOverflow.Ellipsis) } },
         // Seçiliyse onay işareti
         trailingContent = if (selected) {
             // İşaret (seçili olduğu bilgisi satırın durumundan okunur)

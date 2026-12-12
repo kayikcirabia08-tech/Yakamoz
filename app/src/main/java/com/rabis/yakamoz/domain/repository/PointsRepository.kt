@@ -28,6 +28,10 @@ interface PointsRepository {
     // Görevi tamamlar ve ilk kez tamamlanıyorsa (günlük tavan dolmadıysa) aynı işlemde 5 puan verir.
     // REWARDED dışındaki sonuçlarda görev tamamlanmamıştır, çağıran normal tamamlama yazmasını yapmalıdır.
     suspend fun completeTaskWithReward(uid: String, containerId: String, itemId: String): TaskRewardResult
+
+    // Ortak pano görevini puanla tamamlamayı dener: başkasının eklediği, en az 30 dakika önce eklenmiş görevin ilk
+    // tamamlanması 5 puan verir (günlük görev tavanının içinde). NOT_ELIGIBLE ise görev puansız tamamlanmalıdır.
+    suspend fun completeBoardTodoWithReward(uid: String, roomId: String, todoId: String): TaskRewardResult
 }
 
 // Seans kapatmanın sonucu

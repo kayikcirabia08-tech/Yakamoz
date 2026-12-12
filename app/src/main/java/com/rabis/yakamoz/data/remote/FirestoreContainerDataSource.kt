@@ -151,31 +151,6 @@ class FirestoreContainerDataSource @Inject constructor(
         awaitClose { registration.remove() }
     }
 
-    // "Başkalarının gruba açık ögeleri" sorguları (ortak konteynerlar için, Faz 3'te kullanılacak).
-    // ownerId != ben şartı sayesinde "benim ögelerim" sorgularıyla örtüşmez, aynı doküman iki kez okunmaz.
-    fun othersSharedItemQueries(containerId: String, uid: String, doneSince: Date): List<Query> {
-        // Ögelerin koleksiyonu
-        val items = itemsOf(containerId)
-        // Başkalarının gruba açık ögeleri şartı
-        val othersShared = Filter.and(
-            // Gruba açık
-            Filter.equalTo(FIELD_VISIBILITY, VISIBILITY_GROUP),
-            // Sahibi ben değilim
-            Filter.notEqualTo(FIELD_OWNER_ID, uid)
-        )
-        // İki sorgu
-        return listOf(
-            // Yapılmamış görevler ve notlar
-            items.where(othersShared).whereEqualTo(FIELD_DONE, false),
-            // Son günlerde tamamlanan görevler (Faz 3'te bileşik index gerekecek)
-            items.where(othersShared)
-                // Tamamlanmış
-                .whereEqualTo(FIELD_DONE, true)
-                // Verilen zamandan sonra
-                .whereGreaterThanOrEqualTo(FIELD_DONE_AT, Timestamp(doneSince))
-        )
-    }
-
     // Bir sorguyu dinler. Okuma maliyeti: başlarken sonuçtaki doküman sayısı kadar, sonra her değişen doküman için 1.
     fun listen(query: Query): Flow<Result<QuerySnapshot>> = callbackFlow {
         // Sorguyu dinle
@@ -281,20 +256,6 @@ class FirestoreContainerDataSource @Inject constructor(
         itemsOf(containerId).document(itemId).delete().await()
     }
 
-    // Ögenin görünürlüğünü değiştirir (bana özel veya gruba açık)
-    suspend fun setVisibility(containerId: String, itemId: String, visibility: String) {
-        // Sadece değişen alanları yaz
-        itemsOf(containerId).document(itemId).update(
-            // Değişen alanlar
-            mapOf(
-                // Yeni görünürlük
-                FIELD_VISIBILITY to visibility,
-                // Güncelleme zamanı sunucu saatiyle
-                FIELD_UPDATED_AT to FieldValue.serverTimestamp()
-            )
-        ).await()
-    }
-
     // Kullanıcının bu konteynerdeki bütün ögelerini siler (odadan ayrılırken, çıkarılınca veya oda silinince).
     // Okuma maliyeti: öge sayısı kadar, yazma: öge sayısı kadar. Kural kişinin kendi ögelerini üye olmasa da okumasına
     // ve silmesine izin verir, böylece çıkarılan üye de temizlik yapabilir.
@@ -351,6 +312,8 @@ class FirestoreContainerDataSource @Inject constructor(
         const val FIELD_DUE_DATE = "dueDate"
         // Görünürlük alanı
         const val FIELD_VISIBILITY = "visibility"
+        // Ortak odada etkinlik ve hatırlatmaların son değiştiği an (alarmlar için)
+        const val FIELD_ALARMS_CHANGED_AT = "alarmsChangedAt"
         // Kişisel konteyner türü
         const val TYPE_PERSONAL = "PERSONAL"
         // Ortak oda türü (davetle girilen)

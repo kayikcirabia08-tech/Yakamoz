@@ -53,9 +53,7 @@ data class ItemDraft(
     // Ayrıntı metni
     val content: String,
     // Son tarih (yoksa null)
-    val dueDate: LocalDate?,
-    // Görünürlük (sadece yeni ögede kullanılır; kişisel konteynerde hep bana özel)
-    val visibility: ItemVisibility = ItemVisibility.PRIVATE
+    val dueDate: LocalDate?
 )
 
 // Konteyner işlemlerinde oluşabilecek hata türleri

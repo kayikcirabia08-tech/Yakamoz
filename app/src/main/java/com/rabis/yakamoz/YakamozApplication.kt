@@ -1,6 +1,7 @@
 package com.rabis.yakamoz
 
 import android.app.Application
+import com.rabis.yakamoz.core.board.BoardSyncWorker
 import com.rabis.yakamoz.core.social.NudgeWorker
 import dagger.hilt.android.HiltAndroidApp
 
@@ -16,5 +17,7 @@ class YakamozApplication : Application() {
         super.onCreate()
         // Dürtmeler için periyodik arka plan kontrolünü kur (zaten kuruluysa dokunmaz)
         NudgeWorker.schedule(this)
+        // Ortak panoların alarm senkronunu kur (yaklaşık 6 saatte bir)
+        BoardSyncWorker.schedule(this)
     }
 }

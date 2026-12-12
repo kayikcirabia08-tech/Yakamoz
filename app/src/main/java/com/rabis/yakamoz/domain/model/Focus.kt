@@ -101,9 +101,7 @@ data class FocusTask(
     // Görevin kimliği
     val id: String,
     // Görevin adı
-    val title: String,
-    // Görev ortak bir odadaysa odanın adı (kişisel görevde null)
-    val roomName: String? = null
+    val title: String
 )
 
 // Bir andaki saat okuması. İki saat birlikte tutulur:

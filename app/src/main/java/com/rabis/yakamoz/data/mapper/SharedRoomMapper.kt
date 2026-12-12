@@ -30,7 +30,9 @@ fun DocumentSnapshot.toSharedRoom(): SharedRoom? {
         // Duvar rengi (tanınmazsa temanın rengi)
         wall = RoomWall.entries.firstOrNull { it.name == getString(Remote.FIELD_WALL) } ?: RoomWall.THEME,
         // Silindi mi
-        deleted = getBoolean(Remote.FIELD_DELETED) == true
+        deleted = getBoolean(Remote.FIELD_DELETED) == true,
+        // Etkinlik ve hatırlatmaların son değiştiği an (alarmların yeniden okunması gerekip gerekmediği)
+        alarmsChangedAtMillis = getTimestamp(Remote.FIELD_ALARMS_CHANGED_AT)?.toDate()?.time
     )
 }
 

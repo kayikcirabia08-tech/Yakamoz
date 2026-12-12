@@ -8,6 +8,7 @@ import com.rabis.yakamoz.domain.repository.AuthRepository
 import com.rabis.yakamoz.domain.repository.ContainerRepository
 import com.rabis.yakamoz.domain.repository.FriendRepository
 import com.rabis.yakamoz.domain.repository.SharedRoomRepository
+import com.rabis.yakamoz.core.board.BoardAlarmSync
 import com.rabis.yakamoz.domain.model.RoomActionResult
 import com.rabis.yakamoz.domain.model.RoomsState
 import com.rabis.yakamoz.domain.model.SharedRoom
@@ -60,7 +61,9 @@ class ContainersViewModel @Inject constructor(
     // Bugünkü ilerlemeyi hesaplayan kural
     private val calculateTodayProgress: CalculateTodayProgressUseCase,
     // Sıradaki görevi seçen kural
-    private val findNextTask: FindNextTaskUseCase
+    private val findNextTask: FindNextTaskUseCase,
+    // Pano alarmlarının senkronu
+    private val boardAlarmSync: BoardAlarmSync
 ) : ViewModel() {
 
     // Bugünün tarihi. Sekme her gösterildiğinde yenilenir (gün değiştiyse halka sıfırlansın).
@@ -84,7 +87,12 @@ class ContainersViewModel @Inject constructor(
         sharedRoomRepository.observeRooms(id).map { state -> id to state }
     }.onEach { (id, state) ->
         // Sunucudan gelen tam liste varsa temizlik (yapılacak bir şey yoksa yazma da okuma da olmaz)
-        if (state is RoomsState.Ready && state.fromServer) viewModelScope.launch { sharedRoomRepository.cleanUp(id, state.rooms) }
+        if (state is RoomsState.Ready && state.fromServer) viewModelScope.launch {
+            // Ayrılınan ve silinen odaların temizliği
+            sharedRoomRepository.cleanUp(id, state.rooms)
+            // Pano alarmları: sadece alarmı değişen odaların etkinlikleri okunur
+            boardAlarmSync.syncRooms(id, state.rooms)
+        }
     }
 
     // Bekleyen davetler

@@ -11,8 +11,6 @@ import com.rabis.yakamoz.domain.model.ItemType
 import com.rabis.yakamoz.domain.repository.AuthRepository
 import com.rabis.yakamoz.domain.repository.ContainerRepository
 import com.rabis.yakamoz.domain.repository.FocusRepository
-import com.rabis.yakamoz.domain.repository.SharedRoomRepository
-import kotlinx.coroutines.flow.flow
 import dagger.hilt.android.lifecycle.HiltViewModel
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.Flow
@@ -39,41 +37,23 @@ class FocusViewModel @Inject constructor(
     // Oturumdaki kullanıcının kimliği için
     authRepository: AuthRepository,
     // Görevleri önbellekten okumak için
-    containerRepository: ContainerRepository,
-    // Ortak odaların listesi (önbellekten)
-    sharedRoomRepository: SharedRoomRepository
+    containerRepository: ContainerRepository
 ) : ViewModel() {
 
-    // Kişisel konteynerdeki ve ortak odalardaki kendi yapılmamış görevlerim (son tarihi yakın olan önce).
-    // Odaların listesi ve görevler sadece önbellekten okunur, okuma maliyeti yoktur.
+    // Kişisel konteynerdeki yapılmamış görevler (son tarihi yakın olan önce). Ortak oda görevleri buraya gelmez.
     private val tasks: Flow<List<FocusTask>> = authRepository.currentUser
         // Oturumdaki kullanıcının kimliği
         .filterNotNull().map { user -> user.uid }.distinctUntilChanged()
-        // Her konteynerin görevlerini önbellekten dinle
-        .flatMapLatest { uid ->
-            // Önce ortak odaların listesi (önbellekte ne varsa)
-            flow { emit(sharedRoomRepository.roomsFromCache(uid)) }.flatMapLatest { rooms ->
-                // Kişisel konteyner (oda adı yok)
-                val personal = containerRepository.observeOwnTasksFromCache(ContainerIds.personal(uid), uid)
-                    // Görevlere oda adı yok
-                    .map { items -> items.map { it to null as String? } }
-                // Her ortak oda (silinmemiş)
-                val shared = rooms.filterNot { it.deleted }.map { room ->
-                    // Odadaki kendi görevlerim, oda adıyla
-                    containerRepository.observeOwnTasksFromCache(room.id, uid).map { items -> items.map { it to room.name } }
-                }
-                // Hepsini birleştir
-                combine(listOf(personal) + shared) { lists -> lists.toList().flatten() }
-            }
-        }
+        // Görevleri önbellekten dinle (okuma maliyeti yok)
+        .flatMapLatest { uid -> containerRepository.observeOwnTasksFromCache(ContainerIds.personal(uid), uid) }
         // Sadece yapılmamış görevler, sıralı
-        .map { pairs ->
+        .map { items ->
             // Görevleri seç
-            pairs.filter { (item, _) -> item.type == ItemType.TASK && !item.done }
+            items.filter { it.type == ItemType.TASK && !it.done }
                 // Son tarihi olanlar önce, en yakın tarih en üstte; sonra eklenme sırası
-                .sortedWith(compareBy(nullsLast()) { (item, _) -> item.dueDate })
+                .sortedWith(compareBy(nullsLast()) { it.dueDate })
                 // Sayacın görev modeline çevir
-                .map { (item, roomName) -> FocusTask(id = item.id, title = item.title, roomName = roomName) }
+                .map { FocusTask(id = it.id, title = it.title) }
         }
         // Önbellek gelene kadar boş liste
         .onStart { emit(emptyList()) }

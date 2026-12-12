@@ -59,6 +59,13 @@ data class FriendProfileRoute(
 @Serializable
 data object CreateRoomRoute
 
+// Ortak odanın panosu (ortak yapılacaklar, etkinlikler, hatırlatmalar). Oda ekranından açılır.
+@Serializable
+data class RoomBoardRoute(
+    // Odanın kimliği
+    val roomId: String
+)
+
 // Bir konteynerin arşiv ekranı (7 günden eski tamamlanan görevler)
 @Serializable
 data class ArchiveRoute(

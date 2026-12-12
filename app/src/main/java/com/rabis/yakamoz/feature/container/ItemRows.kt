@@ -46,11 +46,7 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextDecoration
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.foundation.layout.size
-import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.unit.dp
-import com.rabis.yakamoz.domain.model.ItemVisibility
-import com.rabis.yakamoz.domain.model.UserProfile
-import com.rabis.yakamoz.feature.social.FriendAvatar
 import com.rabis.yakamoz.R
 import com.rabis.yakamoz.core.theme.YakamozTheme
 import com.rabis.yakamoz.core.ui.pressScale
@@ -77,9 +73,7 @@ fun TaskRow(
     // Silme istendiğinde çağrılır
     onDelete: () -> Unit,
     // Tamamlanma tarihi gösterilsin mi ("Tamamlandı: 3 Kasım", arşivde kullanılır)
-    showDoneDate: Boolean = false,
-    // Ortak odadaki paylaşım bilgisi (kişisel konteynerde null)
-    sharing: RowSharing? = null
+    showDoneDate: Boolean = false
 ) {
     // Tema boşluk değerlerine kısa erişim
     val spacing = YakamozTheme.spacing
@@ -92,7 +86,7 @@ fun TaskRow(
         // Sadece yapılmamış ve gerçekten gecikmiş görevlerde
         ?.takeIf { days -> !item.done && days > 0 }
     // Ortak satır çerçevesi (dokunma, uzun basma ve menü)
-    ItemRowFrame(onEdit = onEdit, onDelete = onDelete, sharing = sharing) {
+    ItemRowFrame(onEdit = onEdit, onDelete = onDelete) {
         // Gecikmiş görevde solda hata renginde şerit
         Box(
             // Şeridin ayarları
@@ -115,8 +109,6 @@ fun TaskRow(
             checked = item.done,
             // Dokununca yeni durumu ve kutunun konumunu bildir
             onCheckedChange = { checked -> onToggle(checked, checkboxCenter) },
-            // Başkasının görevi işaretlenemez
-            enabled = sharing?.mine != false,
             // Kutunun ayarları
             modifier = Modifier
                 // Konumunu kaydet
@@ -166,14 +158,12 @@ fun NoteRow(
     // Düzenleme istendiğinde çağrılır
     onEdit: () -> Unit,
     // Silme istendiğinde çağrılır
-    onDelete: () -> Unit,
-    // Ortak odadaki paylaşım bilgisi (kişisel konteynerde null)
-    sharing: RowSharing? = null
+    onDelete: () -> Unit
 ) {
     // Tema boşluk değerlerine kısa erişim
     val spacing = YakamozTheme.spacing
     // Ortak satır çerçevesi
-    ItemRowFrame(onEdit = onEdit, onDelete = onDelete, sharing = sharing) {
+    ItemRowFrame(onEdit = onEdit, onDelete = onDelete) {
         // Başlık ve metin alt alta
         Column(
             // Satırın ayarları
@@ -215,23 +205,9 @@ private fun ItemRowFrame(
     onEdit: (() -> Unit)?,
     // Silme istendiğinde çağrılır
     onDelete: () -> Unit,
-    // Ortak odadaki paylaşım bilgisi (kişisel konteynerde null)
-    sharing: RowSharing?,
     // Satırın içeriği
     content: @Composable RowScope.() -> Unit
 ) {
-    // Başkasının ögesi: sadece okunur, menü ve dokunma yok, sonda ekleyenin avatarı
-    if (sharing != null && !sharing.mine) {
-        // Düz satır
-        Row(modifier = Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
-            // İçerik
-            content()
-            // Ekleyenin avatarı
-            ShareBadge(sharing = sharing)
-        }
-        // Bitti
-        return
-    }
     // Menü açık mı
     var menuOpen by remember { mutableStateOf(false) }
     // Basılma bilgisini yayan kaynak (dokunma ve basılma animasyonu aynı kaynağı paylaşır)
@@ -244,8 +220,6 @@ private fun ItemRowFrame(
     val deleteLabel = stringResource(R.string.container_item_delete)
     // "Seçenekleri aç"
     val menuLabel = stringResource(R.string.container_item_menu_label)
-    // "Bana özel yap" veya "Gruba aç"
-    val visibilityLabel = sharing?.let { stringResource(if (it.visibility == ItemVisibility.GROUP) R.string.container_item_make_private else R.string.container_item_make_group) }
     // Menü satıra bağlı açılsın diye ikisi aynı kutuda
     Box {
         // Satırın kendisi
@@ -284,21 +258,14 @@ private fun ItemRowFrame(
                     customActions = listOfNotNull(
                         // Düzenle (varsa)
                         onEdit?.let { edit -> CustomAccessibilityAction(editLabel) { edit(); true } },
-                        // Görünürlüğü değiştir (ortak odada)
-                        sharing?.let { share -> CustomAccessibilityAction(visibilityLabel.orEmpty()) { share.onToggleVisibility(); true } },
                         // Sil
                         CustomAccessibilityAction(deleteLabel) { onDelete(); true }
                     )
                 },
             // Ögeleri dikeyde ortala
             verticalAlignment = Alignment.CenterVertically,
-            // İçerik ve (ortak odada) sondaki paylaşım işareti
-            content = {
-                // İçerik
-                content()
-                // Paylaşım işareti
-                if (sharing != null) ShareBadge(sharing = sharing)
-            }
+            // İçerik
+            content = content
         )
         // Uzun basınca açılan menü
         DropdownMenu(
@@ -321,31 +288,6 @@ private fun ItemRowFrame(
                         menuOpen = false
                         // Düzenle
                         onEdit()
-                    }
-                )
-            }
-            // "Bana özel yap" veya "Gruba aç" (ortak odada)
-            if (sharing != null) {
-                // Menü ögesi
-                DropdownMenuItem(
-                    // Yazı
-                    text = { Text(visibilityLabel.orEmpty()) },
-                    // Kilit veya grup ikonu (seçilince olacak hal)
-                    leadingIcon = {
-                        // İkon
-                        Icon(
-                            // Gruba açıksa kilit, özelse grup
-                            painter = painterResource(if (sharing.visibility == ItemVisibility.GROUP) R.drawable.ic_lock else R.drawable.ic_group),
-                            // Yazı zaten var
-                            contentDescription = null
-                        )
-                    },
-                    // Seçilince menüyü kapat ve değiştir
-                    onClick = {
-                        // Menüyü kapat
-                        menuOpen = false
-                        // Değiştir
-                        sharing.onToggleVisibility()
                     }
                 )
             }
@@ -373,70 +315,6 @@ private fun ItemRowFrame(
         }
     }
 }
-
-// Ortak odadaki bir satırın paylaşım bilgisi
-class RowSharing(
-    // Öge kullanıcının kendisinin mi
-    val mine: Boolean,
-    // Görünürlük
-    val visibility: ItemVisibility,
-    // Ekleyenin profili (avatar için; gelmediyse null)
-    val owner: UserProfile?,
-    // "Bana özel yap / Gruba aç" (sadece kendi ögesinde kullanılır)
-    val onToggleVisibility: () -> Unit
-)
-
-// Satırın sonundaki paylaşım işareti: gruba açık ögede ekleyenin küçük avatarı, bana özel ögede kilit
-@Composable
-private fun ShareBadge(
-    // Paylaşım bilgisi
-    sharing: RowSharing
-) {
-    // Tema boşluk değerlerine kısa erişim
-    val spacing = YakamozTheme.spacing
-    // Görünürlüğe göre
-    if (sharing.visibility == ItemVisibility.PRIVATE) {
-        // "Bana özel" açıklaması
-        val description = stringResource(R.string.visibility_private)
-        // Kilit
-        Icon(
-            // İkon
-            painter = painterResource(R.drawable.ic_lock),
-            // Ekran okuyucu
-            contentDescription = description,
-            // İkincil renk (kart üzerinde kontrast kontrol edildi)
-            tint = MaterialTheme.colorScheme.onSurfaceVariant,
-            // Boyut ve boşluk
-            modifier = Modifier.padding(horizontal = spacing.small).size(BADGE_ICON_SIZE)
-        )
-    } else {
-        // Ekleyen (profil gelmediyse işaret yok)
-        val owner = sharing.owner ?: return
-        // "Ekleyen: Ece"
-        val description = stringResource(R.string.container_item_added_by, owner.nick)
-        // Küçük avatar
-        FriendAvatar(
-            // Profil
-            profile = owner,
-            // Çalışma hali gösterilmez
-            working = false,
-            // Genişlik
-            width = BADGE_AVATAR_WIDTH,
-            // Boşluk ve ekran okuyucu
-            modifier = Modifier
-                // Boşluk
-                .padding(horizontal = spacing.small)
-                // Ekran okuyucu tek parça okusun
-                .clearAndSetSemantics { contentDescription = description }
-        )
-    }
-}
-
-// Paylaşım işaretindeki kilidin boyutu
-private val BADGE_ICON_SIZE = 18.dp
-
-// Paylaşım işaretindeki avatarın genişliği
-private val BADGE_AVATAR_WIDTH = 26.dp
 
 // Görevin son tarih bilgisi, açık yazıyla: "Son tarih: Yarın", "Son tarih: 12 Aralık" veya gecikmişse
 // hata renginde "Son tarih: 5 Aralık (2 gün gecikti)". Bugün olan ve tarihsiz görevlerde bir şey gösterilmez

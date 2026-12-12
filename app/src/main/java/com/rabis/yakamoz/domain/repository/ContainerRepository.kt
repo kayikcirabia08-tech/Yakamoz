@@ -6,7 +6,6 @@ import com.rabis.yakamoz.domain.model.ContainerError
 import com.rabis.yakamoz.domain.model.ContainerItem
 import com.rabis.yakamoz.domain.model.ContainerResult
 import com.rabis.yakamoz.domain.model.ItemDraft
-import com.rabis.yakamoz.domain.model.ItemVisibility
 import kotlinx.coroutines.flow.Flow
 
 // Konteyner ögelerinin (görev ve not) okunma durumu
@@ -35,15 +34,12 @@ interface ContainerRepository {
     suspend fun ensurePersonalContainer(uid: String): ContainerResult
 
     // Konteynerdeki ögeleri dinler: açık görevler, notlar ve verilen zamandan sonra tamamlanan görevler.
-    // Sorgular "benim ögelerim" ve (includeOthersShared true ise) "başkalarının gruba açık ögeleri" diye ayrıdır,
-    // böylece güvenlik kuralları hiçbir sorguyu reddetmez.
+    // Sadece kullanıcının kendi ögeleri okunur (ögeler yalnızca kişisel alanda bulunur).
     fun observeItems(
         // Konteynerin kimliği
         containerId: String,
         // Oturumdaki kullanıcının kimliği
         uid: String,
-        // Başka üyelerin gruba açık ögeleri de okunsun mu (tek üyeli konteynerde gereksiz)
-        includeOthersShared: Boolean,
         // Bu zamandan (milisaniye) önce tamamlanan görevler okunmaz
         doneSinceMillis: Long
     ): Flow<ItemsState>
@@ -78,7 +74,4 @@ interface ContainerRepository {
 
     // Ögeyi siler
     suspend fun deleteItem(containerId: String, itemId: String): ContainerResult
-
-    // Ögenin görünürlüğünü değiştirir (bana özel veya gruba açık)
-    suspend fun setVisibility(containerId: String, itemId: String, visibility: ItemVisibility): ContainerResult
 }

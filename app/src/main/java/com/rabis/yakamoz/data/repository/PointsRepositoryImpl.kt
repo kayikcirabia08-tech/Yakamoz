@@ -85,6 +85,16 @@ class PointsRepositoryImpl @Inject constructor(
             if (rewarded) TaskRewardResult.REWARDED else TaskRewardResult.NOT_ELIGIBLE
         }
 
+    // Pano görevini puanla tamamlamayı dener
+    override suspend fun completeBoardTodoWithReward(uid: String, roomId: String, todoId: String): TaskRewardResult =
+        // Hata olursa FAILED
+        safely(default = TaskRewardResult.FAILED) {
+            // Günü tahmin ederek dene
+            val rewarded = withDayRetry { day, clockTitles -> dataSource.completeBoardTodoWithReward(uid, roomId, todoId, day, clockTitles) }
+            // Sonuç
+            if (rewarded) TaskRewardResult.REWARDED else TaskRewardResult.NOT_ELIGIBLE
+        }
+
     // İşlemi telefonun saatine göre bugünle dener; kural reddederse dün ve yarınla birer kez daha dener.
     // Hepsi reddedilirse telefon saatine bağlı unvanlar (Çınar, Yılbaşı Kuşu) olmadan bir tur daha dener,
     // böylece saati yanlış bir telefonda bu unvanlar yüzünden puan kaybedilmez.
