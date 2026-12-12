@@ -9,6 +9,9 @@ import com.rabis.yakamoz.domain.model.ContainerIds
 import com.rabis.yakamoz.domain.model.ContainerItem
 import com.rabis.yakamoz.domain.model.ContainerResult
 import com.rabis.yakamoz.domain.model.ItemType
+import com.rabis.yakamoz.domain.model.ItemVisibility
+import com.rabis.yakamoz.domain.repository.SharedRoomRepository
+import kotlinx.coroutines.flow.flowOf
 import com.rabis.yakamoz.domain.repository.AuthRepository
 import com.rabis.yakamoz.domain.repository.ContainerRepository
 import com.rabis.yakamoz.domain.repository.ItemsState
@@ -56,7 +59,9 @@ class ContainerViewModel @Inject constructor(
     // Panelde girilen bilgileri kontrol eden kural
     private val validateItemDraft: ValidateItemDraftUseCase,
     // Görevi tamamlama (ilk tamamlamada 5 puan)
-    private val completeTask: CompleteTaskUseCase
+    private val completeTask: CompleteTaskUseCase,
+    // Ortak oda (üyeler ve son seçilen görünürlük)
+    private val sharedRoomRepository: SharedRoomRepository
 ) : ViewModel() {
 
     // Açılan konteynerin kimliği (rotadan okunur)
@@ -111,8 +116,23 @@ class ContainerViewModel @Inject constructor(
         // Sunucuya ulaşan bekleyen işlemleri listeden sil
         .onEach { state -> if (state is ItemsState.Ready) forgetSettledPending(state.items) }
 
+    // Oturumdaki kullanıcının kimliği (satırların "benim mi" bilgisi için)
+    private val myUid: Flow<String?> = authRepository.currentUser.map { it?.uid }.distinctUntilChanged()
+
+    // Ortak odanın şu anki üyeleri (kişisel konteynerde null). Oda ekranıyla aynı doküman dinlendiği için
+    // Firestore tek dinleyici kurar, ek okuma olmaz. Ayrılan üyenin ögeleri sahibi silene kadar gizlenir.
+    private val roomMembers: Flow<Set<String>?> =
+        // Kişiselde dinleme yok
+        if (isPersonal) flowOf(null) else sharedRoomRepository.observeRoom(containerId).map { room -> room?.memberIds?.toSet() }
+
+    // Görünür ögeler: ortak odada sahibi artık üye olmayan ögeler gösterilmez (benim ögelerim her zaman görünür)
+    private val visibleItems: Flow<ItemsState> = combine(itemsState, roomMembers, myUid) { state, members, me ->
+        // Liste hazır ve ortak odaysa süz
+        if (state is ItemsState.Ready && members != null) state.copy(items = state.items.filter { it.ownerId == me || it.ownerId in members }) else state
+    }
+
     // Liste durumu: Firestore'dan gelenler, bekleyen işlemler ve şu anki zamandan hesaplanır
-    private val content: Flow<ContainerContent> = combine(itemsState, pendingDone, now) { state, pending, nowMillis ->
+    private val content: Flow<ContainerContent> = combine(visibleItems, pendingDone, now) { state, pending, nowMillis ->
         // Firestore durumuna göre
         when (state) {
             // Okunuyor
@@ -142,9 +162,9 @@ class ContainerViewModel @Inject constructor(
     }
 
     // Ekranın tüm durumu
-    val uiState: StateFlow<ContainerUiState> = combine(content, editor, pendingDelete) { content, editor, delete ->
+    val uiState: StateFlow<ContainerUiState> = combine(content, editor, pendingDelete, myUid) { content, editor, delete, me ->
         // Parçaları tek durumda birleştir
-        ContainerUiState(isPersonal = isPersonal, content = content, editor = editor, pendingDelete = delete)
+        ContainerUiState(isPersonal = isPersonal, content = content, editor = editor, pendingDelete = delete, myUid = me)
     }.stateIn(
         // ViewModel kapanınca dinleme de durur
         scope = viewModelScope,
@@ -205,13 +225,13 @@ class ContainerViewModel @Inject constructor(
     // "Görev ekle"ye (veya boş durumdaki bir öneriye) basılınca boş panel aç
     fun onAddTask(prefillTitle: String = "") {
         // Yeni görev paneli
-        editor.value = EditorState(session = nextSession(), itemId = null, type = ItemType.TASK, initialTitle = prefillTitle)
+        openNewEditor(ItemType.TASK, prefillTitle)
     }
 
     // "Not ekle"ye basılınca boş not paneli aç
     fun onAddNote() {
         // Yeni not paneli
-        editor.value = EditorState(session = nextSession(), itemId = null, type = ItemType.NOTE)
+        openNewEditor(ItemType.NOTE, "")
     }
 
     // Ögeye dokunulunca veya menüden "Düzenle" seçilince dolu panel aç
@@ -231,6 +251,40 @@ class ContainerViewModel @Inject constructor(
             // Mevcut son tarih
             initialDueDate = item.dueDate
         )
+    }
+
+    // Yeni öge panelinde görünürlük seçildi (bana özel veya gruba açık)
+    fun onEditorVisibilityChanged(visibility: ItemVisibility) {
+        // Açık panelin seçimini değiştir
+        editor.update { state -> state?.copy(visibility = visibility) }
+    }
+
+    // Uzun basma menüsünde "Bana özel yap" veya "Gruba aç": ögenin görünürlüğünü tersine çevirir (sadece kendi ögesi)
+    fun onToggleVisibility(item: ContainerItem) {
+        // Yeni görünürlük
+        val next = if (item.visibility == ItemVisibility.GROUP) ItemVisibility.PRIVATE else ItemVisibility.GROUP
+        // Arka planda yaz
+        launchWrite { containerRepository.setVisibility(containerId, item.id, next) }
+    }
+
+    // Yeni öge panelini açar. Ortak odada görünürlük, bu odada en son seçilen olur (ilk seferde gruba açık).
+    private fun openNewEditor(type: ItemType, prefillTitle: String) {
+        // Oturum numarası
+        val session = nextSession()
+        // Kişisel konteynerde görünürlük seçimi yok
+        if (isPersonal) {
+            // Paneli hemen aç
+            editor.value = EditorState(session = session, itemId = null, type = type, initialTitle = prefillTitle)
+            // Bitti
+            return
+        }
+        // Ortak odada son seçimi telefondan oku, sonra aç
+        viewModelScope.launch {
+            // Son seçim
+            val visibility = sharedRoomRepository.lastVisibility(containerId)
+            // Paneli aç
+            editor.value = EditorState(session = session, itemId = null, type = type, initialTitle = prefillTitle, visibility = visibility)
+        }
     }
 
     // Paneldeki yazı değişince çağrılır (gösterilen hata varsa kaldırılır)
@@ -266,7 +320,12 @@ class ContainerViewModel @Inject constructor(
                         // Oturumdaki kullanıcı
                         val uid = authRepository.currentUser.filterNotNull().first().uid
                         // Ögeyi ekle
-                        containerRepository.addItem(containerId, uid, validation.draft)
+                        // Ortak odada seçilen görünürlük (kişiselde hep bana özel)
+                        val visibility = state.visibility ?: ItemVisibility.PRIVATE
+                        // Ortak odada seçim bir sonraki öge için hatırlanır
+                        if (state.visibility != null) sharedRoomRepository.rememberVisibility(containerId, visibility)
+                        // Ögeyi ekle
+                        containerRepository.addItem(containerId, uid, validation.draft.copy(visibility = visibility))
                     }
                 } else {
                     // Arka planda güncelle

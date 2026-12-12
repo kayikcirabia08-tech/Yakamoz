@@ -24,6 +24,7 @@ import com.rabis.yakamoz.core.util.rememberAnimationsEnabled
 import com.rabis.yakamoz.domain.model.UserProfile
 import com.rabis.yakamoz.feature.coach.CoachScreen
 import com.rabis.yakamoz.feature.container.ContainersScreen
+import com.rabis.yakamoz.feature.container.CreateRoomScreen
 import com.rabis.yakamoz.feature.focus.FocusScreen
 import com.rabis.yakamoz.feature.profile.ProfileScreen
 import com.rabis.yakamoz.feature.room.RoomEditorScreen
@@ -90,6 +91,28 @@ fun MainNavHost(
                     onOpenPersonalContainer = {
                         // Kişisel konteynerin rotasına git
                         navController.navigate(ContainerRoute(containerId = ContainerIds.personal(profile.uid)))
+                    },
+                    // Ortak oda kartına basınca odanın ekranını aç
+                    onOpenSharedRoom = { roomId -> navController.navigate(ContainerRoute(containerId = roomId)) },
+                    // "Oda kur" ekranını aç
+                    onCreateRoom = { navController.navigate(CreateRoomRoute) }
+                )
+            }
+            // Oda kurma ekranı
+            composable<CreateRoomRoute> {
+                // Kurma ekranı
+                CreateRoomScreen(
+                    // Kilitli duvarlar için toplam puan
+                    totalPoints = profile.totalPoints,
+                    // Geri
+                    onBack = { navController.popBackStack() },
+                    // Oda kurulunca kurma ekranını yığından çıkarıp odanın ekranını aç
+                    onCreated = { roomId ->
+                        // Odaya git
+                        navController.navigate(ContainerRoute(containerId = roomId)) {
+                            // Kurma ekranını yığından çıkar
+                            popUpTo<CreateRoomRoute> { inclusive = true }
+                        }
                     }
                 )
             }
@@ -107,6 +130,8 @@ fun MainNavHost(
                     onEditRoom = { section -> navController.navigate(RoomEditorRoute(section = section.name)) },
                     // Avatarın hali
                     avatarMood = avatarMood,
+                    // Dürtmede gönderilecek nick
+                    myNick = profile.nick,
                     // Geri butonuna basınca listeye dön
                     onBack = { navController.popBackStack() },
                     // "Arşiv" bağlantısına basınca arşiv ekranını aç

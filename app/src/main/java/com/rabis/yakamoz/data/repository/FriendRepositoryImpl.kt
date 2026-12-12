@@ -125,6 +125,21 @@ class FriendRepositoryImpl @Inject constructor(
     // Kaydı siler
     override suspend fun remove(uid: String, otherUid: String): Boolean = safely { dataSource.delete(uid, otherUid) }
 
+    // Arkadaş mı (okunamazsa false)
+    override suspend fun isFriend(uid: String, otherUid: String): Boolean = try {
+        // Süre sınırıyla oku
+        withTimeout(TIMEOUT_MILLIS) { dataSource.isAccepted(uid, otherUid) }
+    } catch (error: TimeoutCancellationException) {
+        // Zaman aşımı
+        false
+    } catch (error: CancellationException) {
+        // Ekran kapandı: iptali yay
+        throw error
+    } catch (error: Exception) {
+        // Okunamadı
+        false
+    }
+
     // Bir yazmayı süre sınırıyla dener; başarılıysa true
     private suspend fun safely(block: suspend () -> Unit): Boolean = try {
         // En fazla belirli bir süre bekle (internet yoksa yazma sıraya alınır, sonra yine gönderilir)

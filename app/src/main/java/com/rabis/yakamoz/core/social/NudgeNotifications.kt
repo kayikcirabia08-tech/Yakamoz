@@ -42,12 +42,16 @@ class NudgeNotifications @Inject constructor(
         ensureChannels()
         // İstek mi
         val isRequest = nudge.kind == InboxKind.REQUEST
+        // Davet mi
+        val isInvite = nudge.kind == InboxKind.INVITE
         // Başlık: "Ece seni dürttü", "Ece teşekkür etti" veya "Ece sana arkadaşlık isteği gönderdi"
         val title = context.getString(
             // Türe göre
             when (nudge.kind) {
                 // İstek
                 InboxKind.REQUEST -> R.string.request_notification_title
+                // Davet
+                InboxKind.INVITE -> R.string.invite_notification_title
                 // Teşekkür
                 InboxKind.THANKS -> R.string.thanks_notification_title
                 // Dürtme
@@ -60,15 +64,31 @@ class NudgeNotifications @Inject constructor(
         val text = when (nudge.kind) {
             // İstek
             InboxKind.REQUEST -> context.getString(R.string.request_notification_body)
+            // Davet: odanın adı ve nereden katılınacağı
+            InboxKind.INVITE -> context.getString(R.string.invite_notification_body, nudge.roomName.orEmpty())
             // Teşekkür
             InboxKind.THANKS -> context.getString(R.string.thanks_message)
             // Dürtme
             InboxKind.NUDGE -> nudge.message?.let { context.getString(it.textRes()) }.orEmpty()
         }
         // Bildirim
-        val notification = NotificationCompat.Builder(context, if (isRequest) CHANNEL_REQUESTS else CHANNEL_NUDGES)
+        val notification = NotificationCompat.Builder(context, when {
+            // İstek kanalı
+            isRequest -> CHANNEL_REQUESTS
+            // Davet kanalı
+            isInvite -> CHANNEL_INVITES
+            // Dürtme kanalı
+            else -> CHANNEL_NUDGES
+        })
             // Küçük ikon: el sallama veya kişi ekle
-            .setSmallIcon(if (isRequest) R.drawable.ic_person_add else R.drawable.ic_nudge)
+            .setSmallIcon(when {
+                // İstek
+                isRequest -> R.drawable.ic_person_add
+                // Davet
+                isInvite -> R.drawable.ic_group
+                // Dürtme ve teşekkür
+                else -> R.drawable.ic_nudge
+            })
             // Başlık
             .setContentTitle(title)
             // Metin
@@ -88,7 +108,7 @@ class NudgeNotifications @Inject constructor(
             // Hazırla
             .build()
         // Gönderen ve tür başına tek bildirim: aynı kişiden yenisi gelirse eskisinin yerine geçer
-        manager.notify(nudge.kind.tag(), nudge.fromUid.hashCode(), notification)
+        manager.notify(nudge.kind.tag(), (nudge.fromUid + nudge.roomId.orEmpty()).hashCode(), notification)
     }
 
     // Bildirim gösterilebilir mi (Android 13+ izni ve kullanıcının uygulama bildirim ayarı)
@@ -115,14 +135,21 @@ class NudgeNotifications @Inject constructor(
             // Ayarlarda görünen açıklama
             description = context.getString(R.string.request_channel_description)
         }
+        // Davet kanalı
+        val invites = NotificationChannel(CHANNEL_INVITES, context.getString(R.string.invite_channel_name), NotificationManager.IMPORTANCE_DEFAULT).apply {
+            // Ayarlarda görünen açıklama
+            description = context.getString(R.string.invite_channel_description)
+        }
         // Oluştur
-        system.createNotificationChannels(listOf(nudges, requests))
+        system.createNotificationChannels(listOf(nudges, requests, invites))
     }
 
     // Bildirimin etiketi (tür başına ayrı, numarası gönderenden)
     private fun InboxKind.tag(): String = when (this) {
         // İstek
         InboxKind.REQUEST -> TAG_REQUEST
+        // Davet
+        InboxKind.INVITE -> TAG_INVITE
         // Teşekkür
         InboxKind.THANKS -> TAG_THANKS
         // Dürtme
@@ -133,8 +160,8 @@ class NudgeNotifications @Inject constructor(
     private fun openAppPendingIntent(nudge: Nudge): PendingIntent {
         // Açık olan aktiviteyi öne getiren niyet
         val intent = Intent(context, MainActivity::class.java).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_SINGLE_TOP)
-        // İstek değilse notu ekle
-        if (nudge.kind != InboxKind.REQUEST) NudgeIntent.write(intent, nudge)
+        // Dürtme ve teşekkürde notu ekle (istek ve davette sadece uygulama açılır)
+        if (nudge.kind == InboxKind.NUDGE || nudge.kind == InboxKind.THANKS) NudgeIntent.write(intent, nudge)
         // Bildirim başına ayrı istek kodu (her bildirimin kendi bilgileri olsun)
         val requestCode = REQUEST_OPEN + (nudge.kind.tag() + nudge.fromUid).hashCode()
         // Bekleyen niyet
@@ -158,6 +185,10 @@ class NudgeNotifications @Inject constructor(
         const val CHANNEL_REQUESTS = "friend_requests"
         // İstek bildirimlerinin etiketi
         const val TAG_REQUEST = "friend_request"
+        // Davet kanalının kimliği
+        const val CHANNEL_INVITES = "room_invites"
+        // Davet bildirimlerinin etiketi
+        const val TAG_INVITE = "room_invite"
         // Teşekkür bildirimlerinin etiketi
         const val TAG_THANKS = "nudge_thanks"
         // Bildirim etiketi (odak bildirimleriyle numaraları karışmasın)

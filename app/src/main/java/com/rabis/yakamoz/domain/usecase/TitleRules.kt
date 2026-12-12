@@ -125,6 +125,8 @@ object TitleRules {
         if (counters.focusChain >= TitleLimits.DIVER_CHAIN) add(Title.DIVER)
         // Örümcek
         if (counters.friendCount >= TitleLimits.SPIDER_FRIENDS) add(Title.SPIDER)
+        // Ateşböceği
+        if (counters.fireflySessions >= TitleLimits.FIREFLY_SESSIONS) add(Title.FIREFLY)
         // Sabır Taşı
         if (counters.longSessions >= TitleLimits.PATIENCE_SESSIONS) add(Title.PATIENCE_STONE)
         // Çınar: bir yıl dolmuş (saat kayması payıyla) ve en az 100 aktif gün

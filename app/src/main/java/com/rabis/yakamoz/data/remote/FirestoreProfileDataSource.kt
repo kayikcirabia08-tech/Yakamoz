@@ -217,6 +217,11 @@ class FirestoreProfileDataSource @Inject constructor(
         const val FIELD_ACTIVE_DAYS = "activeDays"
         const val FIELD_ACTIVE_LAST_DAY = "activeLastDay"
         const val FIELD_FRIEND_COUNT = "friendCount"
+        // Ateşböceği sayacı, sayacı artıran ortak odak (arkadaş, oda, an) ve son puanlı odağın başlangıcı ile bitişi
+        const val FIELD_FIREFLY_SESSIONS = "fireflySessions"
+        const val FIELD_FIREFLY_WITH = "fireflyWith"
+        const val FIELD_LAST_FOCUS_STARTED_AT = "lastFocusStartedAt"
+        const val FIELD_LAST_FOCUS_ENDED_AT = "lastFocusEndedAt"
         // Örümcek sayacını artıran son arkadaşlık kaydı (kural bu kaydı bulup kontrol eder)
         const val FIELD_LAST_FRIEND_LOG = "lastFriendLog"
         // Dürtme sayacının günü ve o gün gönderilen dürtme sayısı

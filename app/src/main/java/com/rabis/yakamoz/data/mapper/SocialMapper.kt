@@ -32,6 +32,21 @@ fun DocumentSnapshot.toNudge(): Nudge? {
     val thanksDocument = id.endsWith(FirestoreSocialDataSource.THANKS_SUFFIX)
     // Tür ile doküman adı uyuşmuyorsa atla (teşekkür sadece kendi dokümanında olur)
     if ((kind == InboxKind.THANKS) != thanksDocument) return null
+    // Davet notu mu (doküman adı {gönderen}_invite_{oda})
+    val inviteDocument = id.contains(FirestoreSocialDataSource.INVITE_INFIX)
+    // Tür ve doküman adı uyuşmuyorsa bozuk say
+    if ((kind == InboxKind.INVITE) != inviteDocument) return null
+    // Davetteki oda (sadece davette)
+    val roomId = if (inviteDocument) getString(FirestoreSocialDataSource.FIELD_ROOM_ID) ?: return null else null
+    // Gönderenin kimliği: ekler çıkarılmış doküman adı
+    val fromUid = when {
+        // Teşekkür
+        thanksDocument -> id.removeSuffix(FirestoreSocialDataSource.THANKS_SUFFIX)
+        // Davet
+        inviteDocument -> id.substringBefore(FirestoreSocialDataSource.INVITE_INFIX)
+        // Dürtme ve istek
+        else -> id
+    }
     // Mesaj (sadece dürtmede)
     val message = NudgeMessage.entries.firstOrNull { it.name == getString(FirestoreSocialDataSource.FIELD_MESSAGE) }
     // Dürtmenin mesajı tanınmazsa atla (eski sürümde olmayan bir mesaj olabilir)
@@ -41,7 +56,7 @@ fun DocumentSnapshot.toNudge(): Nudge? {
     // Modeli oluştur
     return Nudge(
         // Doküman adı gönderenin kimliği (teşekkürde sonundaki ek silinir)
-        fromUid = id.removeSuffix(FirestoreSocialDataSource.THANKS_SUFFIX),
+        fromUid = fromUid,
         // Gönderenin takma adı
         fromNick = getString(FirestoreSocialDataSource.FIELD_FROM_NICK).orEmpty(),
         // Tür
@@ -53,6 +68,10 @@ fun DocumentSnapshot.toNudge(): Nudge? {
         // Gönderenin elementi (tanınmazsa null)
         fromElement = Element.entries.firstOrNull { it.name == getString(FirestoreSocialDataSource.FIELD_FROM_ELEMENT) },
         // Gönderenin avatarı (yoksa null)
-        fromAvatar = readAvatarField(FirestoreSocialDataSource.FIELD_FROM_AVATAR)
+        fromAvatar = readAvatarField(FirestoreSocialDataSource.FIELD_FROM_AVATAR),
+        // Oda (sadece davette)
+        roomId = roomId,
+        // Oda adı (sadece davette)
+        roomName = if (inviteDocument) getString(FirestoreSocialDataSource.FIELD_ROOM_NAME).orEmpty() else null
     )
 }

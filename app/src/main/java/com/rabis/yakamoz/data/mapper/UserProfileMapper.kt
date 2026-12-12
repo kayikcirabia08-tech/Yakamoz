@@ -8,6 +8,7 @@ import com.rabis.yakamoz.domain.model.Avatar
 import com.rabis.yakamoz.domain.model.DeskSetup
 import com.rabis.yakamoz.domain.model.Element
 import com.rabis.yakamoz.domain.model.FocusPresence
+import com.rabis.yakamoz.domain.model.FocusSpan
 import com.rabis.yakamoz.domain.model.FriendCodes
 import com.rabis.yakamoz.domain.model.RoomSetup
 import com.rabis.yakamoz.domain.model.Streak
@@ -160,8 +161,23 @@ fun DocumentSnapshot.readTitleCounters(): TitleCounters = TitleCounters(
     // Arkadaş sayısı
     friendCount = readPoints(FirestoreProfileDataSource.FIELD_FRIEND_COUNT).toInt(),
     // Puan veren bir görev kaydı var mı (İlk Adım)
-    hasTaskReward = get(FirestoreProfileDataSource.FIELD_LAST_TASK_REWARD) != null
+    hasTaskReward = get(FirestoreProfileDataSource.FIELD_LAST_TASK_REWARD) != null,
+    // Aynı anda yapılan odaklar
+    fireflySessions = readPoints(FirestoreProfileDataSource.FIELD_FIREFLY_SESSIONS).toInt()
 )
+
+// Son puanlı odağın başlangıcını ve bitişini okur (Ateşböceği adayı aranırken kullanılır). Yoksa null.
+fun DocumentSnapshot.readLastFocus(): FocusSpan? {
+    // Başlangıç (sunucu saati)
+    val startedAt = readTimestamp(FirestoreProfileDataSource.FIELD_LAST_FOCUS_STARTED_AT) ?: return null
+    // Bitiş (sunucu saati)
+    val endedAt = readTimestamp(FirestoreProfileDataSource.FIELD_LAST_FOCUS_ENDED_AT) ?: return null
+    // Modeli oluştur
+    return FocusSpan(startMillis = startedAt.toDate().time, endMillis = endedAt.toDate().time)
+}
+
+// Şu anki odak seansını okur (dışarıdan kullanılabilen hali, Ateşböceği adayı aranırken)
+fun DocumentSnapshot.readCurrentFocus(): FocusPresence? = readFocusPresence()
 
 // Metin listesi alanını okur (yoksa veya liste değilse boş)
 private fun DocumentSnapshot.readNameList(field: String): List<String> =

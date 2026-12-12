@@ -6,6 +6,7 @@ import com.rabis.yakamoz.domain.model.ContainerError
 import com.rabis.yakamoz.domain.model.ContainerItem
 import com.rabis.yakamoz.domain.model.ContainerResult
 import com.rabis.yakamoz.domain.model.ItemDraft
+import com.rabis.yakamoz.domain.model.ItemVisibility
 import kotlinx.coroutines.flow.Flow
 
 // Konteyner ögelerinin (görev ve not) okunma durumu
@@ -77,4 +78,7 @@ interface ContainerRepository {
 
     // Ögeyi siler
     suspend fun deleteItem(containerId: String, itemId: String): ContainerResult
+
+    // Ögenin görünürlüğünü değiştirir (bana özel veya gruba açık)
+    suspend fun setVisibility(containerId: String, itemId: String, visibility: ItemVisibility): ContainerResult
 }

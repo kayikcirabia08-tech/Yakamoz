@@ -3,6 +3,13 @@ package com.rabis.yakamoz.data.remote
 import com.google.firebase.firestore.DocumentSnapshot
 import com.google.firebase.firestore.FieldValue
 import com.google.firebase.firestore.FirebaseFirestore
+import com.google.firebase.firestore.FieldPath
+import com.google.firebase.firestore.Source
+import com.rabis.yakamoz.data.mapper.readCurrentFocus
+import com.rabis.yakamoz.data.mapper.readLastFocus
+import com.rabis.yakamoz.domain.model.FocusSpan
+import com.rabis.yakamoz.domain.usecase.FireflyRules
+import kotlinx.coroutines.CancellationException
 import com.rabis.yakamoz.domain.model.DayCounters
 import com.rabis.yakamoz.domain.model.PointLimits
 import com.rabis.yakamoz.data.mapper.readStreak
@@ -100,7 +107,9 @@ class FirestorePointsDataSource @Inject constructor(
         // Gün numarası
         day: Long,
         // Telefon saatine bağlı unvanlar (Çınar, Yılbaşı Kuşu) eklensin mi; kural reddederse bunlar olmadan tekrar denenir
-        clockTitles: Boolean = true
+        clockTitles: Boolean = true,
+        // Ateşböceği için denenecek ortak oda üyesi (yoksa null; kural reddederse bu da olmadan tekrar denenir)
+        firefly: FireflyCandidate? = null
     ): CloseOutcome {
         // Profilin adresi
         val userReference = user(uid)
@@ -118,8 +127,10 @@ class FirestorePointsDataSource @Inject constructor(
             val profilePlanned = (profile.get(FirestoreProfileDataSource.FIELD_FOCUS_PLANNED_MINUTES) as? Number)?.toInt()
             // Profilde yoksa seansı oku (transaction'da okumalar yazmalardan önce yapılmalı)
             val session = if (profileStart == null || profilePlanned == null) transaction.get(sessionReference) else null
-            // Başlangıç (sunucu saati)
-            val startedAtMillis = (profileStart ?: session?.getTimestamp(FIELD_STARTED_AT))?.toDate()?.time ?: 0L
+            // Başlangıç (sunucu saatinin kendisi; Ateşböceği alanı kuralda seansın başlangıcıyla birebir karşılaştırılır)
+            val startedAt = profileStart ?: session?.getTimestamp(FIELD_STARTED_AT)
+            // Başlangıç (milisaniye)
+            val startedAtMillis = startedAt?.toDate()?.time ?: 0L
             // Planlanan süre
             val plannedMinutes = profilePlanned ?: (session?.get(FIELD_PLANNED_MINUTES) as? Number)?.toInt() ?: 0
             // Bugünün sayaçları
@@ -128,6 +139,14 @@ class FirestorePointsDataSource @Inject constructor(
             val beforeCap = SessionPointsRules.awardedPoints(earnedPoints, sinceOpenMillis, counters.copy(focusPoints = 0))
             // Verilecek puan
             val points = SessionPointsRules.awardedPoints(earnedPoints, sinceOpenMillis, counters)
+            // Şu an (telefon saati)
+            val nowMillis = System.currentTimeMillis()
+            // Ateşböceği: puanlı seansta aday üyenin profilini sunucudan oku (1 okuma; okumalar yazmalardan önce olmalı)
+            val partner = if (points > 0 && startedAt != null && firefly != null) transaction.get(user(firefly.partnerUid)) else null
+            // Üyenin odağıyla en az 16 dakika üst üste geldi mi (kural 15 dakika ister)
+            val fireflyCounts = partner != null && FireflyRules.partnerSpan(partner.readCurrentFocus(), partner.readLastFocus(), nowMillis)
+                // Üyenin aralığı varsa benimkiyle karşılaştır
+                ?.let { span -> FireflyRules.isSafeOverlap(FocusSpan(startedAtMillis, nowMillis), span) } == true
             // Seansı kapat
             transaction.update(
                 // Seans adresi
@@ -192,20 +211,49 @@ class FirestorePointsDataSource @Inject constructor(
                     today = day
                 )
             )
+            // Ateşböceği sayılıyorsa sayaç bir artar
+            val titleCountersAfter = if (fireflyCounts) {
+                // Bir artmış sayaçlar
+                titleCounters.counters.copy(fireflySessions = titleCounters.counters.fireflySessions + 1)
+            } else {
+                // Aynı sayaçlar
+                titleCounters.counters
+            }
             // Puanlı seansta sayaçları yaz
-            if (points > 0) profileUpdate.putAll(titleCounters.counters.toFields(chainEndedNow = titleCounters.chainAdvanced))
+            if (points > 0) profileUpdate.putAll(titleCountersAfter.toFields(chainEndedNow = titleCounters.chainAdvanced))
+            // Puanlı seansta son odağın aralığı (ortak odadaki üyeler Ateşböceği için buna bakar)
+            if (points > 0 && startedAt != null) {
+                // Başlangıç: seansın sunucudaki başlangıcının aynısı
+                profileUpdate[FirestoreProfileDataSource.FIELD_LAST_FOCUS_STARTED_AT] = startedAt
+                // Bitiş: şimdi (sunucu saati)
+                profileUpdate[FirestoreProfileDataSource.FIELD_LAST_FOCUS_ENDED_AT] = FieldValue.serverTimestamp()
+            }
+            // Ateşböceği sayıldıysa kural hangi üyeyle hangi odada sayıldığını kontrol eder
+            if (fireflyCounts && firefly != null) {
+                // Sayaç
+                profileUpdate[FirestoreProfileDataSource.FIELD_FIREFLY_SESSIONS] = titleCountersAfter.fireflySessions.toLong()
+                // Üye, oda ve an (an her seferinde değiştiği için alan her artışta değişir)
+                profileUpdate[FirestoreProfileDataSource.FIELD_FIREFLY_WITH] = mapOf(
+                    // Üye
+                    FIREFLY_UID to firefly.partnerUid,
+                    // Oda
+                    FIREFLY_ROOM to firefly.roomId,
+                    // An (sunucu saati)
+                    FIREFLY_AT to FieldValue.serverTimestamp()
+                )
+            }
             // Toplam puan
             val totalBefore = profile.number(FIELD_TOTAL_POINTS, 0L)
             // Şu an (telefon saati)
-            val now = System.currentTimeMillis()
+            val now = nowMillis
             // Yeni kazanılan unvanlar: sayaçlara bağlı olanlar ve bu seansın olayları
-            val newTitles = TitleRules.counterTitles(titleCounters.counters, streakAfter.days, profile.createdAtMillis(), now) +
+            val newTitles = TitleRules.counterTitles(titleCountersAfter, streakAfter.days, profile.createdAtMillis(), now) +
                 // Ayı ve Yılbaşı Kuşu
                 TitleRules.focusEventTitles(points, streakBefore.lastDay, day, now) +
                 // Pi
                 TitleRules.pointsEventTitles(totalBefore, totalBefore + points) +
                 // Başlangıç unvanları (seri, toplam puan ve sayaçlar seans sonrası haliyle)
-                TitleRules.starterTitles(titleCounters.counters, streakAfter, totalBefore + points)
+                TitleRules.starterTitles(titleCountersAfter, streakAfter, totalBefore + points)
             // Unvanları yaz (yeni bir şey yoksa alan değişmez)
             profile.titleUpdate(newTitles, clockTitles)?.let { profileUpdate[FirestoreProfileDataSource.FIELD_TITLES] = it }
             // Profili güncelle
@@ -358,8 +406,63 @@ class FirestorePointsDataSource @Inject constructor(
     // Kullanıcının seans koleksiyonu
     private fun sessions(uid: String) = user(uid).collection(SESSIONS)
 
+    // Ateşböceği adayını sadece telefondaki önbellekten bulur (okuma maliyeti yok): kullanıcının ortak odalarındaki
+    // üyelerden odağı benimkiyle en çok üst üste gelen. Önbellek boşsa veya kimse yoksa null.
+    suspend fun findFireflyCandidate(uid: String, mine: FocusSpan, nowMillis: Long): FireflyCandidate? = try {
+        // Kullanıcının ortak odaları (önbellekten)
+        val rooms = firestore.collection(FirestoreContainerDataSource.CONTAINERS)
+            // Üyesi olduğu
+            .whereArrayContains(FirestoreContainerDataSource.FIELD_MEMBER_IDS, uid)
+            // Önbellekten
+            .get(Source.CACHE).await().documents
+            // Silinmemiş ortak odalar
+            .filter { room -> room.getString(FirestoreContainerDataSource.FIELD_TYPE) == FirestoreContainerDataSource.TYPE_PRIVATE &&
+                room.getBoolean(FirestoreContainerDataSource.FIELD_DELETED) != true }
+        // Her üyenin hangi odada olduğu (birden fazla ortak oda varsa ilk bulunan)
+        val roomOf = linkedMapOf<String, String>()
+        // Odaları gez
+        rooms.forEach { room ->
+            // Üyeler
+            (room.get(FirestoreContainerDataSource.FIELD_MEMBER_IDS) as? List<*>)?.filterIsInstance<String>()
+                // Kendisi hariç
+                ?.filter { it != uid }
+                // Henüz eklenmemişse ekle
+                ?.forEach { member -> roomOf.putIfAbsent(member, room.id) }
+        }
+        // Üyelerin profilleri (önbellekten, 30'arlı)
+        val profiles = roomOf.keys.chunked(WHERE_IN_LIMIT).flatMap { chunk ->
+            // Profil sorgusu
+            firestore.collection(FirestoreProfileDataSource.USERS).whereIn(FieldPath.documentId(), chunk).get(Source.CACHE).await().documents
+        }
+        // En çok üst üste gelen ve yeterli olan üye
+        profiles.mapNotNull { profile ->
+            // Üyenin aralığı
+            val span = FireflyRules.partnerSpan(profile.readCurrentFocus(), profile.readLastFocus(), nowMillis) ?: return@mapNotNull null
+            // Yeterliyse aday
+            if (FireflyRules.isSafeOverlap(mine, span)) profile.id to FireflyRules.overlapMillis(mine, span) else null
+        }
+            // En uzun örtüşen
+            .maxByOrNull { it.second }
+            // Adaya çevir
+            ?.let { (partnerUid, _) -> FireflyCandidate(partnerUid = partnerUid, roomId = roomOf.getValue(partnerUid)) }
+    } catch (e: CancellationException) {
+        // İptal yukarı iletilir
+        throw e
+    } catch (e: Exception) {
+        // Önbellek okunamazsa aday yok
+        null
+    }
+
     // Alan adları
     private companion object {
+        // whereIn sorgusunun alabileceği en fazla değer
+        const val WHERE_IN_LIMIT = 30
+        // Ateşböceği alanındaki üye
+        const val FIREFLY_UID = "uid"
+        // Ateşböceği alanındaki oda
+        const val FIREFLY_ROOM = "roomId"
+        // Ateşböceği alanındaki an
+        const val FIREFLY_AT = "at"
         // Seans koleksiyonu
         const val SESSIONS = "sessions"
         // Profildeki açık seans
@@ -394,6 +497,14 @@ class FirestorePointsDataSource @Inject constructor(
         const val FIELD_TASK_ID = "taskId"
     }
 }
+
+// Ateşböceği için denenecek ortak oda üyesi
+data class FireflyCandidate(
+    // Üyenin kimliği
+    val partnerUid: String,
+    // İkisinin birlikte üye olduğu ortak oda
+    val roomId: String
+)
 
 // Seans açma denemesinin sonucu
 sealed interface OpenOutcome {

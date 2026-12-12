@@ -3,6 +3,7 @@ package com.rabis.yakamoz.feature.container
 import com.rabis.yakamoz.domain.model.ContainerError
 import com.rabis.yakamoz.domain.model.ContainerItem
 import com.rabis.yakamoz.domain.model.ItemType
+import com.rabis.yakamoz.domain.model.ItemVisibility
 import com.rabis.yakamoz.domain.model.TaskBoard
 import java.time.LocalDate
 
@@ -48,6 +49,8 @@ data class EditorState(
     val initialContent: String = "",
     // Seçili son tarih (yoksa null)
     val initialDueDate: LocalDate? = null,
+    // Yeni ögenin görünürlüğü (sadece ortak odada yeni ögede; kişiselde ve düzenlemede null)
+    val visibility: ItemVisibility? = null,
     // Gösterilecek hata (yoksa null)
     val error: EditorError? = null
 ) {
@@ -66,7 +69,9 @@ data class ContainerUiState(
     // Açık panel (kapalıysa null)
     val editor: EditorState? = null,
     // Silinmek üzere onay bekleyen öge (onay penceresi kapalıysa null)
-    val pendingDelete: ContainerItem? = null
+    val pendingDelete: ContainerItem? = null,
+    // Oturumdaki kullanıcının kimliği (ortak odada başkalarının ögeleri sadece okunur)
+    val myUid: String? = null
 )
 
 // Ekranda bir kez gösterilecek olaylar (alt bilgi mesajları)

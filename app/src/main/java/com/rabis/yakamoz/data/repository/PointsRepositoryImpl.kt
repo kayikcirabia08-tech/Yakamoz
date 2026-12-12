@@ -5,6 +5,7 @@ import com.google.firebase.firestore.FirebaseFirestoreException
 import com.rabis.yakamoz.data.remote.CloseOutcome
 import com.rabis.yakamoz.data.remote.FirestorePointsDataSource
 import com.rabis.yakamoz.data.remote.OpenOutcome
+import com.rabis.yakamoz.domain.model.FocusSpan
 import com.rabis.yakamoz.domain.model.PointLimits
 import com.rabis.yakamoz.domain.model.SessionOutcome
 import com.rabis.yakamoz.domain.repository.PointsRepository
@@ -58,7 +59,15 @@ class PointsRepositoryImpl @Inject constructor(
         sinceOpenMillis: Long
     ): SessionCloseResult = safely(default = SessionCloseResult.Failed) {
         // Günü tahmin ederek kapat
-        when (val result = withDayRetry { day, clockTitles -> dataSource.closeSession(uid, sessionId, outcome, earnedPoints, sinceOpenMillis, day, clockTitles) }) {
+        // Şu an (telefon saati)
+        val now = System.currentTimeMillis()
+        // Ateşböceği adayı: puan beklenen seansta ortak odalardaki üyelerden önbellekle bulunur (okuma yok)
+        val firefly = if (earnedPoints > 0) dataSource.findFireflyCandidate(uid, FocusSpan(now - sinceOpenMillis, now), now) else null
+        // Kapat. Saate bağlı unvanlar ve Ateşböceği ilk turlarda denenir; kural reddederse ikinci turda bunlar olmadan yazılır.
+        when (val result = withDayRetry { day, clockTitles ->
+            // Kapatma denemesi
+            dataSource.closeSession(uid, sessionId, outcome, earnedPoints, sinceOpenMillis, day, clockTitles, firefly.takeIf { clockTitles })
+        }) {
             // Kapandı
             is CloseOutcome.Closed -> SessionCloseResult.Closed(points = result.points, cappedByDay = result.cappedByDay)
             // Zaten kapalıydı

@@ -127,6 +127,8 @@ fun Title.progress(profile: UserProfile): Pair<Int, Int>? {
         Title.DIVER -> counters.focusChain to TitleLimits.DIVER_CHAIN
         // Arkadaş sayısı
         Title.SPIDER -> counters.friendCount to TitleLimits.SPIDER_FRIENDS
+        // Aynı anda yapılan odaklar
+        Title.FIREFLY -> counters.fireflySessions to TitleLimits.FIREFLY_SESSIONS
         // Aktif gün sayısı
         Title.PLANE_TREE -> counters.activeDays to TitleLimits.PLANE_TREE_ACTIVE_DAYS
         // Diğerlerinde ilerleme gösterilmez (tek seferlik olanlar, gizliler ve olay unvanları)

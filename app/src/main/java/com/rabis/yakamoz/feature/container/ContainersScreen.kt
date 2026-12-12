@@ -3,6 +3,14 @@ package com.rabis.yakamoz.feature.container
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.material3.SnackbarHost
+import androidx.compose.material3.SnackbarHostState
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.remember
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.platform.LocalContext
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
@@ -35,8 +43,8 @@ import com.rabis.yakamoz.feature.home.rememberLoopProgress
 import com.rabis.yakamoz.domain.model.Streak
 import com.rabis.yakamoz.domain.model.PointLimits
 
-// Konteynerlar sekmesi. Üstte selamlama ve kişisel alan kartı, altında ortak konteynerlar gibi
-// ileride gelecek özellikleri anlatan bölüm.
+// Konteynerlar sekmesi. Üstte selamlama ve kişisel alan kartı, altında ortak odalar (davetler, oda kartları, "Oda kur"),
+// en altta ileride gelecek özellikleri anlatan bölüm.
 @Composable
 fun ContainersScreen(
     // Kullanıcının takma adı (selamlamada kullanılır)
@@ -53,6 +61,10 @@ fun ContainersScreen(
     avatarMood: AvatarMood,
     // Kişisel alan kartına basılınca çağrılır
     onOpenPersonalContainer: () -> Unit,
+    // Bir ortak odaya basılınca çağrılır
+    onOpenSharedRoom: (String) -> Unit,
+    // "Oda kur" basılınca çağrılır
+    onCreateRoom: () -> Unit,
     // Dışarıdan verilebilecek görünüm ayarları
     modifier: Modifier = Modifier,
     // Kişisel konteyneri hazırlayan ViewModel (Hilt verir)
@@ -60,6 +72,22 @@ fun ContainersScreen(
 ) {
     // Bugünkü ilerleme ve sıradaki görev, sadece telefondaki önbellekten hesaplanır
     val summary by viewModel.summary.collectAsStateWithLifecycle()
+    // Ortak odalar bölümü (sekme görünürken canlı dinlenir)
+    val shared by viewModel.shared.collectAsStateWithLifecycle()
+    // Alt bilgi mesajlarının durumu
+    val snackbarHostState = remember { SnackbarHostState() }
+    // Metinleri çözmek için bağlam
+    val context = LocalContext.current
+    // Davet işlemlerinin sonuçlarını alt mesajla göster
+    LaunchedEffect(viewModel, snackbarHostState) {
+        // Her olay için
+        viewModel.events.collect { event ->
+            // Sonucun mesajı (başarılıysa yok)
+            val message = (event as? RoomEvent.Result)?.result?.messageRes() ?: return@collect
+            // Göster
+            snackbarHostState.showSnackbar(context.getString(message))
+        }
+    }
     // Sekme her öne geldiğinde: kişisel konteynerin hazır olduğundan emin ol ve günü yenile
     LifecycleResumeEffect(viewModel) {
         // Sekme gösterildi
@@ -67,6 +95,8 @@ fun ContainersScreen(
         // Duraklarken yapılacak bir şey yok
         onPauseOrDispose { }
     }
+    // İçerik ve alt mesajlar üst üste
+    Box(modifier = modifier.fillMaxSize()) {
     // Görünümü çiz
     ContainersContent(
         // Selamlamadaki ad
@@ -85,9 +115,26 @@ fun ContainersScreen(
         summary = summary,
         // Kart dokunuşu
         onOpenPersonalContainer = onOpenPersonalContainer,
-        // Görünüm ayarları
-        modifier = modifier
+        // Ortak odalar
+        sharedRooms = {
+            // Bölüm
+            SharedRoomsSection(
+                // Durum
+                state = shared,
+                // Oda kur
+                onCreateRoom = onCreateRoom,
+                // Odayı aç
+                onOpenRoom = onOpenSharedRoom,
+                // Kabul
+                onAcceptInvite = viewModel::onAcceptInvite,
+                // Reddet
+                onDeclineInvite = viewModel::onDeclineInvite
+            )
+        }
     )
+    // Alt mesajlar
+    SnackbarHost(hostState = snackbarHostState, modifier = Modifier.align(Alignment.BottomCenter))
+    }
 }
 
 // Konteynerlar sekmesinin görünümü (önizlemede ViewModel olmadan çizilebilsin diye ayrı)
@@ -110,7 +157,9 @@ private fun ContainersContent(
     // Kişisel alan kartına basılınca çağrılır
     onOpenPersonalContainer: () -> Unit,
     // Dışarıdan verilebilecek görünüm ayarları
-    modifier: Modifier = Modifier
+    modifier: Modifier = Modifier,
+    // Ortak odalar bölümü (önizlemede boş)
+    sharedRooms: @Composable () -> Unit = {}
 ) {
     // Ortak boş durum ekranı
     TabEmptyState(
@@ -147,6 +196,8 @@ private fun ContainersContent(
                     // Avatarın hali
                     avatarMood = avatarMood
                 )
+                // Ortak odalar
+                sharedRooms()
             }
         }
     )
@@ -156,8 +207,6 @@ private fun ContainersContent(
 private val ContainersUpcoming = listOf(
     // Fotoğraflı notlar
     UpcomingFeature(R.string.containers_upcoming_photo_notes_title, R.string.containers_upcoming_photo_notes_body),
-    // Ortak konteynerlar
-    UpcomingFeature(R.string.containers_upcoming_shared_title, R.string.containers_upcoming_shared_body),
     // Herkese açık konteynerlar
     UpcomingFeature(R.string.containers_upcoming_public_title, R.string.containers_upcoming_public_body)
 )

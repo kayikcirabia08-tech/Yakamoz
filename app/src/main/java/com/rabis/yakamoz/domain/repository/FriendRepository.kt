@@ -30,4 +30,7 @@ interface FriendRepository {
 
     // İsteği reddeder, gönderilen isteği geri alır veya arkadaşlıktan çıkarır. Başarılıysa true.
     suspend fun remove(uid: String, otherUid: String): Boolean
+
+    // İki kişi kabul edilmiş arkadaş mı (1 okuma; okunamazsa false)
+    suspend fun isFriend(uid: String, otherUid: String): Boolean
 }

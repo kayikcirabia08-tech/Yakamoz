@@ -55,6 +55,10 @@ data class FriendProfileRoute(
     val uid: String
 )
 
+// "Oda kur" ekranı (Konteynerlar sekmesinden açılır)
+@Serializable
+data object CreateRoomRoute
+
 // Bir konteynerin arşiv ekranı (7 günden eski tamamlanan görevler)
 @Serializable
 data class ArchiveRoute(

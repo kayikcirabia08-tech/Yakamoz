@@ -64,12 +64,10 @@
     <string name="empty_state_coming_soon">Yakında</string>
 
     <!-- Konteynerlar sekmesi -->
-    <string name="containers_empty_title">Birlikte çalışma odaları yolda</string>
-    <string name="containers_empty_body">Yakında arkadaşlarınla ortak konteynerlar kurabileceksin. Her konteyner, aynı anda çalışanların masada buluştuğu küçük bir oda olacak.</string>
+    <string name="containers_empty_title">Konteynerların burada</string>
+    <string name="containers_empty_body">Kişisel Alanım sadece sana açık. Ortak odalarda arkadaşlarınla aynı masada buluşursun.</string>
     <string name="containers_upcoming_photo_notes_title">Notlara fotoğraf</string>
     <string name="containers_upcoming_photo_notes_body">Notlarına tahtanın ya da defterinin fotoğrafını ekleyebileceksin.</string>
-    <string name="containers_upcoming_shared_title">Ortak konteynerlar</string>
-    <string name="containers_upcoming_shared_body">Arkadaşlarınla aynı hedef için birlikte çalış.</string>
     <string name="containers_upcoming_public_title">Herkese açık konteynerlar</string>
     <string name="containers_upcoming_public_body">Aynı sınava hazırlananlarla buluş.</string>
     <string name="personal_container_name">Kişisel Alanım</string>
@@ -673,7 +671,7 @@
     <string name="title_desc_owl">Gece 00:00-04:00 arasında başlayan odaklarda toplam 20 saat çalış.</string>
     <string name="title_desc_dawn_bird">Sabah 05:00-08:00 arasında başlayan odaklarda toplam 20 saat çalış.</string>
     <string name="title_desc_diver">Arka arkaya 4 odak tamamla: her biri en az 25 dakika, aralarda en fazla 40 dakika.</string>
-    <string name="title_desc_firefly">Bir arkadaşınla aynı anda 10 odak yap. Ortak odalarla birlikte gelecek.</string>
+    <string name="title_desc_firefly">Ortak bir odadaki biriyle aynı anda 10 odak yap (en az 15 dakika üst üste).</string>
     <string name="title_desc_spider">10 farklı kişiyle arkadaş ol.</string>
     <string name="title_desc_plane_tree">Bir yıl boyunca Yakamoz\'da kal ve en az 100 farklı günde puan kazan.</string>
     <string name="title_desc_bear">30 gün ara verdikten sonra yeniden odaklandın. Kış uykusundan uyanış!</string>
@@ -729,4 +727,77 @@
     <string name="friend_showcase_title">Vitrin</string>
     <string name="friend_about_title">Hakkında</string>
     <string name="friend_more_actions">Diğer işlemler</string>
+
+    <!-- Ortak odalar -->
+    <string name="shared_rooms_title">Ortak odalar</string>
+    <string name="shared_rooms_create">Oda kur</string>
+    <string name="shared_rooms_failed">Ortak odalar yüklenemedi.</string>
+    <string name="shared_rooms_empty_title">Arkadaşlarınla bir oda kur</string>
+    <string name="shared_rooms_empty_body">Ortak odada herkesin kendi masası olur. Kim çalışıyorsa masasında görünür, ortadaki ışık büyür.</string>
+    <string name="shared_invite_from">%1$s seni bir odaya davet etti</string>
+    <string name="shared_invite_someone">Bir arkadaşın</string>
+    <string name="shared_invite_decline">Reddet</string>
+    <string name="shared_invite_accept">Katıl</string>
+    <string name="shared_room_members">%1$d/%2$d kişi</string>
+    <string name="shared_room_card_action">Odayı aç</string>
+    <plurals name="shared_room_working">
+        <item quantity="one">%d kişi çalışıyor</item>
+        <item quantity="other">%d kişi çalışıyor</item>
+    </plurals>
+    <string name="shared_room_nobody_working">Şu an kimse çalışmıyor</string>
+    <string name="shared_room_open_member">profili aç</string>
+    <string name="shared_room_menu">Oda seçenekleri</string>
+    <string name="shared_room_invite">Arkadaş davet et</string>
+    <string name="shared_room_invite_action">Davet et</string>
+    <string name="shared_room_invite_friends">Arkadaşların</string>
+    <string name="shared_room_pending_invites">Cevap bekleyenler</string>
+    <string name="shared_room_revoke_invite">Geri al</string>
+    <string name="shared_room_no_candidates">Davet edebileceğin başka arkadaşın yok.</string>
+    <string name="shared_room_free_seats">Boş koltuk: %1$d</string>
+    <string name="shared_room_leave">Odadan ayrıl</string>
+    <string name="shared_room_leave_title">Odadan ayrılsın mı?</string>
+    <string name="shared_room_leave_body">Bu odaya eklediğin görev ve notlar silinir. Tekrar katılmak için yeniden davet edilmen gerekir.</string>
+    <string name="shared_room_delete">Odayı sil</string>
+    <string name="shared_room_delete_title">Oda silinsin mi?</string>
+    <string name="shared_room_delete_body">Oda herkes için kapanır. Senin görev ve notların hemen, diğer üyelerinkiler uygulamayı açtıklarında silinir. Bu işlem geri alınamaz.</string>
+    <string name="shared_room_remove_member">Odadan çıkar</string>
+    <string name="shared_room_remove_title">%1$s odadan çıkarılsın mı?</string>
+    <string name="shared_room_remove_body">Bu kişinin odadaki görev ve notları artık kimseye görünmez ve uygulamayı açtığında silinir.</string>
+    <string name="shared_room_cancel">Vazgeç</string>
+    <string name="shared_room_nudge">Dürt</string>
+    <string name="shared_room_nudge_friends_only">Sadece arkadaşlarını dürtebilirsin.</string>
+    <string name="shared_room_closed_removed">Odadan çıkarıldın.</string>
+    <string name="shared_room_closed_deleted">Bu oda silindi.</string>
+    <string name="room_error_full">Odada boş koltuk kalmadı.</string>
+    <string name="room_error_too_soon">Bu kişiyi kısa süre önce davet ettin, biraz sonra tekrar dene.</string>
+    <string name="room_error_gone">Bu oda artık yok.</string>
+    <string name="room_error_network">İnternet bağlantısı yok, sonra tekrar dene.</string>
+    <string name="room_error_failed">Bir sorun oldu, tekrar dene.</string>
+    <string name="create_room_title">Oda kur</string>
+    <string name="create_room_name_label">Odanın adı</string>
+    <string name="create_room_name_error">Odaya bir ad ver.</string>
+    <string name="create_room_name_counter">%1$d/%2$d</string>
+    <string name="create_room_seats_label">Koltuk sayısı</string>
+    <string name="create_room_wall_label">Duvar</string>
+    <string name="create_room_invite_label">Arkadaş davet et (%1$d/%2$d)</string>
+    <string name="create_room_no_friends">Henüz arkadaşın yok. Odayı kurup arkadaş ekledikten sonra davet edebilirsin.</string>
+    <string name="create_room_submit">Odayı kur</string>
+    <plurals name="create_room_submit_with_invites">
+        <item quantity="one">Odayı kur ve %d kişiyi davet et</item>
+        <item quantity="other">Odayı kur ve %d kişiyi davet et</item>
+    </plurals>
+    <string name="create_room_failed">Oda kurulamadı. İnternet bağlantını kontrol edip tekrar dene.</string>
+    <string name="invite_notification_title">%1$s seni bir odaya davet etti</string>
+    <string name="invite_notification_body">Oda: %1$s</string>
+    <string name="invite_channel_name">Oda davetleri</string>
+    <string name="invite_channel_description">Arkadaşlarının seni çağırdığı ortak odalar</string>
+    <string name="invite_received">%1$s seni \"%2$s\" odasına davet etti</string>
+    <string name="editor_visibility_label">Kimler görsün?</string>
+    <string name="visibility_private">Bana özel</string>
+    <string name="visibility_group">Gruba açık</string>
+    <string name="visibility_private_hint">Sadece sen görürsün.</string>
+    <string name="visibility_group_hint">Odadaki herkes görür.</string>
+    <string name="container_item_make_private">Bana özel yap</string>
+    <string name="container_item_make_group">Gruba aç</string>
+    <string name="container_item_added_by">Ekleyen: %1$s</string>
 </resources>

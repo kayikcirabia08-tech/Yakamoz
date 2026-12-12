@@ -173,4 +173,13 @@ class TitleRulesTest {
         // İlk Kıvılcım, Isınma Turu ve Kararlı alınır; Karınca tekrar alınmaz, Pi olay unvanı olduğu için alınmaz
         assertEquals(setOf(Title.FIRST_SPARK, Title.WARM_UP, Title.STEADY), claimable)
     }
+
+    // Ateşböceği 10 ortak odakta açılır
+    @Test
+    fun fireflyNeedsTenSessions() {
+        // 9 ortak odak yetmez
+        assertFalse(Title.FIREFLY in TitleRules.counterTitles(TitleCounters(fireflySessions = 9), 0, null, 0L))
+        // 10 ortak odak yeter
+        assertTrue(Title.FIREFLY in TitleRules.counterTitles(TitleCounters(fireflySessions = 10), 0, null, 0L))
+    }
 }

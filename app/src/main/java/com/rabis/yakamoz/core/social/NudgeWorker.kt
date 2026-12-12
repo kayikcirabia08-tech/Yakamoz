@@ -60,8 +60,8 @@ class NudgeWorker(
             when (nudge.kind) {
                 // Dürtme ve teşekkür (dürtme anahtarına bağlı)
                 InboxKind.NUDGE, InboxKind.THANKS -> nudgesOn && nudge.fromUid !in muted
-                // İstek
-                InboxKind.REQUEST -> requestsOn
+                // Arkadaşlık isteği ve oda daveti (istek anahtarına bağlı)
+                InboxKind.REQUEST, InboxKind.INVITE -> requestsOn
             }
         }.forEach { nudge -> notifications.show(nudge) }
         // Hepsini görüldü say

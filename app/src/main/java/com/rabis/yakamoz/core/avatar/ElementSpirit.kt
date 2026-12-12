@@ -64,7 +64,11 @@ fun ElementSpirit(
     // Uzun basma eyleminin ekran okuyucudaki adı
     onLongClickLabel: String? = null,
     // Selam verme: açılınca birkaç kez arka arkaya zıplar ve kalp çıkarır (ör. dürtme gösteriminde)
-    greet: Boolean = false
+    greet: Boolean = false,
+    // Dokununca zıplamadan sonra yapılacak iş (ör. ortak odada üyenin profil kartını açmak; yoksa sadece zıplar)
+    onClick: (() -> Unit)? = null,
+    // Dokunma işinin ekran okuyucuda okunan adı (yoksa "Dokun")
+    onClickLabel: String? = null
 ) {
     // Telefonda animasyonlar açık mı
     val animated = rememberAnimationsEnabled()
@@ -107,7 +111,7 @@ fun ElementSpirit(
                 // Basılma gölgesi yok
                 indication = null,
                 // Ekran okuyucu için dokunma eylemi
-                onClickLabel = tapLabel,
+                onClickLabel = onClickLabel ?: tapLabel,
                 // Ekran okuyucu için uzun basma eylemi
                 onLongClickLabel = onLongClickLabel,
                 // Uzun basma (verilmediyse yok)
@@ -125,6 +129,8 @@ fun ElementSpirit(
                 haptic.performHapticFeedback(HapticFeedbackType.ContextClick)
                 // Zıpla ve kalp çıkar
                 tapState.play(scope, animated)
+                // Ek iş varsa çalıştır
+                onClick?.invoke()
             }
             // Şekiller sadece boyut veya seçenek değişince yeniden oluşturulur
             .drawWithCache {

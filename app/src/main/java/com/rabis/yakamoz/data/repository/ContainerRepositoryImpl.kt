@@ -13,6 +13,7 @@ import com.rabis.yakamoz.domain.model.ContainerIds
 import com.rabis.yakamoz.domain.model.ContainerItem
 import com.rabis.yakamoz.domain.model.ContainerResult
 import com.rabis.yakamoz.domain.model.ItemDraft
+import com.rabis.yakamoz.domain.model.ItemVisibility
 import com.rabis.yakamoz.domain.repository.ContainerRepository
 import com.rabis.yakamoz.domain.repository.ItemsState
 import kotlinx.coroutines.CancellationException
@@ -158,7 +159,9 @@ class ContainerRepositoryImpl @Inject constructor(
             // İçerik
             content = draft.content,
             // Son tarih "2026-12-07" biçiminde
-            dueDate = draft.dueDate?.toString()
+            dueDate = draft.dueDate?.toString(),
+            // Kişisel konteynerde her öge bana özeldir
+            visibility = if (ContainerIds.isPersonal(containerId)) ItemVisibility.PRIVATE.name else draft.visibility.name
         )
     }
 
@@ -178,6 +181,12 @@ class ContainerRepositoryImpl @Inject constructor(
     override suspend fun deleteItem(containerId: String, itemId: String): ContainerResult = runWrite {
         // Dokümanı sil
         dataSource.deleteItem(containerId, itemId)
+    }
+
+    // Görünürlüğü yazar
+    override suspend fun setVisibility(containerId: String, itemId: String, visibility: ItemVisibility): ContainerResult = runWrite {
+        // Görünürlük adı
+        dataSource.setVisibility(containerId, itemId, visibility.name)
     }
 
     // Bir yazma işlemini çalıştırır ve sonucunu ContainerResult'a çevirir

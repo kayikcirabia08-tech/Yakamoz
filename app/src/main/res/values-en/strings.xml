@@ -61,12 +61,10 @@
     <string name="empty_state_coming_soon">Coming soon</string>
 
     <!-- Konteynerlar sekmesi (İngilizce) -->
-    <string name="containers_empty_title">Study rooms are on the way</string>
-    <string name="containers_empty_body">Soon you\'ll be able to set up shared containers with friends. Each container will be a small room where everyone studying right now meets at the table.</string>
+    <string name="containers_empty_title">Your containers live here</string>
+    <string name="containers_empty_body">My Space is only open to you. In shared rooms you meet your friends at the same table.</string>
     <string name="containers_upcoming_photo_notes_title">Photos in notes</string>
     <string name="containers_upcoming_photo_notes_body">You\'ll be able to add a photo of the whiteboard or your notebook to your notes.</string>
-    <string name="containers_upcoming_shared_title">Shared containers</string>
-    <string name="containers_upcoming_shared_body">Work together with friends toward the same goal.</string>
     <string name="containers_upcoming_public_title">Public containers</string>
     <string name="containers_upcoming_public_body">Meet people preparing for the same exam.</string>
     <string name="personal_container_name">My Space</string>
@@ -670,7 +668,7 @@
     <string name="title_desc_owl">Study a total of 20 hours in focus sessions started between 00:00 and 04:00.</string>
     <string name="title_desc_dawn_bird">Study a total of 20 hours in focus sessions started between 05:00 and 08:00.</string>
     <string name="title_desc_diver">Complete 4 focus sessions back to back: at least 25 minutes each, at most 40 minutes apart.</string>
-    <string name="title_desc_firefly">Do 10 focus sessions at the same time as a friend. Coming with shared rooms.</string>
+    <string name="title_desc_firefly">Do 10 focus sessions at the same time as someone in a shared room (at least 15 minutes overlapping).</string>
     <string name="title_desc_spider">Become friends with 10 different people.</string>
     <string name="title_desc_plane_tree">Stay with Yakamoz for a year and earn points on at least 100 different days.</string>
     <string name="title_desc_bear">You came back to focus after a 30 day break. Out of hibernation!</string>
@@ -726,4 +724,77 @@
     <string name="friend_showcase_title">Showcase</string>
     <string name="friend_about_title">About</string>
     <string name="friend_more_actions">More actions</string>
+
+    <!-- Shared rooms -->
+    <string name="shared_rooms_title">Shared rooms</string>
+    <string name="shared_rooms_create">New room</string>
+    <string name="shared_rooms_failed">Couldn\'t load shared rooms.</string>
+    <string name="shared_rooms_empty_title">Set up a room with friends</string>
+    <string name="shared_rooms_empty_body">Everyone gets their own desk in a shared room. Whoever is studying shows up at their desk, and the light in the middle grows.</string>
+    <string name="shared_invite_from">%1$s invited you to a room</string>
+    <string name="shared_invite_someone">A friend</string>
+    <string name="shared_invite_decline">Decline</string>
+    <string name="shared_invite_accept">Join</string>
+    <string name="shared_room_members">%1$d/%2$d people</string>
+    <string name="shared_room_card_action">Open room</string>
+    <plurals name="shared_room_working">
+        <item quantity="one">%d person studying</item>
+        <item quantity="other">%d people studying</item>
+    </plurals>
+    <string name="shared_room_nobody_working">Nobody is studying right now</string>
+    <string name="shared_room_open_member">open profile</string>
+    <string name="shared_room_menu">Room options</string>
+    <string name="shared_room_invite">Invite friends</string>
+    <string name="shared_room_invite_action">Invite</string>
+    <string name="shared_room_invite_friends">Your friends</string>
+    <string name="shared_room_pending_invites">Waiting for an answer</string>
+    <string name="shared_room_revoke_invite">Cancel</string>
+    <string name="shared_room_no_candidates">You have no other friends to invite.</string>
+    <string name="shared_room_free_seats">Free seats: %1$d</string>
+    <string name="shared_room_leave">Leave room</string>
+    <string name="shared_room_leave_title">Leave this room?</string>
+    <string name="shared_room_leave_body">The tasks and notes you added here will be deleted. You\'ll need a new invite to join again.</string>
+    <string name="shared_room_delete">Delete room</string>
+    <string name="shared_room_delete_title">Delete this room?</string>
+    <string name="shared_room_delete_body">The room closes for everyone. Your tasks and notes are deleted now, the other members\' when they open the app. This can\'t be undone.</string>
+    <string name="shared_room_remove_member">Remove from room</string>
+    <string name="shared_room_remove_title">Remove %1$s from the room?</string>
+    <string name="shared_room_remove_body">Their tasks and notes in this room will be hidden from everyone and deleted when they open the app.</string>
+    <string name="shared_room_cancel">Cancel</string>
+    <string name="shared_room_nudge">Nudge</string>
+    <string name="shared_room_nudge_friends_only">You can only nudge your friends.</string>
+    <string name="shared_room_closed_removed">You were removed from the room.</string>
+    <string name="shared_room_closed_deleted">This room was deleted.</string>
+    <string name="room_error_full">There are no free seats left.</string>
+    <string name="room_error_too_soon">You invited this person a moment ago, try again a bit later.</string>
+    <string name="room_error_gone">This room no longer exists.</string>
+    <string name="room_error_network">No internet connection, try again later.</string>
+    <string name="room_error_failed">Something went wrong, try again.</string>
+    <string name="create_room_title">New room</string>
+    <string name="create_room_name_label">Room name</string>
+    <string name="create_room_name_error">Give the room a name.</string>
+    <string name="create_room_name_counter">%1$d/%2$d</string>
+    <string name="create_room_seats_label">Seats</string>
+    <string name="create_room_wall_label">Wall</string>
+    <string name="create_room_invite_label">Invite friends (%1$d/%2$d)</string>
+    <string name="create_room_no_friends">You have no friends yet. Set up the room, add friends, then invite them.</string>
+    <string name="create_room_submit">Create room</string>
+    <plurals name="create_room_submit_with_invites">
+        <item quantity="one">Create room and invite %d person</item>
+        <item quantity="other">Create room and invite %d people</item>
+    </plurals>
+    <string name="create_room_failed">Couldn\'t create the room. Check your connection and try again.</string>
+    <string name="invite_notification_title">%1$s invited you to a room</string>
+    <string name="invite_notification_body">Room: %1$s</string>
+    <string name="invite_channel_name">Room invites</string>
+    <string name="invite_channel_description">Shared rooms your friends invite you to</string>
+    <string name="invite_received">%1$s invited you to \"%2$s\"</string>
+    <string name="editor_visibility_label">Who can see it?</string>
+    <string name="visibility_private">Only me</string>
+    <string name="visibility_group">Shared with room</string>
+    <string name="visibility_private_hint">Only you can see it.</string>
+    <string name="visibility_group_hint">Everyone in the room can see it.</string>
+    <string name="container_item_make_private">Make private</string>
+    <string name="container_item_make_group">Share with room</string>
+    <string name="container_item_added_by">Added by %1$s</string>
 </resources>

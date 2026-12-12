@@ -57,6 +57,14 @@ internal class IsoProjection(
         return IsoProjection(originX = origin.x, originY = origin.y, unit = unit)
     }
 
+    // Verilen noktadan başlayan ve verilen oranda küçültülmüş yeni dönüşüm (ortak odada küçük masa istasyonları için)
+    fun scaledAt(x: Float, y: Float, scale: Float): IsoProjection {
+        // Yeni başlangıç noktasının ekrandaki yeri
+        val origin = point(x, y, 0f)
+        // Aynı yönde, küçük birimle
+        return IsoProjection(originX = origin.x, originY = origin.y, unit = unit * scale)
+    }
+
     // Sınıfa ait yardımcılar
     companion object {
         // Odanın tamamını verilen alana ortalanmış ve sığdırılmış şekilde yerleştirir

@@ -39,7 +39,10 @@ enum class InboxKind {
     REQUEST,
 
     // Dürtmeye teşekkür notu (users/{alıcı}/nudges/{gönderen}_thanks, dürtmeden ayrı dokümanda)
-    THANKS
+    THANKS,
+
+    // Ortak odaya davet notu (users/{alıcı}/nudges/{gönderen}_invite_{oda}, oda başına ayrı doküman)
+    INVITE
 }
 
 // Bekleyen arkadaşlık istekleri sayısı
@@ -140,7 +143,11 @@ data class Nudge(
     // Gönderenin elementi (gösterimdeki avatar ve efekt için; eski notlarda yoksa null)
     val fromElement: Element? = null,
     // Gönderenin avatarı (eski notlarda veya avatarı olmayan profillerde null)
-    val fromAvatar: Avatar? = null
+    val fromAvatar: Avatar? = null,
+    // Davetteki odanın kimliği (sadece davet notunda)
+    val roomId: String? = null,
+    // Davetteki odanın adı (sadece davet notunda)
+    val roomName: String? = null
 )
 
 // Kodla arkadaş ekleme sonucu

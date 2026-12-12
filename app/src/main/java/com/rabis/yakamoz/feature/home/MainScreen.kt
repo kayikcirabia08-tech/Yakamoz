@@ -116,10 +116,13 @@ fun MainScreen(
         lifecycleOwner.repeatOnLifecycle(Lifecycle.State.STARTED) {
             // Her yeni dürtme için
             viewModel.newNudges(profile.uid).collect { nudge ->
-                // İstek alt mesajla, dürtme ve teşekkür canlı gösterimle
+                // İstek ve davet alt mesajla, dürtme ve teşekkür canlı gösterimle
                 if (nudge.kind == InboxKind.REQUEST) {
                     // "Ece sana arkadaşlık isteği gönderdi"
                     snackbarHostState.showSnackbar(context.getString(R.string.request_received, nudge.fromNick))
+                } else if (nudge.kind == InboxKind.INVITE) {
+                    // "Ece seni Matematik odasına davet etti"
+                    snackbarHostState.showSnackbar(context.getString(R.string.invite_received, nudge.fromNick, nudge.roomName.orEmpty()))
                 } else {
                     // Gösterim sırasına ekle
                     viewModel.onNudgeArrived(nudge)

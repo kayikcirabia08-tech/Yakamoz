@@ -183,6 +183,11 @@ class FirestoreSocialDataSource @Inject constructor(
         friendship(uid, otherUid).update(acceptFields()).await()
     }
 
+    // İki kişi kabul edilmiş arkadaş mı: kaydı bir kez okur (1 okuma). Önbellekte varsa oradan gelebilir.
+    suspend fun isAccepted(uid: String, otherUid: String): Boolean =
+        // Kaydı oku, durumuna bak
+        friendship(uid, otherUid).get().await().getString(FIELD_STATUS) == STATUS_ACCEPTED
+
     // Arkadaşlık kaydını siler: isteği reddetmek, gönderilen isteği geri almak ve arkadaşlıktan çıkarmak aynı iştir
     suspend fun delete(uid: String, otherUid: String) {
         // Kaydı sil
@@ -292,12 +297,7 @@ class FirestoreSocialDataSource @Inject constructor(
 
     // Gönderenin profilindeki element ve avatar, olduğu gibi (kural profildekiyle aynı olmasını ister).
     // Alıcı gösterimde avatarı çizmek için ayrıca profil okumaz. Alan yoksa nota da yazılmaz.
-    private fun DocumentSnapshot.senderLook(): Map<String, Any> = buildMap {
-        // Element
-        get(FirestoreProfileDataSource.FIELD_ELEMENT)?.let { put(FIELD_FROM_ELEMENT, it) }
-        // Avatar haritası
-        get(FirestoreProfileDataSource.FIELD_AVATAR)?.let { put(FIELD_FROM_AVATAR, it) }
-    }
+    private fun DocumentSnapshot.senderLook(): Map<String, Any> = inboxSenderLook()
 
     // Bir arkadaşı Örümcek sayacına ekler: users/{ben}/friendLog/{o} kaydı bir kez oluşturulur ve sayaç bir artar.
     // Kayıt silinemediği için aynı kişi ikinci kez sayılmaz. 2 okuma (kayıt ve profil), 2 yazma.
@@ -395,6 +395,14 @@ class FirestoreSocialDataSource @Inject constructor(
         const val FIELD_KIND = "kind"
         // Dürtme
         const val KIND_NUDGE = "NUDGE"
+        // Ortak oda daveti
+        const val KIND_INVITE = "INVITE"
+        // Davet notunun doküman adındaki ara ek: {gönderen}_invite_{oda}
+        const val INVITE_INFIX = "_invite_"
+        // Davet notundaki oda kimliği
+        const val FIELD_ROOM_ID = "roomId"
+        // Davet notundaki oda adı
+        const val FIELD_ROOM_NAME = "roomName"
         // Arkadaşlık isteği
         const val KIND_REQUEST = "REQUEST"
         // Teşekkür notu
@@ -437,4 +445,13 @@ class FirestoreSocialDataSource @Inject constructor(
             // Firestore hatası ve kodu PERMISSION_DENIED
             (error as? FirebaseFirestoreException)?.code == FirebaseFirestoreException.Code.PERMISSION_DENIED
     }
+}
+
+// Gönderenin profilindeki element ve avatar, olduğu gibi (kural profildekiyle aynı olmasını ister).
+// Alıcı gösterimde avatarı çizmek için ayrıca profil okumaz. Alan yoksa nota da yazılmaz. Dürtme, teşekkür ve davet notları kullanır.
+internal fun DocumentSnapshot.inboxSenderLook(): Map<String, Any> = buildMap {
+    // Element
+    get(FirestoreProfileDataSource.FIELD_ELEMENT)?.let { put(FirestoreSocialDataSource.FIELD_FROM_ELEMENT, it) }
+    // Avatar haritası
+    get(FirestoreProfileDataSource.FIELD_AVATAR)?.let { put(FirestoreSocialDataSource.FIELD_FROM_AVATAR, it) }
 }

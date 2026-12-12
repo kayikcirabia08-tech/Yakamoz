@@ -107,6 +107,8 @@ object TitleLimits {
     const val CHAIN_MAX_GAP_MINUTES = 40L
     // Örümcek için arkadaş sayısı
     const val SPIDER_FRIENDS = 10
+    // Ateşböceği için aynı anda yapılan odak sayısı
+    const val FIREFLY_SESSIONS = 10
     // Çınar için hesap yaşı (gün)
     const val PLANE_TREE_DAYS = 365L
     // Çınar için puan alınan gün sayısı
@@ -146,7 +148,9 @@ data class TitleCounters(
     // Arkadaş olunan farklı kişi sayısı (arkadaşlıktan çıkınca azalmaz)
     val friendCount: Int = 0,
     // Hiç puanlı görev tamamlandı mı (profilde lastTaskReward alanı var mı; İlk Adım)
-    val hasTaskReward: Boolean = false
+    val hasTaskReward: Boolean = false,
+    // Ortak odadaki bir üyeyle en az 15 dakika üst üste gelen puanlı odak sayısı (Ateşböceği)
+    val fireflySessions: Int = 0
 )
 
 // Kullanıcının unvanları: kazanılanlar, aktif unvan ve vitrin

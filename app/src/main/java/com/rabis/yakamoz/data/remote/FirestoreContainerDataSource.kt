@@ -1,5 +1,6 @@
 package com.rabis.yakamoz.data.remote
 
+import com.rabis.yakamoz.domain.model.ContainerIds
 import com.google.firebase.Timestamp
 import com.google.firebase.firestore.FieldPath
 import com.google.firebase.firestore.FieldValue
@@ -9,6 +10,7 @@ import com.google.firebase.firestore.ListenSource
 import com.google.firebase.firestore.Query
 import com.google.firebase.firestore.QuerySnapshot
 import com.google.firebase.firestore.SnapshotListenOptions
+import com.google.firebase.firestore.Source
 import kotlinx.coroutines.channels.awaitClose
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.callbackFlow
@@ -205,7 +207,9 @@ class FirestoreContainerDataSource @Inject constructor(
         // İçerik
         content: String,
         // Son tarih ("2026-12-07" biçiminde, yoksa null)
-        dueDate: String?
+        dueDate: String?,
+        // Görünürlük adı ("PRIVATE" veya "GROUP"; kişisel konteynerde hep PRIVATE)
+        visibility: String
     ) {
         // Yeni bir doküman adresi (kimliği Firestore üretir)
         val reference = itemsOf(containerId).document()
@@ -227,8 +231,8 @@ class FirestoreContainerDataSource @Inject constructor(
                 FIELD_DUE_DATE to dueDate,
                 // Sahibi
                 FIELD_OWNER_ID to uid,
-                // Şimdilik her öge sahibine özel (gizlilik geçişi ortak konteynerlarla gelecek)
-                FIELD_VISIBILITY to VISIBILITY_PRIVATE,
+                // Görünürlük: bana özel veya gruba açık
+                FIELD_VISIBILITY to visibility,
                 // Oluşturma zamanı sunucu saatiyle
                 FIELD_CREATED_AT to FieldValue.serverTimestamp(),
                 // Güncelleme zamanı sunucu saatiyle
@@ -277,6 +281,39 @@ class FirestoreContainerDataSource @Inject constructor(
         itemsOf(containerId).document(itemId).delete().await()
     }
 
+    // Ögenin görünürlüğünü değiştirir (bana özel veya gruba açık)
+    suspend fun setVisibility(containerId: String, itemId: String, visibility: String) {
+        // Sadece değişen alanları yaz
+        itemsOf(containerId).document(itemId).update(
+            // Değişen alanlar
+            mapOf(
+                // Yeni görünürlük
+                FIELD_VISIBILITY to visibility,
+                // Güncelleme zamanı sunucu saatiyle
+                FIELD_UPDATED_AT to FieldValue.serverTimestamp()
+            )
+        ).await()
+    }
+
+    // Kullanıcının bu konteynerdeki bütün ögelerini siler (odadan ayrılırken, çıkarılınca veya oda silinince).
+    // Okuma maliyeti: öge sayısı kadar, yazma: öge sayısı kadar. Kural kişinin kendi ögelerini üye olmasa da okumasına
+    // ve silmesine izin verir, böylece çıkarılan üye de temizlik yapabilir.
+    suspend fun deleteOwnItems(containerId: String, uid: String) {
+        // Kişisel konteynerin ögeleri toplu olarak asla silinmez
+        require(!ContainerIds.isPersonal(containerId)) { "Personal container items are never bulk deleted" }
+        // Kendi ögeleri (sadece sunucudan; önbellekteki eksik liste yüzünden öge kalmasın)
+        val documents = itemsOf(containerId).whereEqualTo(FIELD_OWNER_ID, uid).get(Source.SERVER).await().documents
+        // Toplu yazma sınırının altında parçalar halinde sil
+        documents.chunked(DELETE_BATCH_SIZE).forEach { chunk ->
+            // Toplu yazma
+            val batch = firestore.batch()
+            // Her ögeyi silme listesine ekle
+            chunk.forEach { document -> batch.delete(document.reference) }
+            // Gönder
+            batch.commit().await()
+        }
+    }
+
     // Bir konteynerin ögeler koleksiyonu
     private fun itemsOf(containerId: String) =
         // containers/{id}/items
@@ -316,6 +353,18 @@ class FirestoreContainerDataSource @Inject constructor(
         const val FIELD_VISIBILITY = "visibility"
         // Kişisel konteyner türü
         const val TYPE_PERSONAL = "PERSONAL"
+        // Ortak oda türü (davetle girilen)
+        const val TYPE_PRIVATE = "PRIVATE"
+        // Davet edilenler alanı
+        const val FIELD_INVITED_IDS = "invitedIds"
+        // Odanın duvar rengi alanı
+        const val FIELD_WALL = "wall"
+        // Silindi işareti alanı
+        const val FIELD_DELETED = "deleted"
+        // Silinme zamanı alanı
+        const val FIELD_DELETED_AT = "deletedAt"
+        // Toplu silmede tek seferde gönderilen en fazla doküman (Firestore sınırı 500)
+        private const val DELETE_BATCH_SIZE = 400
         // Görev öge türü
         const val TYPE_TASK = "TASK"
         // Sadece sahibine özel görünürlük

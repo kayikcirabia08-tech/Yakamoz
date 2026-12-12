@@ -72,7 +72,7 @@ class MainScreenViewModel @Inject constructor(
                 // Görüldü say
                 nudgeRepository.markSeen(uid, nudge.sentAtMillis)
                 // Sessizdeki kişinin dürtmesi veya teşekkürü değilse ekrana ver
-                if (!(nudge.kind != InboxKind.REQUEST && nudge.fromUid in muted)) emit(nudge)
+                if (!((nudge.kind == InboxKind.NUDGE || nudge.kind == InboxKind.THANKS) && nudge.fromUid in muted)) emit(nudge)
             }
         }
     }
