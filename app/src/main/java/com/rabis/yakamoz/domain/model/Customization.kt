@@ -49,7 +49,9 @@ enum class CustomizationSlot(
     // Köşe bitkisi
     CORNER_PLANT(CustomizationSection.ROOM, RoomCornerPlant.entries),
     // Işıklar
-    LIGHTS(CustomizationSection.ROOM, RoomLights.entries)
+    LIGHTS(CustomizationSection.ROOM, RoomLights.entries),
+    // Mantar pano
+    BOARD(CustomizationSection.ROOM, RoomBoard.entries)
 }
 
 // Bir seçeneğin açılma eşiği (puanla açılmayan seçenekler için 0)
@@ -64,7 +66,9 @@ data class Customization(
     // Masa
     val desk: DeskSetup,
     // Oda
-    val room: RoomSetup
+    val room: RoomSetup,
+    // Vitrindeki unvanlar (odada mantar pano varsa panoda görünür, editörde değişmez)
+    val showcase: List<Title> = emptyList()
 ) {
     // Bir yuvada seçili olan seçenek
     fun selected(slot: CustomizationSlot): Enum<*> = when (slot) {
@@ -100,6 +104,8 @@ data class Customization(
         CustomizationSlot.CORNER_PLANT -> room.cornerPlant
         // Işıklar
         CustomizationSlot.LIGHTS -> room.lights
+        // Mantar pano
+        CustomizationSlot.BOARD -> room.board
     }
 
     // Bir yuvada başka bir seçenek seçilmiş halini döndürür (seçenek o yuvaya ait değilse aynısı)
@@ -136,6 +142,8 @@ data class Customization(
         slot == CustomizationSlot.CORNER_PLANT && option is RoomCornerPlant -> copy(room = room.copy(cornerPlant = option))
         // Işıklar
         slot == CustomizationSlot.LIGHTS && option is RoomLights -> copy(room = room.copy(lights = option))
+        // Mantar pano
+        slot == CustomizationSlot.BOARD && option is RoomBoard -> copy(room = room.copy(board = option))
         // Eşleşmeyen seçenek: değişiklik yok
         else -> this
     }

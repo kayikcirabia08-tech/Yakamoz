@@ -19,6 +19,9 @@ import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.onStart
 import javax.inject.Inject
+import com.rabis.yakamoz.domain.model.Title
+import com.rabis.yakamoz.domain.model.ProfileAbout
+import com.google.firebase.firestore.FieldValue
 
 // ProfileRepository arayüzünün Firestore ile çalışan gerçek uygulaması
 class ProfileRepositoryImpl @Inject constructor(
@@ -112,6 +115,84 @@ class ProfileRepositoryImpl @Inject constructor(
         // Firestore hatasını uygulamanın hata türüne çevir
         ProfileResult.Failure(e.toProfileError())
     }
+
+    // "Profili düzenle" değişikliklerini kaydeder
+    override suspend fun saveDetails(uid: String, nick: String?, about: ProfileAbout?): ProfileResult = try {
+        // Yaz
+        dataSource.saveDetailsFields(uid, nick, about)
+        // Başarılı
+        ProfileResult.Success
+    } catch (e: CancellationException) {
+        // İşlem iptal edildiyse iptali yukarı ilet
+        throw e
+    } catch (e: Exception) {
+        // Firestore hatasını uygulamanın hata türüne çevir
+        ProfileResult.Failure(e.toProfileError())
+    }
+
+    // Aktif unvanı ve vitrini kaydeder
+    override suspend fun saveTitleSelection(uid: String, active: Title?, showcase: List<Title>): ProfileResult = try {
+        // Tek yazma
+        dataSource.updateProfileFields(
+            // Profil
+            uid,
+            // Alanlar
+            mapOf(
+                // Aktif unvan (yoksa alan silinir)
+                FirestoreProfileDataSource.FIELD_ACTIVE_TITLE to (active?.name ?: FieldValue.delete()),
+                // Vitrin
+                FirestoreProfileDataSource.FIELD_SHOWCASE to showcase.map { it.name }
+            )
+        )
+        // Başarılı
+        ProfileResult.Success
+    } catch (e: CancellationException) {
+        // İşlem iptal edildiyse iptali yukarı ilet
+        throw e
+    } catch (e: Exception) {
+        // Firestore hatasını uygulamanın hata türüne çevir
+        ProfileResult.Failure(e.toProfileError())
+    }
+
+    // Unvanları listeye ekler. arrayUnion listede olanları tekrar eklemez ve aynı anda başka bir işlemin
+    // eklediği unvanları silmez.
+    override suspend fun claimTitles(uid: String, titles: Set<Title>): ProfileResult = try {
+        // Tek yazma
+        dataSource.updateProfileFields(
+            // Profil
+            uid,
+            // Unvanlar, listedeki sırayla
+            mapOf(FirestoreProfileDataSource.FIELD_TITLES to FieldValue.arrayUnion(*titles.sortedBy { it.ordinal }.map { it.name }.toTypedArray()))
+        )
+        // Başarılı
+        ProfileResult.Success
+    } catch (e: CancellationException) {
+        // İşlem iptal edildiyse iptali yukarı ilet
+        throw e
+    } catch (e: Exception) {
+        // Firestore hatasını uygulamanın hata türüne çevir
+        ProfileResult.Failure(e.toProfileError())
+    }
+}
+
+// Kendini tanıtma alanlarını ve takma adı kaydeder (sadece değişenler, tek yazma)
+private suspend fun FirestoreProfileDataSource.saveDetailsFields(uid: String, nick: String?, about: ProfileAbout?) {
+    // Yazılacak alanlar
+    val fields = buildMap<String, Any> {
+        // Takma ad değiştiyse
+        nick?.let { put(FirestoreProfileDataSource.FIELD_NICK, it) }
+        // Kendini tanıtma alanı değiştiyse
+        about?.let {
+            // Hakkımda yazısı
+            put(FirestoreProfileDataSource.FIELD_ABOUT, it.text)
+            // Etiketler (adlarıyla)
+            put(FirestoreProfileDataSource.FIELD_STUDY_TAGS, it.tags.map { tag -> tag.name })
+            // Çalışma zamanı (seçilmediyse alan silinir)
+            put(FirestoreProfileDataSource.FIELD_STUDY_TIME, it.studyTime?.name ?: FieldValue.delete())
+        }
+    }
+    // Değişen bir alan varsa yaz
+    if (fields.isNotEmpty()) updateProfileFields(uid, fields)
 }
 
 // Avatarı Firestore'da tutulacak biçime (alan adı -> seçenek adı) çevirir
@@ -155,5 +236,7 @@ private fun RoomSetup.toFields(): Map<String, String> = mapOf(
     // Köşe bitkisi
     FirestoreProfileDataSource.ROOM_CORNER_PLANT to cornerPlant.name,
     // Işıklar
-    FirestoreProfileDataSource.ROOM_LIGHTS to lights.name
+    FirestoreProfileDataSource.ROOM_LIGHTS to lights.name,
+    // Mantar pano
+    FirestoreProfileDataSource.ROOM_BOARD to board.name
 )

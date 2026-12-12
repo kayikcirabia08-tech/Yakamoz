@@ -1,5 +1,7 @@
 package com.rabis.yakamoz.feature.home
 
+import com.rabis.yakamoz.domain.model.Title
+
 import com.rabis.yakamoz.domain.model.CustomizationSlot
 import com.rabis.yakamoz.domain.model.Level
 import com.rabis.yakamoz.domain.model.Unlockable
@@ -17,5 +19,11 @@ sealed interface PointsCelebration {
     data class Unlocks(
         // Açılan eşyalar (yuvasıyla, eşiğe göre sıralı)
         val items: List<Pair<CustomizationSlot, Unlockable>>
+    ) : PointsCelebration
+
+    // Yeni unvan kazanıldı
+    data class NewTitle(
+        // Kazanılan unvan
+        val title: Title
     ) : PointsCelebration
 }

@@ -7,6 +7,8 @@ import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
 import androidx.compose.animation.scaleIn
 import androidx.compose.runtime.Composable
+import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
+import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
 import androidx.navigation.NavGraph.Companion.findStartDestination
 import androidx.navigation.NavHostController
@@ -25,6 +27,11 @@ import com.rabis.yakamoz.feature.container.ContainersScreen
 import com.rabis.yakamoz.feature.focus.FocusScreen
 import com.rabis.yakamoz.feature.profile.ProfileScreen
 import com.rabis.yakamoz.feature.room.RoomEditorScreen
+import com.rabis.yakamoz.feature.social.FriendProfileScreen
+import com.rabis.yakamoz.feature.social.AddFriendScreen
+import com.rabis.yakamoz.feature.social.FriendsViewModel
+import com.rabis.yakamoz.feature.profile.EditProfileScreen
+import com.rabis.yakamoz.feature.profile.TitlesScreen
 
 // Oturum açıldıktan sonraki dört sekmenin gezinme yapısı.
 // Başlangıç sekmesi Konteynerlar'dır. Geri tuşu diğer sekmelerden Konteynerlar'a döner,
@@ -37,6 +44,8 @@ fun MainNavHost(
     profile: UserProfile,
     // Avatarın hali: odak sayacı çalışıyorsa tüm odalarda çalışır veya dinlenir
     avatarMood: AvatarMood,
+    // Bekleyen gelen arkadaşlık isteği sayısı (Profil'deki Arkadaşlar bölümünün rozeti)
+    incomingRequests: Int,
     // Dışarıdan verilebilecek görünüm ayarları
     modifier: Modifier = Modifier
 ) {
@@ -128,15 +137,66 @@ fun MainNavHost(
             // Şimdilik boş durum ekranı
             CoachScreen()
         }
-        // Profil sekmesi
-        composable<ProfileRoute> {
-            // Profil ekranı, profil bilgisi parametreyle gelir
-            ProfileScreen(
-                // Kullanıcının profili
-                profile = profile,
-                // "Odamı düzenle" butonu: avatar bölümüyle aç
-                onEditRoom = { section -> navController.navigate(RoomEditorRoute(section = section.name)) }
-            )
+        // Profil sekmesi: kendi ekran yığını olan iç içe graf
+        navigation<ProfileGraph>(startDestination = ProfileRoute) {
+            // Sekmenin ilk ekranı: Profilim, Arkadaşlar, Ayarlar bölümleri
+            composable<ProfileRoute> { entry ->
+                // Arkadaşlar ViewModel'i grafa bağlı: Arkadaş Ekle ekranıyla aynı örnek paylaşılır
+                val graphEntry = remember(entry) { navController.getBackStackEntry(ProfileGraph) }
+                // Profil ekranı, profil bilgisi parametreyle gelir
+                ProfileScreen(
+                    // Kullanıcının profili
+                    profile = profile,
+                    // Arkadaşlar rozeti
+                    incomingRequests = incomingRequests,
+                    // Paylaşılan arkadaşlar ViewModel'i
+                    friendsViewModel = hiltViewModel<FriendsViewModel>(graphEntry),
+                    // "Odamı düzenle" butonu
+                    onEditRoom = { section -> navController.navigate(RoomEditorRoute(section = section.name)) },
+                    // "Profili düzenle"
+                    onEditProfile = { navController.navigate(EditProfileRoute) { launchSingleTop = true } },
+                    // Unvanlar
+                    onOpenTitles = { navController.navigate(TitlesRoute) { launchSingleTop = true } },
+                    // Arkadaşın profilini aç
+                    onOpenFriend = { uid -> navController.navigate(FriendProfileRoute(uid = uid)) { launchSingleTop = true } },
+                    // Arkadaş Ekle
+                    onOpenAddFriend = { navController.navigate(AddFriendRoute) { launchSingleTop = true } }
+                )
+            }
+            // Arkadaş Ekle ekranı
+            composable<AddFriendRoute> { entry ->
+                // Grafın kaydı (paylaşılan ViewModel için)
+                val graphEntry = remember(entry) { navController.getBackStackEntry(ProfileGraph) }
+                // Arkadaş ekleme
+                AddFriendScreen(
+                    // Kullanıcının profili (kod ve nick)
+                    myProfile = profile,
+                    // Geri
+                    onBack = { navController.popBackStack() },
+                    // Paylaşılan ViewModel
+                    viewModel = hiltViewModel<FriendsViewModel>(graphEntry)
+                )
+            }
+            // "Profili düzenle"
+            composable<EditProfileRoute> {
+                // Düzenleme ekranı
+                EditProfileScreen(profile = profile, onBack = { navController.popBackStack() })
+            }
+            // Unvanlar
+            composable<TitlesRoute> {
+                // Unvan listesi
+                TitlesScreen(profile = profile, onBack = { navController.popBackStack() })
+            }
+            // Arkadaşın profili (kimlik rotadan okunur)
+            composable<FriendProfileRoute> {
+                // Arkadaş profili
+                FriendProfileScreen(
+                    // Kullanıcının profili (dürtmede nick'i gönderilir)
+                    myProfile = profile,
+                    // Geri
+                    onBack = { navController.popBackStack() }
+                )
+            }
         }
         // "Odamı düzenle" ekranı (Konteynerlar ve Profil sekmelerinden açılır, açıkken alt çubuk gizlenir)
         composable<RoomEditorRoute> {

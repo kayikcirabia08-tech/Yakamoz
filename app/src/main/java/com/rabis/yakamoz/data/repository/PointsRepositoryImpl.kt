@@ -37,7 +37,7 @@ class PointsRepositoryImpl @Inject constructor(
             // Eski bir seans açık kalmış
             is OpenOutcome.Stale -> {
                 // Önce onu puansız kapat
-                withDayRetry { day -> dataSource.closeSession(uid, first.sessionId, SessionOutcome.ABANDONED, 0, 0L, day) }
+                withDayRetry { day, _ -> dataSource.closeSession(uid, first.sessionId, SessionOutcome.ABANDONED, 0, 0L, day) }
                 // Sonra tekrar dene; yine açılamazsa vazgeç
                 if (dataSource.tryOpenSession(uid, sessionId, plannedMinutes, taskId) == OpenOutcome.Opened) sessionId else null
             }
@@ -58,7 +58,7 @@ class PointsRepositoryImpl @Inject constructor(
         sinceOpenMillis: Long
     ): SessionCloseResult = safely(default = SessionCloseResult.Failed) {
         // Günü tahmin ederek kapat
-        when (val result = withDayRetry { day -> dataSource.closeSession(uid, sessionId, outcome, earnedPoints, sinceOpenMillis, day) }) {
+        when (val result = withDayRetry { day, clockTitles -> dataSource.closeSession(uid, sessionId, outcome, earnedPoints, sinceOpenMillis, day, clockTitles) }) {
             // Kapandı
             is CloseOutcome.Closed -> SessionCloseResult.Closed(points = result.points, cappedByDay = result.cappedByDay)
             // Zaten kapalıydı
@@ -71,25 +71,27 @@ class PointsRepositoryImpl @Inject constructor(
         // Hata olursa FAILED
         safely(default = TaskRewardResult.FAILED) {
             // Günü tahmin ederek dene
-            val rewarded = withDayRetry { day -> dataSource.completeTaskWithReward(uid, containerId, itemId, day) }
+            val rewarded = withDayRetry { day, clockTitles -> dataSource.completeTaskWithReward(uid, containerId, itemId, day, clockTitles) }
             // Sonuç
             if (rewarded) TaskRewardResult.REWARDED else TaskRewardResult.NOT_ELIGIBLE
         }
 
-    // İşlemi telefonun saatine göre bugünle dener; kural reddederse dün ve yarınla birer kez daha dener
-    private suspend fun <T> withDayRetry(block: suspend (day: Long) -> T): T {
+    // İşlemi telefonun saatine göre bugünle dener; kural reddederse dün ve yarınla birer kez daha dener.
+    // Hepsi reddedilirse telefon saatine bağlı unvanlar (Çınar, Yılbaşı Kuşu) olmadan bir tur daha dener,
+    // böylece saati yanlış bir telefonda bu unvanlar yüzünden puan kaybedilmez.
+    private suspend fun <T> withDayRetry(block: suspend (day: Long, clockTitles: Boolean) -> T): T {
         // Telefonun saatine göre bugün
         val today = PointLimits.dayIndex(System.currentTimeMillis())
         // Denenecek günler: önce bugün, sonra gece yarısına göre komşular
         val candidates = listOf(today, today - 1, today + 1)
         // Son hata
         var lastError: FirebaseFirestoreException? = null
-        // Her gün için
-        for (day in candidates) {
+        // Önce saate bağlı unvanlarla, sonra onlarsız
+        for (clockTitles in listOf(true, false)) for (day in candidates) {
             // Dene
             try {
                 // Başarılıysa sonucu döndür
-                return block(day)
+                return block(day, clockTitles)
             } catch (e: FirebaseFirestoreException) {
                 // Sadece kural reddi tekrar denenir, diğer hatalar (ör. internet yok) hemen yukarı gider
                 if (e.code != FirebaseFirestoreException.Code.PERMISSION_DENIED) throw e

@@ -36,6 +36,7 @@ import androidx.compose.ui.unit.dp
 import com.rabis.yakamoz.R
 import com.rabis.yakamoz.core.room.IsometricRoom
 import com.rabis.yakamoz.core.theme.YakamozTheme
+import com.rabis.yakamoz.core.ui.SpeechBubble
 import com.rabis.yakamoz.core.ui.pressScale
 import com.rabis.yakamoz.domain.model.AvatarMood
 import com.rabis.yakamoz.domain.model.Customization
@@ -148,6 +149,8 @@ fun PersonalSpaceCard(
                     desk = customization.desk,
                     // Oda
                     room = customization.room,
+                    // Vitrin (mantar panodaki çıkartmalar)
+                    showcase = customization.showcase,
                     // Boyut
                     modifier = Modifier.size(ROOM_SIZE),
                     // Odaya dokununca kartın işi
@@ -243,54 +246,6 @@ private fun NextTaskInfo(
                     modifier = Modifier.padding(horizontal = YakamozTheme.spacing.small, vertical = YakamozTheme.spacing.extraSmall)
                 )
             }
-        }
-    }
-}
-
-// Avatarın konuşma balonu: sola (avatara) bakan küçük bir kuyruk ve opak zeminli yazı
-@Composable
-private fun SpeechBubble(
-    // Balondaki yazı
-    text: String
-) {
-    // Balon zemini (opak; yazısıyla birlikte kontrol edilmiş çift)
-    val bubbleColor = MaterialTheme.colorScheme.surfaceContainerHighest
-    // Kuyruk ve balon yan yana
-    Row(verticalAlignment = Alignment.CenterVertically) {
-        // Avatara bakan üçgen kuyruk
-        Canvas(modifier = Modifier.size(width = TAIL_WIDTH, height = TAIL_HEIGHT)) {
-            // Üçgen yolu
-            val tail = Path().apply {
-                // Sol uç (avatara bakan)
-                moveTo(0f, size.height / 2f)
-                // Sağ üst
-                lineTo(size.width, 0f)
-                // Sağ alt
-                lineTo(size.width, size.height)
-                // Kapat
-                close()
-            }
-            // Kuyruğu balon renginde çiz
-            drawPath(tail, bubbleColor)
-        }
-        // Balonun kendisi
-        Surface(
-            // Opak zemin
-            color = bubbleColor,
-            // Yazı rengi
-            contentColor = MaterialTheme.colorScheme.onSurface,
-            // Yuvarlak köşeler
-            shape = MaterialTheme.shapes.large
-        ) {
-            // "Bugün ne yapıyoruz?"
-            Text(
-                // Metin
-                text = text,
-                // Gövde yazı stili
-                style = MaterialTheme.typography.bodyMedium,
-                // İç boşluk
-                modifier = Modifier.padding(YakamozTheme.spacing.small)
-            )
         }
     }
 }
@@ -395,11 +350,7 @@ private fun ProgressRing(
 // Odanın küçük halinin boyutu (kare)
 private val ROOM_SIZE = 168.dp
 
-// Konuşma balonu kuyruğunun genişliği
-private val TAIL_WIDTH = 8.dp
 
-// Konuşma balonu kuyruğunun yüksekliği
-private val TAIL_HEIGHT = 12.dp
 
 // Süzülme genliği
 private val FLOAT_AMPLITUDE = 3.dp

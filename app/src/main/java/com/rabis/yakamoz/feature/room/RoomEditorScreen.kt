@@ -232,6 +232,8 @@ private fun RoomEditorContent(
                 desk = draft.desk,
                 // Taslak oda
                 room = draft.room,
+                // Vitrin (mantar panodaki çıkartmalar)
+                showcase = draft.showcase,
                 // Tam genişlik, sabit yükseklik
                 modifier = Modifier
                     // Tam genişlik

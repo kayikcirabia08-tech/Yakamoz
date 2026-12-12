@@ -28,9 +28,32 @@ data object FocusRoute
 @Serializable
 data object CoachRoute
 
-// Profil sekmesinin rotası
+// Profil sekmesinin grafı: sekmenin kendi ekran yığını (profil, arkadaş ekleme, arkadaş profili, profili düzenle, unvanlar)
+@Serializable
+data object ProfileGraph
+
+// Profil sekmesinin ilk ekranı
 @Serializable
 data object ProfileRoute
+
+// Arkadaş Ekle ekranı (Profil sekmesinin Arkadaşlar bölümünden açılır)
+@Serializable
+data object AddFriendRoute
+
+// "Profili düzenle" ekranı
+@Serializable
+data object EditProfileRoute
+
+// Unvanlar ekranı (Profil'den ve unvan kutlamasından açılır)
+@Serializable
+data object TitlesRoute
+
+// Bir arkadaşın profili ve masası
+@Serializable
+data class FriendProfileRoute(
+    // Arkadaşın kimliği
+    val uid: String
+)
 
 // Bir konteynerin arşiv ekranı (7 günden eski tamamlanan görevler)
 @Serializable
@@ -104,7 +127,7 @@ enum class TopLevelTab(
     // Profil: kullanıcı bilgileri ve ayarlar
     PROFILE(
         // Rota
-        route = ProfileRoute,
+        route = ProfileGraph,
         // İlk ekran
         rootRoute = ProfileRoute,
         // "Profil"

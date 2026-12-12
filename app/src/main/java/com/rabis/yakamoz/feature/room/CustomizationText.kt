@@ -16,6 +16,7 @@ import com.rabis.yakamoz.domain.model.DeskMug
 import com.rabis.yakamoz.domain.model.DeskPlant
 import com.rabis.yakamoz.domain.model.RoomCornerPlant
 import com.rabis.yakamoz.domain.model.RoomLights
+import com.rabis.yakamoz.domain.model.RoomBoard
 import com.rabis.yakamoz.domain.model.RoomRug
 import com.rabis.yakamoz.domain.model.RoomShelf
 import com.rabis.yakamoz.domain.model.RoomWall
@@ -70,6 +71,8 @@ fun CustomizationSlot.titleRes(): Int = when (this) {
     CustomizationSlot.CORNER_PLANT -> R.string.room_slot_corner_plant
     // "Işıklar"
     CustomizationSlot.LIGHTS -> R.string.room_slot_lights
+    // "Pano"
+    CustomizationSlot.BOARD -> R.string.room_slot_board
 }
 
 // Seçeneğin adı. Boş seçenekler (yuvayı boş bırakanlar) "Yok" diye görünür.
@@ -191,6 +194,8 @@ private fun roomLabel(option: Enum<*>): Int = when (option) {
     RoomCornerPlant.PLANT -> R.string.room_corner_plant
     // "Yakamoz ışıkları"
     RoomLights.STRING -> R.string.room_lights_string
+    // "Mantar pano"
+    RoomBoard.CORK -> R.string.room_board_cork
     // Boş seçenekler
     else -> R.string.room_option_none
 }

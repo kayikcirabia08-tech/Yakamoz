@@ -54,6 +54,7 @@ import com.rabis.yakamoz.core.ui.celebration.CelebrationLayer
 import com.rabis.yakamoz.core.ui.celebration.rememberCelebrationState
 import com.rabis.yakamoz.domain.model.ContainerError
 import com.rabis.yakamoz.core.room.IsometricRoom
+import com.rabis.yakamoz.core.ui.SectionCard
 import com.rabis.yakamoz.domain.model.AvatarMood
 import com.rabis.yakamoz.domain.model.Customization
 import com.rabis.yakamoz.domain.model.CustomizationSection
@@ -437,6 +438,8 @@ private fun RoomArea(
                 desk = customization.desk,
                 // Oda
                 room = customization.room,
+                // Vitrin (mantar panodaki çıkartmalar)
+                showcase = customization.showcase,
                 // Uzun basınca düzenleyici
                 onEdit = onEditRoom,
                 // Avatarın hali (sayaç çalışıyorsa çalışır veya dinlenir)
@@ -682,71 +685,6 @@ private fun AddButton(
         )
         // Yazı
         Text(stringResource(textRes))
-    }
-}
-
-// Bölüm kartlarının ortak çerçevesi: başlık (isteğe bağlı alt başlık ve sağda buton) ve içerik.
-// İçerik değişince kartın boyu yumuşakça uzar veya kısalır.
-@Composable
-internal fun SectionCard(
-    // Başlık
-    title: String,
-    // Dışarıdan verilebilecek görünüm ayarları
-    modifier: Modifier = Modifier,
-    // Başlığın altındaki küçük yazı (yoksa null)
-    subtitle: String? = null,
-    // Başlığın sağındaki buton (yoksa null)
-    action: (@Composable () -> Unit)? = null,
-    // Kartın içeriği
-    content: @Composable ColumnScope.() -> Unit
-) {
-    // Tema boşluk değerlerine kısa erişim
-    val spacing = YakamozTheme.spacing
-    // Opak bento kart
-    Card(
-        // Tam genişlik
-        modifier = modifier.fillMaxWidth(),
-        // Büyük kart şekli
-        shape = MaterialTheme.shapes.large,
-        // Kartın zemini, temanın standart kart tonu
-        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceContainer)
-    ) {
-        // Kartın içeriği
-        Column(
-            // Kartın ayarları
-            modifier = Modifier
-                // Boy değişimi yumuşak olsun
-                .animateContentSize()
-                // İç boşluk
-                .padding(spacing.medium),
-            // Ögeler arasına küçük boşluk
-            verticalArrangement = Arrangement.spacedBy(spacing.small)
-        ) {
-            // Başlık satırı
-            Row(verticalAlignment = Alignment.CenterVertically) {
-                // Başlık ve alt başlık
-                Column(modifier = Modifier.weight(1f)) {
-                    // Başlık
-                    Text(text = title, style = MaterialTheme.typography.titleMedium)
-                    // Alt başlık
-                    if (subtitle != null) {
-                        // Küçük ikincil yazı
-                        Text(
-                            // Metin
-                            text = subtitle,
-                            // Küçük gövde stili
-                            style = MaterialTheme.typography.bodySmall,
-                            // İkincil yazı rengi (kart zemini üzerinde kontrast kontrol edildi)
-                            color = MaterialTheme.colorScheme.onSurfaceVariant
-                        )
-                    }
-                }
-                // Sağdaki buton
-                action?.invoke()
-            }
-            // İçerik
-            content()
-        }
     }
 }
 

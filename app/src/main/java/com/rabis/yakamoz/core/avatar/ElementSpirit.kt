@@ -4,6 +4,7 @@ import androidx.annotation.StringRes
 import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.ui.Modifier
@@ -21,6 +22,7 @@ import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
+import kotlinx.coroutines.delay
 import com.rabis.yakamoz.R
 import com.rabis.yakamoz.core.scene.rememberSharedSceneTime
 import com.rabis.yakamoz.core.theme.SpiritDeepTint
@@ -60,7 +62,9 @@ fun ElementSpirit(
     // Uzun basınca yapılacak iş (ör. "Odamı düzenle" ekranını aç). Null ise uzun basma tepkisi yok.
     onLongClick: (() -> Unit)? = null,
     // Uzun basma eyleminin ekran okuyucudaki adı
-    onLongClickLabel: String? = null
+    onLongClickLabel: String? = null,
+    // Selam verme: açılınca birkaç kez arka arkaya zıplar ve kalp çıkarır (ör. dürtme gösteriminde)
+    greet: Boolean = false
 ) {
     // Telefonda animasyonlar açık mı
     val animated = rememberAnimationsEnabled()
@@ -70,6 +74,18 @@ fun ElementSpirit(
     val tapState = rememberSpiritTapState()
     // Tepki animasyonlarını başlatmak için kapsam
     val scope = rememberCoroutineScope()
+    // Selam veriyorsa birkaç kez zıpla (sonra durur; pil için sonsuz döngü yok)
+    LaunchedEffect(greet, animated) {
+        // Selam yoksa bir şey yapma
+        if (!greet) return@LaunchedEffect
+        // Birkaç kez
+        repeat(GREET_HOPS) {
+            // Zıpla ve kalp çıkar
+            tapState.play(this, animated)
+            // Sonraki zıplamaya kadar bekle
+            delay(GREET_INTERVAL_MILLIS)
+        }
+    }
     // Dokununca hafif titreşim
     val haptic = LocalHapticFeedback.current
     // Elementin renkleri, seçilen tona göre kaydırılmış
@@ -465,3 +481,9 @@ private const val PASTEL_MIX = 0.45f
 
 // Derin tonun koyulaşma oranı
 private const val DEEP_MIX = 0.22f
+
+// Selam verirken kaç kez zıplar
+private const val GREET_HOPS = 3
+
+// Selam zıplamaları arasındaki süre (milisaniye)
+private const val GREET_INTERVAL_MILLIS = 1_100L

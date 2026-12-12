@@ -35,6 +35,8 @@ import com.rabis.yakamoz.domain.model.DeskSetup
 import com.rabis.yakamoz.domain.model.Element
 import com.rabis.yakamoz.domain.model.RoomSetup
 import kotlin.math.roundToInt
+import com.rabis.yakamoz.domain.model.Title
+import com.rabis.yakamoz.domain.model.RoomBoard
 
 // Kullanıcının izometrik odası: iki duvar ve zemin, sağ duvarda pencere, kullanıcının masa istasyonu
 // (masa, sandalye, masa eşyaları ve avatar) ve kullanıcının seçtiği oda eşyaları. Hepsi kodla çizilir, resim dosyası yoktur.
@@ -66,7 +68,9 @@ fun IsometricRoom(
     // Odaya (avatar dışında) dokununca yapılacak iş. Null ise dokunma odayı içeren karta geçer.
     onClick: (() -> Unit)? = null,
     // Uzun basınca "Odamı düzenle" ekranını açar; hangi bölümle açılacağını basılan yer belirler. Null ise uzun basma yok.
-    onEdit: ((CustomizationSection) -> Unit)? = null
+    onEdit: ((CustomizationSection) -> Unit)? = null,
+    // Vitrindeki unvanlar: odada mantar pano varsa panoya iğnelenmiş çıkartmalar olarak görünür
+    showcase: List<Title> = emptyList()
 ) {
     // Temadan türetilen oda renkleri, seçilen duvar rengiyle
     val basePalette = rememberRoomPalette()
@@ -189,6 +193,8 @@ fun IsometricRoom(
                     val decor = buildRoomDecor(projection, palette, room)
                     // Masa istasyonu (lamba yanıyorsa ampul ışık renginde)
                     val station = buildDeskStation(projection, palette, desk, DeskAnchor.Personal, lampOn)
+                    // Panodaki çıkartmalar (pano yoksa boş)
+                    val pinned = if (room.board == RoomBoard.CORK) buildPinnedStickers(projection, showcase) else emptyList()
                     // Işık zincirinin teli
                     val wireStroke = Stroke(width = projection.unit * WIRE_STROKE_UNITS)
                     // Karartma miktarı: gündüz yok, akşam az, gece belirgin
@@ -206,6 +212,8 @@ fun IsometricRoom(
                         frame.forEach { drawPath(it.path, it.color) }
                         // Oda eşyaları
                         decor.items.forEach { drawPath(it.path, it.color) }
+                        // Panoya iğnelenmiş çıkartmalar
+                        drawPinnedStickers(pinned, palette.accent)
                         // Işık zincirinin teli
                         decor.wire?.let { drawPath(it, palette.ink, style = wireStroke) }
                         // Masa istasyonu

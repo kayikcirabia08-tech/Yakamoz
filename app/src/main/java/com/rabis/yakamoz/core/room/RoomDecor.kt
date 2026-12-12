@@ -3,6 +3,7 @@ package com.rabis.yakamoz.core.room
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Path
 import com.rabis.yakamoz.core.avatar.addLeaf
+import com.rabis.yakamoz.domain.model.RoomBoard
 import com.rabis.yakamoz.domain.model.RoomCornerPlant
 import com.rabis.yakamoz.domain.model.RoomLights
 import com.rabis.yakamoz.domain.model.RoomRug
@@ -12,7 +13,7 @@ import com.rabis.yakamoz.domain.model.RoomWallArt
 import kotlin.math.PI
 import kotlin.math.sin
 
-// Oda eşyaları: halı, duvar süsü, raf, köşe bitkisi ve ışık zinciri. Sadece kişisel odada çizilir;
+// Oda eşyaları: halı, duvar süsü, mantar pano, raf, köşe bitkisi ve ışık zinciri. Sadece kişisel odada çizilir;
 // ortak odaların duvarları konteynerin kendisine aittir. Duvar rengi palete ayrıca uygulanır (RoomPalette.withWall).
 internal class RoomDecorLayer(
     // Zemindeki halı (gün ışığından önce çizilir)
@@ -49,6 +50,8 @@ internal fun buildRoomDecor(p: IsoProjection, c: RoomPalette, room: RoomSetup): 
         // Poster
         RoomWallArt.POSTER -> addPoster(items, p, c)
     }
+    // Mantar pano (sağ duvarda, pencerenin yanında)
+    if (room.board == RoomBoard.CORK) addCorkBoard(items, p, c)
     // Raf
     when (room.shelf) {
         // Raf yok

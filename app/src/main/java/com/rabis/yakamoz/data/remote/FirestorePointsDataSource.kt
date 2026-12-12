@@ -10,6 +10,12 @@ import com.rabis.yakamoz.domain.model.SessionOutcome
 import com.rabis.yakamoz.domain.usecase.SessionPointsRules
 import com.rabis.yakamoz.domain.usecase.StreakRules
 import kotlinx.coroutines.tasks.await
+import com.rabis.yakamoz.data.mapper.readTitleCounters
+import com.rabis.yakamoz.data.mapper.readTitles
+import com.rabis.yakamoz.domain.model.Title
+import com.rabis.yakamoz.domain.model.TitleCounters
+import com.rabis.yakamoz.domain.usecase.FocusCloseFacts
+import com.rabis.yakamoz.domain.usecase.TitleRules
 import javax.inject.Inject
 import javax.inject.Singleton
 
@@ -60,8 +66,20 @@ class FirestorePointsDataSource @Inject constructor(
                     FIELD_TASK_ID to taskId
                 )
             )
-            // Profil bu seansı göstersin
-            transaction.update(userReference, FIELD_OPEN_SESSION, sessionId)
+            // Profil bu seansı göstersin; arkadaşlar "çalışıyor" bilgisini başlangıç ve süreden hesaplar
+            transaction.update(
+                // Profil adresi
+                userReference,
+                // Alanlar
+                mapOf(
+                    // Açık seans
+                    FIELD_OPEN_SESSION to sessionId,
+                    // Seansın başlangıcı sunucu saatiyle (kural request.time ile aynı olmasını ister)
+                    FirestoreProfileDataSource.FIELD_FOCUS_STARTED_AT to FieldValue.serverTimestamp(),
+                    // Planlanan süre (kural seansın süresiyle aynı olmasını ister)
+                    FirestoreProfileDataSource.FIELD_FOCUS_PLANNED_MINUTES to plannedMinutes.toLong()
+                )
+            )
             // Açıldı
             OpenOutcome.Opened
         }.await()
@@ -80,7 +98,9 @@ class FirestorePointsDataSource @Inject constructor(
         // Seans açıldığından beri geçen süre
         sinceOpenMillis: Long,
         // Gün numarası
-        day: Long
+        day: Long,
+        // Telefon saatine bağlı unvanlar (Çınar, Yılbaşı Kuşu) eklensin mi; kural reddederse bunlar olmadan tekrar denenir
+        clockTitles: Boolean = true
     ): CloseOutcome {
         // Profilin adresi
         val userReference = user(uid)
@@ -92,6 +112,16 @@ class FirestorePointsDataSource @Inject constructor(
             val profile = transaction.get(userReference)
             // Bu seans artık açık değilse (zaten kapatıldıysa) bir şey yazma
             if (profile.getString(FIELD_OPEN_SESSION) != sessionId) return@runTransaction CloseOutcome.NotOpen
+            // Seansın başlangıcı ve süresi: profilde varsa oradan (okuma yok), yoksa (eski sürümde açılmış seans) seanstan
+            val profileStart = profile.getTimestamp(FirestoreProfileDataSource.FIELD_FOCUS_STARTED_AT)
+            // Profildeki planlanan süre
+            val profilePlanned = (profile.get(FirestoreProfileDataSource.FIELD_FOCUS_PLANNED_MINUTES) as? Number)?.toInt()
+            // Profilde yoksa seansı oku (transaction'da okumalar yazmalardan önce yapılmalı)
+            val session = if (profileStart == null || profilePlanned == null) transaction.get(sessionReference) else null
+            // Başlangıç (sunucu saati)
+            val startedAtMillis = (profileStart ?: session?.getTimestamp(FIELD_STARTED_AT))?.toDate()?.time ?: 0L
+            // Planlanan süre
+            val plannedMinutes = profilePlanned ?: (session?.get(FIELD_PLANNED_MINUTES) as? Number)?.toInt() ?: 0
             // Bugünün sayaçları
             val counters = profile.dayCounters().on(day)
             // Tavandan önceki üst sınır (hak edilen ve geçen süre)
@@ -123,17 +153,61 @@ class FirestorePointsDataSource @Inject constructor(
                 // Günün odak puanı
                 FIELD_DAY_FOCUS_POINTS to (counters.focusPoints + points).toLong(),
                 // Günün görev puanı (değişmez, yeni günse 0)
-                FIELD_DAY_TASK_POINTS to counters.taskPoints.toLong()
+                FIELD_DAY_TASK_POINTS to counters.taskPoints.toLong(),
+                // Seans bitti: "çalışıyor" bilgisi silinir
+                FirestoreProfileDataSource.FIELD_FOCUS_STARTED_AT to FieldValue.delete(),
+                // Planlanan süre de silinir
+                FirestoreProfileDataSource.FIELD_FOCUS_PLANNED_MINUTES to FieldValue.delete()
             )
+            // Seans kapanmadan önceki seri
+            val streakBefore = profile.readStreak()
             // Seans puan kazandırdıysa bugün seride sayılır (puansız seans seriye dokunmaz, kural da buna izin vermez)
+            val streakAfter = if (points > 0) StreakRules.afterScoringFocus(current = streakBefore, today = day) else streakBefore
+            // Puanlı seans
             if (points > 0) {
-                // Serinin yeni hali (aynı gün değişmez, dün sayıldıysa uzar, değilse 1'den başlar)
-                val streak = StreakRules.afterScoringFocus(current = profile.readStreak(), today = day)
                 // Serinin uzunluğu
-                profileUpdate[FirestoreProfileDataSource.FIELD_STREAK_DAYS] = streak.days.toLong()
+                profileUpdate[FirestoreProfileDataSource.FIELD_STREAK_DAYS] = streakAfter.days.toLong()
                 // Serinin son sayılan günü (bugün)
                 profileUpdate[FirestoreProfileDataSource.FIELD_STREAK_LAST_DAY] = day
             }
+            // Unvan sayaçlarının yeni hali (puansız seans dokunmaz)
+            val titleCounters = TitleRules.afterFocusClose(
+                // Önceki sayaçlar
+                before = profile.readTitleCounters(),
+                // Seansın bilgileri
+                facts = FocusCloseFacts(
+                    // Puan
+                    gain = points,
+                    // Sonuç
+                    outcome = outcome,
+                    // Süre
+                    plannedMinutes = plannedMinutes,
+                    // Başlangıç
+                    startedAtMillis = startedAtMillis,
+                    // Önceki seri
+                    previousStreak = streakBefore,
+                    // Yeni seri
+                    newStreakDays = streakAfter.days,
+                    // Bugün
+                    today = day
+                )
+            )
+            // Puanlı seansta sayaçları yaz
+            if (points > 0) profileUpdate.putAll(titleCounters.counters.toFields(chainEndedNow = titleCounters.chainAdvanced))
+            // Toplam puan
+            val totalBefore = profile.number(FIELD_TOTAL_POINTS, 0L)
+            // Şu an (telefon saati)
+            val now = System.currentTimeMillis()
+            // Yeni kazanılan unvanlar: sayaçlara bağlı olanlar ve bu seansın olayları
+            val newTitles = TitleRules.counterTitles(titleCounters.counters, streakAfter.days, profile.createdAtMillis(), now) +
+                // Ayı ve Yılbaşı Kuşu
+                TitleRules.focusEventTitles(points, streakBefore.lastDay, day, now) +
+                // Pi
+                TitleRules.pointsEventTitles(totalBefore, totalBefore + points) +
+                // Başlangıç unvanları (seri, toplam puan ve sayaçlar seans sonrası haliyle)
+                TitleRules.starterTitles(titleCounters.counters, streakAfter, totalBefore + points)
+            // Unvanları yaz (yeni bir şey yoksa alan değişmez)
+            profile.titleUpdate(newTitles, clockTitles)?.let { profileUpdate[FirestoreProfileDataSource.FIELD_TITLES] = it }
             // Profili güncelle
             transaction.update(userReference, profileUpdate)
             // Kapandı
@@ -142,7 +216,8 @@ class FirestorePointsDataSource @Inject constructor(
     }
 
     // Görevi tamamlar ve ilk kez tamamlanıyorsa 5 puan verir. Şartlar tutmazsa hiçbir şey yazmaz.
-    suspend fun completeTaskWithReward(uid: String, containerId: String, itemId: String, day: Long): Boolean {
+    // clockTitles: telefon saatine bağlı unvanlar eklensin mi (kural reddederse bunlar olmadan tekrar denenir)
+    suspend fun completeTaskWithReward(uid: String, containerId: String, itemId: String, day: Long, clockTitles: Boolean = true): Boolean {
         // Profilin adresi
         val userReference = user(uid)
         // Görevin adresi
@@ -187,12 +262,29 @@ class FirestorePointsDataSource @Inject constructor(
                     FIELD_POINTS_AWARDED to true
                 )
             )
+            // Aktif gün sayacı
+            val titleCounters = TitleRules.afterGain(profile.readTitleCounters(), PointLimits.TASK_REWARD, day)
+            // Toplam puan
+            val totalBefore = profile.number(FIELD_TOTAL_POINTS, 0L)
+            // Yeni kazanılan unvanlar (Pi ve sayaçlara bağlı olanlar)
+            val newTitles = TitleRules.pointsEventTitles(totalBefore, totalBefore + PointLimits.TASK_REWARD) +
+                // Sayaçlar
+                TitleRules.counterTitles(titleCounters, profile.readStreak().days, profile.createdAtMillis(), System.currentTimeMillis()) +
+                // Başlangıç unvanları (bu işlemle puanlı görev kaydı da oluşuyor)
+                TitleRules.starterTitles(titleCounters.copy(hasTaskReward = true), profile.readStreak(), totalBefore + PointLimits.TASK_REWARD)
             // Profile 5 puan ekle
             transaction.update(
                 // Profil adresi
                 userReference,
                 // Alanlar
-                mapOf(
+                listOfNotNull(
+                    // Aktif günler
+                    FirestoreProfileDataSource.FIELD_ACTIVE_DAYS to titleCounters.activeDays.toLong(),
+                    // Son aktif gün
+                    FirestoreProfileDataSource.FIELD_ACTIVE_LAST_DAY to titleCounters.activeLastDay,
+                    // Yeni unvanlar varsa
+                    profile.titleUpdate(newTitles, clockTitles)?.let { FirestoreProfileDataSource.FIELD_TITLES to it }
+                ).toMap() + mapOf(
                     // Toplam puan
                     FIELD_TOTAL_POINTS to profile.number(FIELD_TOTAL_POINTS, 0L) + PointLimits.TASK_REWARD,
                     // Gün
@@ -209,6 +301,43 @@ class FirestorePointsDataSource @Inject constructor(
             true
         }.await()
     }
+
+    // Unvan sayaçlarını Firestore alanlarına çevirir. chainEndedNow: zincir uzadıysa bitiş sunucu saatiyle yazılır.
+    private fun TitleCounters.toFields(chainEndedNow: Boolean): Map<String, Any?> = buildMap {
+        // En uzun seri
+        put(FirestoreProfileDataSource.FIELD_BEST_STREAK, bestStreak.toLong())
+        // Anka işareti
+        put(FirestoreProfileDataSource.FIELD_STREAK_COMEBACK, streakComeback)
+        // Gece dakikaları
+        put(FirestoreProfileDataSource.FIELD_NIGHT_MINUTES, nightMinutes)
+        // Sabah dakikaları
+        put(FirestoreProfileDataSource.FIELD_DAWN_MINUTES, dawnMinutes)
+        // Odak zinciri
+        put(FirestoreProfileDataSource.FIELD_FOCUS_CHAIN, focusChain.toLong())
+        // Zincir uzadıysa bitişi sunucu saatiyle
+        if (chainEndedNow) put(FirestoreProfileDataSource.FIELD_FOCUS_CHAIN_ENDED_AT, FieldValue.serverTimestamp())
+        // Uzun odaklar
+        put(FirestoreProfileDataSource.FIELD_LONG_SESSIONS, longSessions.toLong())
+        // Aktif günler
+        put(FirestoreProfileDataSource.FIELD_ACTIVE_DAYS, activeDays.toLong())
+        // Son aktif gün
+        put(FirestoreProfileDataSource.FIELD_ACTIVE_LAST_DAY, activeLastDay)
+    }
+
+    // Yeni unvanlar eklenmiş unvan listesi; yeni bir şey yoksa null (alan yazılmaz)
+    private fun DocumentSnapshot.titleUpdate(newTitles: Set<Title>, clockTitles: Boolean): List<String>? {
+        // Kazanılmış unvanlar
+        val earned = readTitles().earned
+        // Saate bağlı unvanlar istenmiyorsa çıkar, zaten kazanılanları çıkar
+        val added = (if (clockTitles) newTitles else newTitles - TitleRules.CLOCK_SENSITIVE) - earned.toSet()
+        // Yeni yoksa yazma
+        if (added.isEmpty()) return null
+        // Birleştirilmiş liste, adlarıyla
+        return TitleRules.merge(earned, added).map { it.name }
+    }
+
+    // Profilin oluşturulma anı (milisaniye, yoksa null)
+    private fun DocumentSnapshot.createdAtMillis(): Long? = getTimestamp(FirestoreProfileDataSource.FIELD_CREATED_AT)?.toDate()?.time
 
     // Profildeki günlük sayaçlar (alan yoksa veya bozuksa sıfır)
     private fun DocumentSnapshot.dayCounters(): DayCounters = DayCounters(

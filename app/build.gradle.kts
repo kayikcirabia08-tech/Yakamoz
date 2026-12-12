@@ -54,6 +54,8 @@ dependencies {
     implementation(libs.androidx.core.ktx)
     // Açılış ekranı (Android 8 ve üstünde aynı görünüm)
     implementation(libs.androidx.core.splashscreen)
+    // WorkManager (uygulama kapalıyken dürtme kontrolü)
+    implementation(libs.androidx.work.runtime.ktx)
     implementation(libs.androidx.lifecycle.runtime.ktx)
     // Compose ekranlarında ViewModel kullanımı
     implementation(libs.androidx.lifecycle.viewmodel.compose)

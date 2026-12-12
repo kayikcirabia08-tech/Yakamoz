@@ -58,6 +58,14 @@ enum class RoomLights(override val cost: Long, override val isEmpty: Boolean = f
     STRING(6_000L)
 }
 
+// Mantar pano yuvası: vitrindeki unvan çıkartmaları panoya iğneyle tutturulmuş görünür
+enum class RoomBoard(override val cost: Long, override val isEmpty: Boolean = false) : Unlockable {
+    // Pano yok
+    NONE(0L, isEmpty = true),
+    // Mantar pano
+    CORK(350L)
+}
+
 // Kullanıcının odası: duvar rengi ve odadaki eşyalar. Sadece kişisel odada görünür;
 // ortak odaların duvarları konteynerin kendisine aittir.
 // Firestore'da users/{uid}.room haritasında sadece seçenek adlarıyla tutulur.
@@ -73,7 +81,9 @@ data class RoomSetup(
     // Köşe bitkisi
     val cornerPlant: RoomCornerPlant,
     // Işıklar
-    val lights: RoomLights
+    val lights: RoomLights,
+    // Mantar pano
+    val board: RoomBoard
 ) {
     // Sınıfa ait yardımcılar
     companion object {
@@ -92,7 +102,9 @@ data class RoomSetup(
             // Kayıtlı köşe bitkisi
             cornerPlant: RoomCornerPlant? = null,
             // Kayıtlı ışıklar
-            lights: RoomLights? = null
+            lights: RoomLights? = null,
+            // Kayıtlı pano
+            board: RoomBoard? = null
         ): RoomSetup = RoomSetup(
             // Duvar rengi (boş seçeneği yok, kendiliğinden tema rengi gelir)
             wall = resolveChoice(wall, RoomWall.entries, points),
@@ -105,7 +117,9 @@ data class RoomSetup(
             // Köşe bitkisi
             cornerPlant = resolveChoice(cornerPlant, RoomCornerPlant.entries, points),
             // Işıklar
-            lights = resolveChoice(lights, RoomLights.entries, points)
+            lights = resolveChoice(lights, RoomLights.entries, points),
+            // Mantar pano
+            board = resolveChoice(board, RoomBoard.entries, points)
         )
     }
 }

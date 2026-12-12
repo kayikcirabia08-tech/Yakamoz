@@ -48,7 +48,7 @@ class RoomEditorViewModel @Inject constructor(
         // Zaten başladıysa bir şey yapma
         if (_uiState.value.draft != null) return
         // Profilin seçimleri (kilitli kayıtlar zaten çözülmüş halde gelir)
-        val current = Customization(avatar = profile.avatar, desk = profile.desk, room = profile.room)
+        val current = profile.customization
         // Taslağı ve ilk hali ayarla
         _uiState.update { it.copy(initial = current, draft = current) }
     }

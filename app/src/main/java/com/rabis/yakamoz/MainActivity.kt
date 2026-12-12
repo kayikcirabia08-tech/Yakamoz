@@ -16,6 +16,7 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.core.splashscreen.SplashScreen.Companion.installSplashScreen
@@ -24,6 +25,8 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.lifecycleScope
 import androidx.lifecycle.repeatOnLifecycle
 import com.rabis.yakamoz.core.navigation.AuthNavHost
+import com.rabis.yakamoz.core.social.NudgeIntent
+import com.rabis.yakamoz.domain.model.Nudge
 import com.rabis.yakamoz.core.theme.YakamozTheme
 import com.rabis.yakamoz.core.theme.isDark
 import com.rabis.yakamoz.core.theme.rememberSplashTheme
@@ -42,6 +45,9 @@ class MainActivity : ComponentActivity() {
 
     // Odak bildirimine dokunuldukça artan sayaç; ana ekran her artışta Odak sekmesini açar
     private var openFocusRequest by mutableIntStateOf(0)
+
+    // Dürtme veya teşekkür bildirimine dokunulunca gösterilecek not (ana ekran alınca null yapılır)
+    private var notificationNudge by mutableStateOf<Nudge?>(null)
 
     // Aktivite oluşturulduğunda çalışır
     override fun onCreate(savedInstanceState: Bundle?) {
@@ -66,6 +72,8 @@ class MainActivity : ComponentActivity() {
         enableEdgeToEdge()
         // Uygulama odak bildirimiyle açıldıysa Odak sekmesini aç (döndürmede tekrar açılmasın diye sadece ilk açılışta)
         if (savedInstanceState == null) handleOpenFocus(intent)
+        // Dürtme bildiriminden açıldıysa notu sakla (ekran döndürülünce tekrar gösterilmesin)
+        if (savedInstanceState == null) notificationNudge = NudgeIntent.take(intent)
         // Aktivitenin yaşam döngüsüne bağlı coroutine başlat
         lifecycleScope.launch {
             // Uygulama her öne geldiğinde (STARTED) içindeki işi çalıştır
@@ -118,7 +126,16 @@ class MainActivity : ComponentActivity() {
                             onSignOutClick = viewModel::onSignOutClick
                         )
                         // Profil hazır: alt navigasyonlu ana iskelet
-                        is SessionState.Ready -> MainScreen(profile = state.profile, openFocusRequest = openFocusRequest)
+                        is SessionState.Ready -> MainScreen(
+                            // Profil
+                            profile = state.profile,
+                            // Odak bildirimi
+                            openFocusRequest = openFocusRequest,
+                            // Dürtme bildirimi
+                            notificationNudge = notificationNudge,
+                            // Not alındı
+                            onNotificationNudgeHandled = { notificationNudge = null }
+                        )
                     }
                 }
             }
@@ -133,6 +150,8 @@ class MainActivity : ComponentActivity() {
         setIntent(intent)
         // Odak sekmesini aç
         handleOpenFocus(intent)
+        // Dürtme bildirimiyse notu göster
+        NudgeIntent.take(intent)?.let { notificationNudge = it }
     }
 
     // Niyette "Odak sekmesini aç" işareti varsa sayacı artırır

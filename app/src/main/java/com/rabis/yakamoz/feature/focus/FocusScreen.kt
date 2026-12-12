@@ -351,6 +351,8 @@ private fun FocusContent(
                 desk = profile.desk,
                 // Oda
                 room = profile.room,
+                // Vitrin (mantar panodaki çıkartmalar)
+                showcase = profile.titles.showcase,
                 // Sayaca göre avatarın hali
                 mood = timer.avatarMood,
                 // Uzun basınca düzenleyici

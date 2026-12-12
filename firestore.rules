@@ -94,7 +94,7 @@ service cloud.firestore {
       // Harita olmalı
       return room is map
         // Fazla yuva yok
-        && room.keys().hasOnly(['wall', 'rug', 'wallArt', 'shelf', 'cornerPlant', 'lights'])
+        && room.keys().hasOnly(['wall', 'rug', 'wallArt', 'shelf', 'cornerPlant', 'lights', 'board'])
         // Eksik yuva yok
         && room.keys().hasAll(['wall', 'rug', 'wallArt', 'shelf', 'cornerPlant', 'lights'])
         // Duvar rengi
@@ -108,7 +108,147 @@ service cloud.firestore {
         // Köşe bitkisi
         && isUnlocked({'NONE': 0, 'PLANT': 3500}, room.cornerPlant, points)
         // Işıklar
-        && isUnlocked({'NONE': 0, 'STRING': 6000}, room.lights, points);
+        && isUnlocked({'NONE': 0, 'STRING': 6000}, room.lights, points)
+        // Mantar pano (eski sürümlerin yazdığı odalarda alan yok, o zaman NONE sayılır)
+        && isUnlocked({'NONE': 0, 'CORK': 350}, room.get('board', 'NONE'), points);
+    }
+
+    // ---------- Kendini tanıtma ve unvanlar ----------
+
+    // Hakkımda yazısı: en fazla 150 karakter, link yok (http, www. ve yaygın alan adı uzantıları).
+    // Kalıp domain/model/ProfileAbout.kt içindeki AboutRules ile aynıdır. (?s) satır sonlarını da tarar.
+    function isValidAbout(about) {
+      // Metin ve kısa
+      return about is string && about.size() <= 150
+        // Link yok
+        && !about.lower().matches('(?s).*(https?:|www[.]|[a-z0-9-]+[.](com|net|org|io|me|tr|co|app|xyz|gg|ly|info|biz|link|site)([^a-z0-9]|$)).*');
+    }
+
+    // Çalışma etiketleri: listeden, tekrarsız (domain/model/ProfileAbout.kt içindeki StudyTag ile aynı)
+    function isValidStudyTags(tags) {
+      // Liste, en fazla 9, tekrarsız ve hepsi tanımlı
+      return tags is list && tags.size() <= 9 && tags.toSet().size() == tags.size()
+        && ['YKS', 'LGS', 'KPSS', 'ALES', 'YDS', 'UNIVERSITY', 'HIGH_SCHOOL', 'LANGUAGE', 'SELF_DEVELOPMENT'].hasAll(tags);
+    }
+
+    // Çalışma zamanı: dört değerden biri veya boş
+    function isValidStudyTime(time) {
+      // Boş veya listeden
+      return time == null || time in ['MORNING', 'AFTERNOON', 'EVENING', 'NIGHT'];
+    }
+
+    // Bütün unvanlar (domain/model/Title.kt ile aynı)
+    function titleIds() {
+      // Liste
+      return ['FIRST_SPARK', 'FIRST_STEP', 'COMPANION', 'WARM_UP', 'STEADY',
+              'ANT', 'TORTOISE', 'PHOENIX', 'OWL', 'DAWN_BIRD', 'DIVER', 'FIREFLY', 'SPIDER', 'PLANE_TREE',
+              'BEAR', 'PI', 'NEW_YEAR_BIRD', 'PATIENCE_STONE'];
+    }
+
+    // Unvan listesi geçerli mi: sadece büyür, tekrarsız, tanımlı unvanlar ve eklenen her unvanın şartı bu yazmada tutuyor.
+    // focusGain: bu yazma puanlı bir seans kapanışıysa seansın puanı, değilse 0 (Ayı ve Yılbaşı Kuşu sadece o işlemde kazanılır).
+    // Şartlar domain/usecase/TitleRules.kt ile birebir aynıdır.
+    function validTitles(before, after, focusGain) {
+      // Önceki unvanlar
+      let old = before.get('titles', []);
+      // Yeni unvanlar
+      let now = after.get('titles', []);
+      // Eklenenler
+      let added = now.toSet().difference(old.toSet());
+      // Türkiye saatiyle şu an
+      let tr = request.time + duration.value(3, 'h');
+      // Liste, tekrarsız, eskileri içeriyor, hepsi tanımlı
+      return now is list && now.toSet().size() == now.size() && now.hasAll(old) && titleIds().hasAll(now)
+        // İlk Kıvılcım: seri alanı var (sadece puanlı odak yazar)
+        && (!('FIRST_SPARK' in added) || after.get('streakLastDay', null) != null)
+        // İlk Adım: puan veren görev kaydı var (sadece görev puanı yazar)
+        && (!('FIRST_STEP' in added) || after.get('lastTaskReward', null) != null)
+        // Yol Arkadaşı: en az bir arkadaş
+        && (!('COMPANION' in added) || after.get('friendCount', 0) >= 1)
+        // Isınma Turu: toplam en az 100 puan
+        && (!('WARM_UP' in added) || after.get('totalPoints', 0) >= 100)
+        // Kararlı: en uzun seri veya şu anki seri en az 3 gün
+        && (!('STEADY' in added) || after.get('bestStreak', 0) >= 3 || after.get('streakDays', 0) >= 3)
+        // Karınca: en uzun seri en az 30
+        && (!('ANT' in added) || after.get('bestStreak', 0) >= 30)
+        // Kaplumbağa: en uzun seri en az 100
+        && (!('TORTOISE' in added) || after.get('bestStreak', 0) >= 100)
+        // Anka Kuşu: bozulan seriden sonra yeniden en az 30 gün
+        && (!('PHOENIX' in added) || (after.get('streakComeback', false) == true && after.get('streakDays', 0) >= 30))
+        // Baykuş: gece 20 saat
+        && (!('OWL' in added) || after.get('nightMinutes', 0) >= 1200)
+        // Tan Kuşu: sabah erken 20 saat
+        && (!('DAWN_BIRD' in added) || after.get('dawnMinutes', 0) >= 1200)
+        // Dalgıç: arka arkaya 4 odak
+        && (!('DIVER' in added) || after.get('focusChain', 0) >= 4)
+        // Ateşböceği: ortak odalarla gelecek, şimdilik kazanılamaz
+        && !('FIREFLY' in added)
+        // Örümcek: 10 farklı arkadaş
+        && (!('SPIDER' in added) || after.get('friendCount', 0) >= 10)
+        // Çınar: hesap en az 1 yıllık ve en az 100 farklı günde puan
+        && (!('PLANE_TREE' in added) || (request.time >= after.createdAt + duration.value(365, 'd') && after.get('activeDays', 0) >= 100))
+        // Ayı: puanlı odak, son odak puanından bu yana en az 30 gün (seri alanı yoksa kazanılamaz)
+        && (!('BEAR' in added) || (focusGain > 0 && before.get('streakLastDay', today()) <= today() - 31))
+        // Pi: toplam puan bu yazmada tam 314'e ulaştı
+        && (!('PI' in added) || (before.get('totalPoints', 0) < 314 && after.get('totalPoints', 0) == 314))
+        // Yılbaşı Kuşu: 1 Ocak 00:00-02:00 arasında puanlı odak
+        && (!('NEW_YEAR_BIRD' in added) || (focusGain > 0 && tr.month() == 1 && tr.day() == 1 && tr.hours() < 2))
+        // Sabır Taşı: 10 tamamlanmış 60 dakikalık odak
+        && (!('PATIENCE_STONE' in added) || after.get('longSessions', 0) >= 10);
+    }
+
+    // Aktif unvan ve vitrin geçerli mi: sadece kazanılmış unvanlar, vitrinde en fazla 3 ve tekrarsız
+    function validTitleSelection(after) {
+      // Kazanılanlar
+      let titles = after.get('titles', []);
+      // Vitrin
+      let showcase = after.get('showcase', []);
+      // Aktif unvan boş veya kazanılmış
+      return (after.get('activeTitle', null) == null || after.activeTitle in titles)
+        // Vitrin listesi, en fazla 3, tekrarsız, hepsi kazanılmış
+        && showcase is list && showcase.size() <= 3 && showcase.toSet().size() == showcase.size() && titles.hasAll(showcase);
+    }
+
+    // Puan kazanılınca aktif gün sayacı: bugün ilk kez puan alındıysa bir artar, son gün bugün olur
+    function validActiveDays(before, after, gain) {
+      // Bugün ilk puan mı
+      let firstToday = gain > 0 && before.get('activeLastDay', -1) != today();
+      // Sayaç ve gün
+      return after.get('activeDays', 0) == before.get('activeDays', 0) + (firstToday ? 1 : 0)
+        && after.get('activeLastDay', -1) == (gain > 0 ? today() : before.get('activeLastDay', -1));
+    }
+
+    // Seans kapanışında unvan sayaçları doğru mu (domain/usecase/TitleRules.afterFocusClose ile aynı).
+    // session: kapanan seansın işlemden sonraki hali (başlangıç, süre, sonuç). Puansız seans hiçbir sayaca dokunamaz.
+    function validTitleCounters(before, after, gain, session) {
+      // Puanlı mı
+      let scored = gain > 0;
+      // Seansın başladığı saat (Türkiye)
+      let hour = (session.startedAt.hours() + 3) % 24;
+      // Seri sıfırdan mı başlıyor (son gün ne bugün ne dün)
+      let last = before.get('streakLastDay', -1);
+      // Sıfırlanma
+      let reset = last != today() && last != today() - 1;
+      // Zincire sayılan odak: puanlı, tamamlanmış ve en az 25 dakika
+      let chainable = scored && session.outcome == 'COMPLETED' && session.plannedMinutes >= 25;
+      // Önceki zincirin bitişi
+      let chainEnd = before.get('focusChainEndedAt', null);
+      // Önceki odaktan en fazla 40 dakika sonra başladıysa zincir sürer
+      let continues = chainEnd != null && session.startedAt <= chainEnd + duration.value(40, 'm');
+      // En uzun seri
+      let best = before.get('bestStreak', 0);
+      // Yeni seri
+      let days = after.get('streakDays', 0);
+      // Sayaçlar
+      return after.get('bestStreak', 0) == (scored && days > best ? days : best)
+        && after.get('streakComeback', false) == (before.get('streakComeback', false) || (scored && reset && before.get('streakDays', 0) >= 7))
+        && after.get('nightMinutes', 0) == before.get('nightMinutes', 0) + (scored && hour < 4 ? gain : 0)
+        && after.get('dawnMinutes', 0) == before.get('dawnMinutes', 0) + (scored && hour >= 5 && hour < 8 ? gain : 0)
+        && after.get('focusChain', 0) == (chainable ? (continues ? before.get('focusChain', 0) + 1 : 1) : before.get('focusChain', 0))
+        && after.get('focusChainEndedAt', null) == (chainable ? request.time : chainEnd)
+        && after.get('longSessions', 0) == before.get('longSessions', 0)
+             + (scored && session.outcome == 'COMPLETED' && session.plannedMinutes == 60 ? 1 : 0)
+        && validActiveDays(before, after, gain);
     }
 
     // Profil güncellemesi geçerli mi. Sadece nick, avatar, desk ve room değişebilir.
@@ -121,7 +261,7 @@ service cloud.firestore {
       // Kullanıcının mevcut toplam puanı (alan yoksa 0)
       let points = before.get('totalPoints', 0);
       // Değişen alanlar sadece bunlar olabilir (element, puanlar ve kod değiştirilemez)
-      return changed.hasOnly(['nick', 'avatar', 'desk', 'room'])
+      return changed.hasOnly(['nick', 'avatar', 'desk', 'room', 'about', 'studyTags', 'studyTime', 'activeTitle', 'showcase', 'titles'])
         // Takma ad değiştiyse yeni takma ad kurallara uygun olmalı
         && (!('nick' in changed) || isValidNick(after.nick))
         // Avatar eklendi veya değiştiyse geçerli ve açık seçeneklerden oluşmalı (silinirse reddedilir)
@@ -129,7 +269,17 @@ service cloud.firestore {
         // Masa eklendi veya değiştiyse her eşya açık olmalı
         && (!('desk' in changed) || isValidDesk(after.desk, points))
         // Oda eklendi veya değiştiyse her eşya açık olmalı
-        && (!('room' in changed) || isValidRoom(after.room, points));
+        && (!('room' in changed) || isValidRoom(after.room, points))
+        // Hakkımda yazısı
+        && (!('about' in changed) || isValidAbout(after.about))
+        // Etiketler
+        && (!('studyTags' in changed) || isValidStudyTags(after.studyTags))
+        // Çalışma zamanı
+        && (!('studyTime' in changed) || isValidStudyTime(after.get('studyTime', null)))
+        // Yeni unvan alınıyorsa şartı tutmalı (sayaçlar bu yolla değişemez)
+        && (!('titles' in changed) || validTitles(before, after, 0))
+        // Aktif unvan ve vitrin kazanılmışlardan
+        && (!changed.hasAny(['activeTitle', 'showcase']) || validTitleSelection(after));
     }
 
     // ---------- Puan sistemi ----------
@@ -216,13 +366,17 @@ service cloud.firestore {
           && after.get('streakDays', 0) == (last == today() ? days : (last == today() - 1 ? days + 1 : 1)));
     }
 
-    // Profil güncellemesi seans başlatma mı: sadece openSession değişir, önceden boştur
-    // ve aynı işlemde o kimlikle, bu istekle oluşturulmuş bir seans vardır.
+    // Profil güncellemesi seans başlatma mı: openSession ve arkadaşların gördüğü "çalışıyor" alanları değişir,
+    // önceden açık seans yoktur ve aynı işlemde o kimlikle, bu istekle oluşturulmuş bir seans vardır.
     function isSessionStart(uid, before, after) {
       // Değişen alanlar
       let changed = after.diff(before).affectedKeys();
-      // Sadece openSession
-      return changed.hasOnly(['openSession'])
+      // Sadece openSession ve "çalışıyor" alanları
+      return changed.hasOnly(['openSession', 'focusStartedAt', 'focusPlannedMinutes'])
+        // "Çalışıyor" başlangıcı tam bu istek anı (telefon saati kabul edilmez)
+        && after.focusStartedAt == request.time
+        // Planlanan süre seansın planlanan süresiyle aynı (kimse süresini uzun göstererek sonsuza kadar çalışıyor görünemez)
+        && after.focusPlannedMinutes == getAfter(sessionPath(uid, after.openSession)).data.plannedMinutes
         // Önceden açık seans yok
         && before.get('openSession', null) == null
         // Yeni değer metin
@@ -241,10 +395,15 @@ service cloud.firestore {
       let gain = after.totalPoints - before.get('totalPoints', 0);
       // Sadece bu alanlar değişebilir
       return changed.hasOnly(['openSession', 'totalPoints', 'pointsDay', 'dayFocusPoints', 'dayTaskPoints',
-                              'streakDays', 'streakLastDay'])
+                              'streakDays', 'streakLastDay', 'focusStartedAt', 'focusPlannedMinutes',
+                              'titles', 'bestStreak', 'streakComeback', 'nightMinutes', 'dawnMinutes',
+                              'focusChain', 'focusChainEndedAt', 'longSessions', 'activeDays', 'activeLastDay'])
         // Açık bir seans vardı ve artık yok
         && sessionId is string
         && after.get('openSession', null) == null
+        // Seans bitti: "çalışıyor" alanları silinmiş olmalı
+        && after.get('focusStartedAt', null) == null
+        && after.get('focusPlannedMinutes', null) == null
         // Puan tam sayı ve azalmıyor
         && after.totalPoints is int
         && gain >= 0
@@ -254,7 +413,29 @@ service cloud.firestore {
         // Günlük sayaçlar: odak puanı artar
         && validDayCounters(before, after, gain, 0)
         // Seri: puanlı seans bugünü sayar, puansız seans dokunamaz
-        && validStreak(before, after, changed, gain);
+        && validStreak(before, after, changed, gain)
+        // Unvan sayaçları seansın gerçek bilgilerine göre
+        && validTitleCounters(before, after, gain, getAfter(sessionPath(uid, sessionId)).data)
+        // Yeni unvanların şartı tutuyor
+        && validTitles(before, after, gain);
+    }
+
+    // İki kullanıcının arkadaşlık kaydının adı: kimlikler alfabetik sırayla, araya alt çizgi
+    function friendshipId(a, b) {
+      // Küçük olan önce
+      return a < b ? a + '_' + b : b + '_' + a;
+    }
+
+    // Arkadaşlık kaydının adresi
+    function friendshipPath(a, b) {
+      // friendships/{a_b}
+      return /databases/$(database)/documents/friendships/$(friendshipId(a, b));
+    }
+
+    // İki kullanıcı kabul edilmiş arkadaş mı (kayıt yoksa false; bu kontrol bir okuma sayılır)
+    function areFriends(a, b) {
+      // Kayıt var ve durumu ACCEPTED
+      return exists(friendshipPath(a, b)) && get(friendshipPath(a, b)).data.status == 'ACCEPTED';
     }
 
     // Profil güncellemesi görev puanı mı: tam 5 puan, lastTaskReward ile gösterilen görev
@@ -265,7 +446,8 @@ service cloud.firestore {
       // Puan alan görevin yeri
       let reward = after.lastTaskReward;
       // Sadece bu alanlar değişebilir
-      return changed.hasOnly(['totalPoints', 'pointsDay', 'dayFocusPoints', 'dayTaskPoints', 'lastTaskReward'])
+      return changed.hasOnly(['totalPoints', 'pointsDay', 'dayFocusPoints', 'dayTaskPoints', 'lastTaskReward',
+                              'titles', 'activeDays', 'activeLastDay'])
         // Tam 5 puan
         && after.totalPoints == before.get('totalPoints', 0) + taskReward()
         // Görevin yeri iki metinlik bir harita
@@ -280,7 +462,125 @@ service cloud.firestore {
         && getAfter(itemPath(reward.containerId, reward.itemId)).data.ownerId == uid
         && getAfter(itemPath(reward.containerId, reward.itemId)).data.doneAt == request.time
         // Günlük sayaçlar: görev puanı artar
-        && validDayCounters(before, after, 0, taskReward());
+        && validDayCounters(before, after, 0, taskReward())
+        // Aktif gün sayacı
+        && validActiveDays(before, after, taskReward())
+        // Yeni unvanların şartı tutuyor (Pi burada da kazanılabilir)
+        && validTitles(before, after, 0);
+    }
+
+    // Gelen kutusundaki not dürtme mi: mesaj hazır listeden, kabul edilmiş arkadaş ve gönderenin günlük sayacı
+    // aynı işlemde tam bir arttı (isNudgeCount en fazla 10'a izin verir)
+    function isNudgeNote(uid, fromUid) {
+      // Gönderenin profili işlemden önce
+      let before = get(userPath(fromUid)).data;
+      // Gönderenin profili işlemden sonra
+      let after = getAfter(userPath(fromUid)).data;
+      // Tür dürtme
+      return request.resource.data.kind == 'NUDGE'
+        // Mesaj hazır listeden (serbest metin yok; domain/model/Social.kt içindeki NudgeMessage ile aynı)
+        && request.resource.data.message in ['STUDY_TOGETHER', 'YOU_GOT_THIS', 'BACK_TO_DESK', 'PROUD_OF_YOU']
+        // İkisi kabul edilmiş arkadaş
+        && areFriends(uid, fromUid)
+        // Sayaç bugün ve tam bir arttı
+        && after.get('nudgeDay', -1) == today()
+        && after.get('nudgesToday', 0) == (before.get('nudgeDay', -1) == today() ? before.get('nudgesToday', 0) + 1 : 1);
+    }
+
+    // Gelen kutusundaki notun gönderen bilgileri doğru mu: an sunucu saati, takma ad, element ve avatar
+    // gönderenin profilindekiyle aynı (başkası adına veya başka bir avatarla gönderilemez). Element ve avatar isteğe bağlı.
+    function isFromSender(fromUid) {
+      // Gönderenin profili (aynı istekte dürtme kuralı da okuduğu için ek okuma sayılmaz)
+      let sender = get(userPath(fromUid)).data;
+      // Yeni not
+      let note = request.resource.data;
+      // An ve ad
+      return note.sentAt == request.time
+        && note.fromNick == sender.nick
+        // Element varsa profildekiyle aynı
+        && (!('fromElement' in note) || note.fromElement == sender.get('element', null))
+        // Avatar varsa profildekiyle aynı
+        && (!('fromAvatar' in note) || note.fromAvatar == sender.get('avatar', null));
+    }
+
+    // Gelen kutusundaki not teşekkür mü: arkadaşlar, alıcı son 24 saatte gönderene dürtme göndermiş,
+    // bu dürtmeye henüz teşekkür edilmemiş (önceki teşekkür dürtmeden önceyse yeni teşekkür olur)
+    // ve gönderenin günlük dürtme sayacı tam bir artmış (teşekkür de günlük 10 hakkından sayılır).
+    function isThanksNote(uid, fromUid) {
+      // Gönderenin profili işlemden önce
+      let before = get(userPath(fromUid)).data;
+      // Gönderenin profili işlemden sonra
+      let after = getAfter(userPath(fromUid)).data;
+      // Alıcının gönderene attığı dürtme (gönderenin kutusunda)
+      let nudge = get(/databases/$(database)/documents/users/$(fromUid)/nudges/$(uid)).data;
+      // Tür teşekkür
+      return request.resource.data.kind == 'THANKS'
+        // Arkadaşlar
+        && areFriends(uid, fromUid)
+        // Dürtme var ve son 24 saatte gönderilmiş
+        && nudge.get('kind', 'NUDGE') == 'NUDGE'
+        && request.time <= nudge.sentAt + duration.value(24, 'h')
+        // Bu dürtmeye henüz teşekkür edilmemiş
+        && (resource == null || resource.data.sentAt < nudge.sentAt)
+        // Sayaç bugün ve tam bir arttı
+        && after.get('nudgeDay', -1) == today()
+        && after.get('nudgesToday', 0) == (before.get('nudgeDay', -1) == today() ? before.get('nudgesToday', 0) + 1 : 1);
+    }
+
+    // Gelen kutusundaki not arkadaşlık isteği mi: aynı işlemde gönderenden alıcıya bekleyen bir istek oluştu
+    function isRequestNote(uid, fromUid) {
+      // İşlemden sonraki arkadaşlık kaydı
+      let pair = getAfter(friendshipPath(uid, fromUid)).data;
+      // Tür istek, mesaj yok
+      return request.resource.data.kind == 'REQUEST'
+        && !('message' in request.resource.data)
+        // Bekleyen, isteği gönderen bu kişi ve kayıt tam bu işlemde oluştu
+        && pair.status == 'PENDING'
+        && pair.requesterId == fromUid
+        && pair.createdAt == request.time;
+    }
+
+    // Örümcek sayacının kaydının adresi: users/{uid}/friendLog/{other}
+    function friendLogPath(uid, otherUid) {
+      // Adres
+      return /databases/$(database)/documents/users/$(uid)/friendLog/$(otherUid);
+    }
+
+    // Profil güncellemesi arkadaş sayacı mı: aynı işlemde o kişi için ilk kez bir kayıt oluşur ve sayaç tam bir artar.
+    // Kayıt silinemediği için aynı kişi ikinci kez sayılamaz.
+    function isFriendCount(uid, before, after) {
+      // Değişen alanlar
+      let changed = after.diff(before).affectedKeys();
+      // Sayacı artıran kişi
+      let other = after.get('lastFriendLog', null);
+      // Sadece sayaç, son kişi ve (Örümcek için) unvanlar
+      return changed.hasOnly(['friendCount', 'lastFriendLog', 'titles'])
+        // Tam bir artış
+        && after.get('friendCount', 0) == before.get('friendCount', 0) + 1
+        // Kişi bir kimlik
+        && other is string
+        // Kayıt önceden yoktu ve bu işlemde oluştu
+        && !exists(friendLogPath(uid, other))
+        && existsAfter(friendLogPath(uid, other))
+        // Yeni unvanların şartı tutuyor
+        && validTitles(before, after, 0);
+    }
+
+    // Profil güncellemesi dürtme sayacı mı: gün bugün, sayı bir artar (yeni günde 1), en fazla 10.
+    // Dürtme kuralı aynı işlemde bu artışı ister; böylece sayaç atlanarak dürtme gönderilemez.
+    function isNudgeCount(before, after) {
+      // Değişen alanlar
+      let changed = after.diff(before).affectedKeys();
+      // Önceki yazma bugün müydü
+      let sameDay = before.get('nudgeDay', -1) == today();
+      // Sadece sayaç alanları
+      return changed.hasOnly(['nudgeDay', 'nudgesToday'])
+        // Gün bugün
+        && after.nudgeDay == today()
+        // Bir artış (yeni günde 1)
+        && after.nudgesToday == (sameDay ? before.get('nudgesToday', 0) + 1 : 1)
+        // Günlük sınır
+        && after.nudgesToday <= 10;
     }
 
     // Kullanıcı profilleri
@@ -320,21 +620,92 @@ service cloud.firestore {
         // Aynı işlemde bu kodun dokümanı da bu kullanıcı adına yazılıyor olmalı
         && getAfter(/databases/$(database)/documents/friendCodes/$(request.resource.data.friendCode)).data.uid == uid;
 
-      // Güncelleme dört yoldan birine uymalı: profil düzenleme (takma ad, avatar, masa, oda),
-      // seans başlatma, seans kapatma (odak puanı) veya görev puanı. Puan başka hiçbir yolla değişemez.
+      // Güncelleme altı yoldan birine uymalı: profil düzenleme (takma ad, avatar, masa, oda, hakkımda, unvan seçimi),
+      // seans başlatma, seans kapatma (odak puanı), görev puanı, arkadaş sayacı veya dürtme sayacı.
+      // Puan sadece seans kapatma ve görev puanıyla değişebilir.
       allow update: if isSignedIn()
         // Sadece kendi profili
         && request.auth.uid == uid
-        // Dört yoldan biri
+        // Altı yoldan biri
         && (isValidProfileUpdate(resource.data, request.resource.data)
             || isSessionStart(uid, resource.data, request.resource.data)
             || isSessionClose(uid, resource.data, request.resource.data)
-            || isTaskReward(uid, resource.data, request.resource.data));
+            || isTaskReward(uid, resource.data, request.resource.data)
+            || isFriendCount(uid, resource.data, request.resource.data)
+            || isNudgeCount(resource.data, request.resource.data));
 
       // Profil silinemez
       allow delete: if false;
 
       // Odak seansları. Başlarken açılır, bitince tek bir kez kapatılır; kapanınca bir daha değişmez.
+      // Gelen kutusu: users/{alıcı}/nudges/{gönderen}. Gönderen başına tek doküman, her notta üzerine yazılır.
+      // kind NUDGE dürtmedir, kind REQUEST arkadaşlık isteği notudur (alanı olmayan eski dokümanlar dürtme sayılır).
+      // Doküman adı: dürtme ve istekte gönderenin kimliği, teşekkürde kimliğin sonuna "_thanks" eklenmiş hali.
+      // Teşekkür ayrı dokümanda durduğu için dürtmenin saatlik sınırını etkilemez.
+      match /nudges/{noteId} {
+
+        // Notları sadece alıcı okur
+        allow read: if isSignedIn() && request.auth.uid == uid;
+
+        // Dürtme veya istek notu: doküman adı gönderenin kendi kimliği; aynı türden iki not arasında en az bir saat
+        allow create, update: if isSignedIn()
+          // Doküman adı gönderenin kendi kimliği
+          && request.auth.uid == noteId
+          // Kendine not yok
+          && noteId != uid
+          // Sadece bu alanlar (mesaj sadece dürtmede)
+          && request.resource.data.keys().hasOnly(['kind', 'sentAt', 'message', 'fromNick', 'fromElement', 'fromAvatar'])
+          && request.resource.data.keys().hasAll(['kind', 'sentAt', 'fromNick'])
+          // Gönderilme anı sunucu saati, ad, element ve avatar gönderenin profilindekiyle aynı
+          && isFromSender(noteId)
+          // İlk not, önceki not başka türdeyse veya aynı türdeki son nottan bu yana en az bir saat geçmişse
+          && (resource == null
+              || resource.data.get('kind', 'NUDGE') != request.resource.data.kind
+              || request.time > resource.data.sentAt + duration.value(1, 'h'))
+          // Dürtme veya istek notu kurallarından biri
+          && (isNudgeNote(uid, noteId) || isRequestNote(uid, noteId));
+
+        // Teşekkür notu: doküman adı gönderenin kimliği ve "_thanks"
+        allow create, update: if isSignedIn()
+          // Doküman adı gönderenin kimliği ve ek
+          && noteId == request.auth.uid + '_thanks'
+          // Kendine teşekkür yok
+          && request.auth.uid != uid
+          // Sadece bu alanlar
+          && request.resource.data.keys().hasOnly(['kind', 'sentAt', 'fromNick', 'fromElement', 'fromAvatar'])
+          && request.resource.data.keys().hasAll(['kind', 'sentAt', 'fromNick'])
+          // Gönderilme anı sunucu saati, ad, element ve avatar gönderenin profilindekiyle aynı
+          && isFromSender(request.auth.uid)
+          // Teşekkür kuralları
+          && isThanksNote(uid, request.auth.uid);
+
+        // Notlar silinmez (gönderen ve tür başına tek doküman olduğu için birikmez)
+        allow delete: if false;
+      }
+
+      // Örümcek sayacının kayıtları: users/{uid}/friendLog/{arkadaş}. Bir kez oluşur, değişmez, silinmez.
+      match /friendLog/{otherUid} {
+
+        // Sadece sahibi okur
+        allow read: if isSignedIn() && request.auth.uid == uid;
+
+        // Sadece sahibi, gerçekten arkadaş olduğu biri için ve profildeki sayacın aynı işlemde artmasıyla
+        allow create: if isSignedIn()
+          // Kendi kaydı
+          && request.auth.uid == uid
+          // Tek alan: sunucu saati
+          && request.resource.data.keys().hasOnly(['createdAt'])
+          && request.resource.data.createdAt == request.time
+          // Kabul edilmiş arkadaş
+          && areFriends(uid, otherUid)
+          // Profilde bu kişiyle sayaç tam bir arttı
+          && getAfter(userPath(uid)).data.get('lastFriendLog', null) == otherUid
+          && getAfter(userPath(uid)).data.get('friendCount', 0) == get(userPath(uid)).data.get('friendCount', 0) + 1;
+
+        // Değiştirilemez ve silinemez (aynı kişi ikinci kez sayılmasın)
+        allow update, delete: if false;
+      }
+
       match /sessions/{sessionId} {
 
         // Sadece sahibi okuyabilir
@@ -399,6 +770,56 @@ service cloud.firestore {
     }
 
     // Arkadaşlık kodu -> kullanıcı eşlemesi (kodun benzersizliğini sağlar)
+    // Arkadaşlık kayıtları: friendships/{a_b}. memberIds iki kişi, requesterId isteği gönderen, status PENDING/ACCEPTED.
+    match /friendships/{pairId} {
+
+      // Tek bir kayıt, adında kullanıcının kimliği geçiyorsa okunabilir (kayıt yokken de, böylece "var mı" bakılabilir)
+      allow get: if isSignedIn() && request.auth.uid in pairId.split('_');
+
+      // Listeleme sadece kullanıcının üye olduğu kayıtlar için (sorgu memberIds array-contains ben olmalı)
+      allow list: if isSignedIn() && request.auth.uid in resource.data.memberIds;
+
+      // İstek: gönderen kendisi, iki farklı kişi, kayıt adı iki kimlikten doğru üretilmiş, karşı taraf gerçek bir kullanıcı
+      allow create: if isSignedIn()
+        // Tam olarak bu 4 alan
+        && request.resource.data.keys().hasOnly(['memberIds', 'requesterId', 'status', 'createdAt'])
+        && request.resource.data.keys().hasAll(['memberIds', 'requesterId', 'status', 'createdAt'])
+        // Gönderen kendisi
+        && request.resource.data.requesterId == request.auth.uid
+        // İki kişi, ilki gönderen
+        && request.resource.data.memberIds is list
+        && request.resource.data.memberIds.size() == 2
+        && request.resource.data.memberIds[0] == request.auth.uid
+        // Kendine istek yok
+        && request.resource.data.memberIds[1] != request.auth.uid
+        // Kayıt adı iki kimlikten üretilmiş (aynı iki kişi için ikinci kayıt açılamaz)
+        && pairId == friendshipId(request.resource.data.memberIds[0], request.resource.data.memberIds[1])
+        // Beklemede başlar (kimse kendini doğrudan arkadaş yapamaz)
+        && request.resource.data.status == 'PENDING'
+        // Oluşturma anı sunucu saati
+        && request.resource.data.createdAt == request.time
+        // Karşı taraf gerçek bir kullanıcı
+        && exists(userPath(request.resource.data.memberIds[1]));
+
+      // Kabul: sadece isteği alan kişi, sadece bekleyen isteği, sadece durumu ve kabul anını değiştirerek
+      allow update: if isSignedIn()
+        // Kayıtta adı var
+        && request.auth.uid in resource.data.memberIds
+        // İsteği gönderen kendi isteğini kabul edemez
+        && request.auth.uid != resource.data.requesterId
+        // İstek beklemede
+        && resource.data.status == 'PENDING'
+        // Sadece bu iki alan değişir
+        && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['status', 'acceptedAt'])
+        // Arkadaş olurlar
+        && request.resource.data.status == 'ACCEPTED'
+        // Kabul anı sunucu saati
+        && request.resource.data.acceptedAt == request.time;
+
+      // Silme (reddetme, isteği geri alma, arkadaşlıktan çıkarma): iki taraftan biri
+      allow delete: if isSignedIn() && request.auth.uid in resource.data.memberIds;
+    }
+
     match /friendCodes/{code} {
 
       // Giriş yapmış herkes kod okuyabilir (arkadaş ekleme ve kod çakışma kontrolü için)

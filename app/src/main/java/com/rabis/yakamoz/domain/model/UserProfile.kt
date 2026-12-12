@@ -28,10 +28,20 @@ data class UserProfile(
     // Profilin oluşturulma anı (milisaniye). Sunucu saati henüz gelmediyse null olabilir.
     val createdAtMillis: Long?,
     // Çalışma serisi (alanları olmayan eski profillerde seri yok)
-    val streak: Streak = Streak.None
+    val streak: Streak = Streak.None,
+    // Şu anki odak seansı (arkadaşların "çalışıyor" bilgisi için; seans yoksa null)
+    val focusPresence: FocusPresence? = null,
+    // Kendini tanıtma alanı (hakkımda, etiketler, çalışma zamanı)
+    val about: ProfileAbout = ProfileAbout.Empty,
+    // Unvanlar: kazanılanlar, aktif unvan ve vitrin
+    val titles: TitleState = TitleState.None,
+    // Unvan sayaçları
+    val titleCounters: TitleCounters = TitleCounters(),
+    // Bugün gönderilen dürtme sayısı
+    val nudgeQuota: NudgeQuota = NudgeQuota()
 ) {
     // Avatar, masa ve oda seçimleri bir arada (odayı çizmek ve düzenlemek için)
     val customization: Customization
         // Üç alanı birleştir
-        get() = Customization(avatar = avatar, desk = desk, room = room)
+        get() = Customization(avatar = avatar, desk = desk, room = room, showcase = titles.showcase)
 }

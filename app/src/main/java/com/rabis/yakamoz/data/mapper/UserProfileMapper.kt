@@ -7,10 +7,19 @@ import com.rabis.yakamoz.data.remote.FirestoreProfileDataSource
 import com.rabis.yakamoz.domain.model.Avatar
 import com.rabis.yakamoz.domain.model.DeskSetup
 import com.rabis.yakamoz.domain.model.Element
+import com.rabis.yakamoz.domain.model.FocusPresence
+import com.rabis.yakamoz.domain.model.FriendCodes
 import com.rabis.yakamoz.domain.model.RoomSetup
 import com.rabis.yakamoz.domain.model.Streak
 import com.rabis.yakamoz.domain.model.UserProfile
-import java.util.Locale
+import com.rabis.yakamoz.domain.model.NudgeQuota
+import com.rabis.yakamoz.domain.model.ProfileAbout
+import com.rabis.yakamoz.domain.model.StudyTag
+import com.rabis.yakamoz.domain.model.StudyTime
+import com.rabis.yakamoz.domain.model.Title
+import com.rabis.yakamoz.domain.model.TitleCounters
+import com.rabis.yakamoz.domain.model.TitleLimits
+import com.rabis.yakamoz.domain.model.TitleState
 
 // Logcat'te uyarıları bu etiketle bulmak için
 private const val TAG = "UserProfileMapper"
@@ -33,7 +42,7 @@ fun DocumentSnapshot.toUserProfile(): UserProfile? {
     // Arkadaşlık kodunu oku ve Firestore biçimine getir (tiresiz, boşluksuz, büyük harf)
     val friendCode = readText(FirestoreProfileDataSource.FIELD_FRIEND_CODE)
         // Tire ve boşlukları sil, harfleri büyüt
-        ?.let(::normalizeFriendCode)
+        ?.let(FriendCodes::normalize)
         // Boş kaldıysa yok say
         ?.takeIf { it.isNotEmpty() }
         // Kod yoksa
@@ -83,8 +92,90 @@ fun DocumentSnapshot.toUserProfile(): UserProfile? {
         // Oluşturma zamanını milisaniyeye çevir (sunucu saati henüz gelmediyse veya tür yanlışsa null)
         createdAtMillis = readTimestamp(FirestoreProfileDataSource.FIELD_CREATED_AT)?.toDate()?.time,
         // Çalışma serisi (alanlar yoksa veya bozuksa seri yok)
-        streak = readStreak()
+        streak = readStreak(),
+        // Şu anki odak seansı (alanlar yoksa veya bozuksa yok)
+        focusPresence = readFocusPresence(),
+        // Kendini tanıtma alanı
+        about = readAbout(),
+        // Unvanlar
+        titles = readTitles(),
+        // Unvan sayaçları
+        titleCounters = readTitleCounters(),
+        // Dürtme sayacı
+        nudgeQuota = NudgeQuota(
+            // Gün (yoksa null)
+            day = (get(FirestoreProfileDataSource.FIELD_NUDGE_DAY) as? Number)?.toLong(),
+            // Sayı
+            count = readPoints(FirestoreProfileDataSource.FIELD_NUDGES_TODAY).toInt()
+        )
     )
+}
+
+// Kendini tanıtma alanını okur. Tanınmayan etiketler atlanır.
+private fun DocumentSnapshot.readAbout(): ProfileAbout = ProfileAbout(
+    // Hakkımda yazısı (yoksa boş)
+    text = readText(FirestoreProfileDataSource.FIELD_ABOUT).orEmpty(),
+    // Etiketler (tanınmayanlar atlanır)
+    tags = readNameList(FirestoreProfileDataSource.FIELD_STUDY_TAGS).mapNotNull { name -> StudyTag.entries.firstOrNull { it.name == name } }.distinct(),
+    // Çalışma zamanı (yoksa veya tanınmazsa null)
+    studyTime = enumByNameOrNull<StudyTime>(get(FirestoreProfileDataSource.FIELD_STUDY_TIME), FirestoreProfileDataSource.FIELD_STUDY_TIME)
+)
+
+// Unvanları okur. Tanınmayan unvanlar (ör. yeni sürümde eklenen) atlanır; aktif unvan ve vitrin kazanılmışlardan seçilir.
+fun DocumentSnapshot.readTitles(): TitleState {
+    // Kazanılanlar
+    val earned = readNameList(FirestoreProfileDataSource.FIELD_TITLES).mapNotNull { name -> Title.entries.firstOrNull { it.name == name } }.distinct()
+    // Aktif unvan (kazanılmamışsa yok sayılır)
+    val active = enumByNameOrNull<Title>(get(FirestoreProfileDataSource.FIELD_ACTIVE_TITLE), FirestoreProfileDataSource.FIELD_ACTIVE_TITLE)?.takeIf { it in earned }
+    // Vitrin (kazanılmışlardan, en fazla 3)
+    val showcase = readNameList(FirestoreProfileDataSource.FIELD_SHOWCASE)
+        // Tanınanlar
+        .mapNotNull { name -> Title.entries.firstOrNull { it.name == name } }
+        // Kazanılmış ve tekrarsız
+        .filter { it in earned }.distinct().take(TitleLimits.MAX_SHOWCASE)
+    // Model
+    return TitleState(earned = earned, active = active, showcase = showcase)
+}
+
+// Unvan sayaçlarını okur (yoksa sıfır)
+fun DocumentSnapshot.readTitleCounters(): TitleCounters = TitleCounters(
+    // En uzun seri
+    bestStreak = readPoints(FirestoreProfileDataSource.FIELD_BEST_STREAK).toInt(),
+    // Anka işareti
+    streakComeback = readFlag(FirestoreProfileDataSource.FIELD_STREAK_COMEBACK),
+    // Gece dakikaları
+    nightMinutes = readPoints(FirestoreProfileDataSource.FIELD_NIGHT_MINUTES),
+    // Sabah dakikaları
+    dawnMinutes = readPoints(FirestoreProfileDataSource.FIELD_DAWN_MINUTES),
+    // Odak zinciri
+    focusChain = readPoints(FirestoreProfileDataSource.FIELD_FOCUS_CHAIN).toInt(),
+    // Zincirin son bitişi
+    focusChainEndedAtMillis = readTimestamp(FirestoreProfileDataSource.FIELD_FOCUS_CHAIN_ENDED_AT)?.toDate()?.time,
+    // Uzun odaklar
+    longSessions = readPoints(FirestoreProfileDataSource.FIELD_LONG_SESSIONS).toInt(),
+    // Aktif günler
+    activeDays = readPoints(FirestoreProfileDataSource.FIELD_ACTIVE_DAYS).toInt(),
+    // Son aktif gün
+    activeLastDay = (get(FirestoreProfileDataSource.FIELD_ACTIVE_LAST_DAY) as? Number)?.toLong(),
+    // Arkadaş sayısı
+    friendCount = readPoints(FirestoreProfileDataSource.FIELD_FRIEND_COUNT).toInt(),
+    // Puan veren bir görev kaydı var mı (İlk Adım)
+    hasTaskReward = get(FirestoreProfileDataSource.FIELD_LAST_TASK_REWARD) != null
+)
+
+// Metin listesi alanını okur (yoksa veya liste değilse boş)
+private fun DocumentSnapshot.readNameList(field: String): List<String> =
+    // Listedeki metinler
+    (get(field) as? List<*>)?.filterIsInstance<String>().orEmpty()
+
+// Şu anki odak seansını okur (seans başlarken yazılır, kapanınca silinir). Alanlardan biri yoksa veya bozuksa null.
+private fun DocumentSnapshot.readFocusPresence(): FocusPresence? {
+    // Başlangıç anı (sunucu saati), yoksa seans yok
+    val startedAt = readTimestamp(FirestoreProfileDataSource.FIELD_FOCUS_STARTED_AT) ?: return null
+    // Planlanan süre, yoksa veya sayı değilse seans yok
+    val planned = (get(FirestoreProfileDataSource.FIELD_FOCUS_PLANNED_MINUTES) as? Number)?.toInt() ?: return null
+    // Modeli oluştur
+    return FocusPresence(startedAtMillis = startedAt.toDate().time, plannedMinutes = planned)
 }
 
 // Çalışma serisini okur. Gün alanı yoksa veya sayı değilse seri yok sayılır.
@@ -159,9 +250,14 @@ private fun DocumentSnapshot.readTimestamp(field: String): Timestamp? {
 
 // Avatar alanını okur. Alan yoksa varsayılan avatar döner. Tanınmayan bir seçenek adı varsa
 // sadece o parça varsayılana döner (ör. uygulamanın yeni sürümünde eklenen bir aksesuar eski sürümde).
-private fun DocumentSnapshot.readAvatar(): Avatar {
-    // Avatar haritası (yoksa varsayılan)
-    val map = readMap(FirestoreProfileDataSource.FIELD_AVATAR) ?: return Avatar.Default
+private fun DocumentSnapshot.readAvatar(): Avatar =
+    // Profilin avatar alanı, yoksa varsayılan
+    readAvatarField(FirestoreProfileDataSource.FIELD_AVATAR) ?: Avatar.Default
+
+// Verilen alandaki avatar haritasını okur (profilde "avatar", gelen kutusunda "fromAvatar"). Alan yoksa null.
+internal fun DocumentSnapshot.readAvatarField(field: String): Avatar? {
+    // Avatar haritası (yoksa null)
+    val map = readMap(field) ?: return null
     // Varsayılan değerler
     val fallback = Avatar.Default
     // Her parçayı ayrı oku
@@ -219,7 +315,9 @@ private fun DocumentSnapshot.readRoom(points: Long): RoomSetup {
         // Köşe bitkisi
         cornerPlant = enumByNameOrNull(map[FirestoreProfileDataSource.ROOM_CORNER_PLANT], "room." + FirestoreProfileDataSource.ROOM_CORNER_PLANT),
         // Işıklar
-        lights = enumByNameOrNull(map[FirestoreProfileDataSource.ROOM_LIGHTS], "room." + FirestoreProfileDataSource.ROOM_LIGHTS)
+        lights = enumByNameOrNull(map[FirestoreProfileDataSource.ROOM_LIGHTS], "room." + FirestoreProfileDataSource.ROOM_LIGHTS),
+        // Mantar pano
+        board = enumByNameOrNull(map[FirestoreProfileDataSource.ROOM_BOARD], "room." + FirestoreProfileDataSource.ROOM_BOARD)
     )
 }
 
@@ -272,9 +370,3 @@ private inline fun <reified T : Enum<T>> enumByName(
     // Temizleyerek eşle, olmazsa varsayılan (uyarıyı enumByNameOrNull yazar)
     return enumByNameOrNull<T>(value, field) ?: fallback
 }
-
-// Arkadaşlık kodunu Firestore'daki biçime getirir: tireler ve boşluklar silinir, harfler büyütülür.
-// Ör. " abc-def " -> "ABCDEF". Büyütme dile göre değil (Locale.ROOT) yapılır, "i" harfi "İ" olmaz.
-private fun normalizeFriendCode(code: String): String =
-    // Tire ve boşluk dışındaki karakterler, büyük harfle
-    code.filterNot { it == '-' || it.isWhitespace() }.uppercase(Locale.ROOT)

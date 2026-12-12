@@ -32,6 +32,7 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.rabis.yakamoz.R
 import com.rabis.yakamoz.core.theme.YakamozTheme
 import com.rabis.yakamoz.core.ui.SceneTextScrim
+import com.rabis.yakamoz.core.ui.SectionCard
 import java.time.LocalDate
 import java.time.format.DateTimeFormatter
 

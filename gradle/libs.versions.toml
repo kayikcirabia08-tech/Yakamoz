@@ -34,8 +34,12 @@ credentials = "1.6.0"
 googleId = "1.2.1"
 # Açılış ekranı (SplashScreen) kütüphanesinin sürümü: Android 12 açılış ekranını Android 8-11'e de getirir
 coreSplashscreen = "1.2.0"
+# WorkManager sürümü: uygulama kapalıyken periyodik arka plan işleri (dürtme kontrolü)
+work = "2.12.0"
 
 [libraries]
+# WorkManager: arka planda periyodik iş çalıştırma
+androidx-work-runtime-ktx = { group = "androidx.work", name = "work-runtime-ktx", version.ref = "work" }
 # Açılış ekranı: installSplashScreen() ve açılış ekranını yükleme bitene kadar tutma
 androidx-core-splashscreen = { group = "androidx.core", name = "core-splashscreen", version.ref = "coreSplashscreen" }
 androidx-core-ktx = { group = "androidx.core", name = "core-ktx", version.ref = "coreKtx" }

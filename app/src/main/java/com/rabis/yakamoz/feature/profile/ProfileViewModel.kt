@@ -5,6 +5,7 @@ import androidx.lifecycle.viewModelScope
 import com.rabis.yakamoz.domain.model.AppTheme
 import com.rabis.yakamoz.domain.repository.AuthRepository
 import com.rabis.yakamoz.domain.repository.SettingsRepository
+import com.rabis.yakamoz.domain.repository.SocialPreferencesRepository
 import dagger.hilt.android.lifecycle.HiltViewModel
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
@@ -20,7 +21,9 @@ class ProfileViewModel @Inject constructor(
     // Oturum bilgisi ve çıkış için repository
     private val authRepository: AuthRepository,
     // Tema seçimini okuyup yazmak için repository
-    private val settingsRepository: SettingsRepository
+    private val settingsRepository: SettingsRepository,
+    // Dürtme ve istek bildirimi tercihleri (telefonda)
+    private val socialPreferences: SocialPreferencesRepository
 ) : ViewModel() {
 
     // Kullanıcı ve tema akışlarını birleştirip tek bir ekran durumu üret
@@ -28,8 +31,12 @@ class ProfileViewModel @Inject constructor(
         // Oturumdaki kullanıcı
         authRepository.currentUser,
         // Seçili tema
-        settingsRepository.selectedTheme
-    ) { user, theme ->
+        settingsRepository.selectedTheme,
+        // Dürtme bildirimi tercihi
+        socialPreferences.nudgeNotificationsEnabled,
+        // İstek bildirimi tercihi
+        socialPreferences.requestNotificationsEnabled
+    ) { user, theme, nudges, requests ->
         // İki bilgiden ekran durumunu oluştur
         ProfileUiState(
             // Kullanıcının e-postası
@@ -37,7 +44,11 @@ class ProfileViewModel @Inject constructor(
             // Kullanıcı yoksa kartı gösterme diye true kabul et
             isEmailVerified = user?.isEmailVerified ?: true,
             // Seçili tema
-            selectedTheme = theme
+            selectedTheme = theme,
+            // Dürtme bildirimleri
+            notifyNudges = nudges,
+            // İstek bildirimleri
+            notifyRequests = requests
         )
     }.stateIn(
         // ViewModel kapanınca dinleme de durur
@@ -55,6 +66,18 @@ class ProfileViewModel @Inject constructor(
             // Temayı kaydet, uygulama kendiliğinden yeni temayla çizilir
             settingsRepository.setTheme(theme)
         }
+    }
+
+    // Dürtme bildirimi anahtarı değişti
+    fun onNotifyNudgesChange(enabled: Boolean) {
+        // Diske yaz
+        viewModelScope.launch { socialPreferences.setNudgeNotificationsEnabled(enabled) }
+    }
+
+    // İstek bildirimi anahtarı değişti
+    fun onNotifyRequestsChange(enabled: Boolean) {
+        // Diske yaz
+        viewModelScope.launch { socialPreferences.setRequestNotificationsEnabled(enabled) }
     }
 
     // Çıkış onay penceresinde "Çıkış yap"a basılınca çağrılır

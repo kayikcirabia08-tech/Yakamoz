@@ -5,6 +5,8 @@ import com.rabis.yakamoz.domain.model.CreateProfileAttempt
 import com.rabis.yakamoz.domain.model.DeskSetup
 import com.rabis.yakamoz.domain.model.Element
 import com.rabis.yakamoz.domain.model.ProfileResult
+import com.rabis.yakamoz.domain.model.ProfileAbout
+import com.rabis.yakamoz.domain.model.Title
 import com.rabis.yakamoz.domain.model.ProfileState
 import com.rabis.yakamoz.domain.model.RoomSetup
 import kotlinx.coroutines.flow.Flow
@@ -41,4 +43,20 @@ interface ProfileRepository {
         // Yeni oda (değişmediyse null)
         room: RoomSetup?
     ): ProfileResult
+
+    // "Profili düzenle" ekranındaki değişiklikleri kaydeder. Sadece null olmayan (değişen) alanlar tek yazmada güncellenir.
+    suspend fun saveDetails(
+        // Profil sahibinin kimliği
+        uid: String,
+        // Yeni takma ad (değişmediyse null, kontrol edilmiş olmalı)
+        nick: String?,
+        // Yeni kendini tanıtma alanı (değişmediyse null)
+        about: ProfileAbout?
+    ): ProfileResult
+
+    // Aktif unvanı ve vitrini kaydeder (sadece kazanılmış unvanlar)
+    suspend fun saveTitleSelection(uid: String, active: Title?, showcase: List<Title>): ProfileResult
+
+    // Şartı zaten sağlanmış unvanları kazanılanlara ekler (tek yazma; kurallar her unvanın şartını kontrol eder)
+    suspend fun claimTitles(uid: String, titles: Set<Title>): ProfileResult
 }

@@ -140,12 +140,18 @@ class FirestoreProfileDataSource @Inject constructor(
         const val FIELD_ELEMENT_CHANGED = "elementChanged"
         // Toplam puan alanı
         const val FIELD_TOTAL_POINTS = "totalPoints"
+        // Puan veren son görev (sadece görev puanı yazar; İlk Adım unvanı buna bakar)
+        const val FIELD_LAST_TASK_REWARD = "lastTaskReward"
         // Aktif puan alanı
         const val FIELD_ACTIVE_POINTS = "activePoints"
         // Çalışma serisinin uzunluğu (gün)
         const val FIELD_STREAK_DAYS = "streakDays"
         // Serinin son sayılan günü (Türkiye saatine göre gün numarası)
         const val FIELD_STREAK_LAST_DAY = "streakLastDay"
+        // Şu anki odak seansının başlangıcı (sunucu saati, seans kapanınca silinir)
+        const val FIELD_FOCUS_STARTED_AT = "focusStartedAt"
+        // Şu anki odak seansının planlanan süresi (dakika, seans kapanınca silinir)
+        const val FIELD_FOCUS_PLANNED_MINUTES = "focusPlannedMinutes"
         // Profil fotoğrafı sürüm alanı
         const val FIELD_AVATAR_VERSION = "avatarVersion"
         // Avatar alanı (harita)
@@ -186,6 +192,36 @@ class FirestoreProfileDataSource @Inject constructor(
         const val ROOM_CORNER_PLANT = "cornerPlant"
         // Oda haritasındaki ışıklar
         const val ROOM_LIGHTS = "lights"
+        // Odadaki mantar pano
+        const val ROOM_BOARD = "board"
+        // Hakkımda yazısı
+        const val FIELD_ABOUT = "about"
+        // Ne için çalıştığını gösteren etiketler
+        const val FIELD_STUDY_TAGS = "studyTags"
+        // Tercih edilen çalışma zamanı
+        const val FIELD_STUDY_TIME = "studyTime"
+        // Kazanılan unvanlar
+        const val FIELD_TITLES = "titles"
+        // Aktif unvan
+        const val FIELD_ACTIVE_TITLE = "activeTitle"
+        // Vitrindeki unvanlar
+        const val FIELD_SHOWCASE = "showcase"
+        // Unvan sayaçları
+        const val FIELD_BEST_STREAK = "bestStreak"
+        const val FIELD_STREAK_COMEBACK = "streakComeback"
+        const val FIELD_NIGHT_MINUTES = "nightMinutes"
+        const val FIELD_DAWN_MINUTES = "dawnMinutes"
+        const val FIELD_FOCUS_CHAIN = "focusChain"
+        const val FIELD_FOCUS_CHAIN_ENDED_AT = "focusChainEndedAt"
+        const val FIELD_LONG_SESSIONS = "longSessions"
+        const val FIELD_ACTIVE_DAYS = "activeDays"
+        const val FIELD_ACTIVE_LAST_DAY = "activeLastDay"
+        const val FIELD_FRIEND_COUNT = "friendCount"
+        // Örümcek sayacını artıran son arkadaşlık kaydı (kural bu kaydı bulup kontrol eder)
+        const val FIELD_LAST_FRIEND_LOG = "lastFriendLog"
+        // Dürtme sayacının günü ve o gün gönderilen dürtme sayısı
+        const val FIELD_NUDGE_DAY = "nudgeDay"
+        const val FIELD_NUDGES_TODAY = "nudgesToday"
         // Oluşturma zamanı alanı
         const val FIELD_CREATED_AT = "createdAt"
         // Kod dokümanındaki sahip kimliği alanı
